@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "format:js": "prettier --write \"**/*.{js,jsx,ts,tsx}\"",
+    "format:html": "prettier --write \"**/*.html\"",
+    "format:css": "prettier --write \"**/*.css\"",
+    "format:json": "prettier --write \"**/*.json\""
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.5",
@@ -21,6 +27,7 @@
   },
   "devDependencies": {
     "@types/katex": "^0.16.8",
+    "prettier": "^3.8.3",
     "typescript": "^5.7.0",
     "vite": "^6.3.0",
     "vite-plugin-pwa": "^1.3.0",
