@@ -27,7 +27,7 @@ export class AlgebraSolver {
 
         const simpExpr = `${lhs} - (${rhs})`;
         const simplified = this.#safeAlg(`simplify(${simpExpr})`);
-        if (!simplified.err) {
+        if (!simplified.err && simplified.value !== "nil") {
             steps.push({
                 index: 1,
                 description: "Simplify",
@@ -36,7 +36,13 @@ export class AlgebraSolver {
             });
         }
 
-        const polyExpr = simplified.err ? simpExpr : simplified.value;
+        const polyExpr = simplified.err || simplified.value === "nil" ? simpExpr : simplified.value;
+
+        // Try factor-then-solve for higher-degree polynomials
+        const factored = this.#solveWithFactoring(polyExpr, steps);
+        if (factored) return factored;
+
+        // Fallback: single-path polynomial solve
         const solution = this.#solvePolynomial(polyExpr, steps);
         if (solution) {
             return {
@@ -60,6 +66,145 @@ export class AlgebraSolver {
         return result;
     }
 
+    // ─── Factor-then-solve for cubic+ polynomials ───
+    #solveWithFactoring(expr: string, parentSteps: SolutionStep[]): SolverResult | null {
+        const c = expr.replace(/\s+/g, "").replace(/\*\*/g, "^");
+
+        // x^3 + ax^2 + bx = 0  →  x(x^2 + ax + b) = 0
+        const cubicNoConst = c.match(/^x\^3\s*([+-])\s*(\d+)\*?x\^2\s*([+-])\s*(\d+)\*?x$/);
+        if (cubicNoConst) {
+            const [, sA, aStr, sB, bStr] = cubicNoConst;
+            const a = parseFloat((sA ?? "+") + aStr) || 0;
+            const b = parseFloat((sB ?? "+") + bStr) || 0;
+            return this.#buildFactorResult(c, "x", `x^2 + ${a}x + ${b}`, a, b, 0, parentSteps);
+        }
+
+        // ax^3 + bx^2 + cx = 0
+        const cubicCoefNoConst = c.match(
+            /^(\d+)\*?x\^3\s*([+-])\s*(\d+)\*?x\^2\s*([+-])\s*(\d+)\*?x$/,
+        );
+        if (cubicCoefNoConst) {
+            const [, coeffStr, sA, aStr, sB, bStr] = cubicCoefNoConst;
+            const coeff = parseFloat(coeffStr!) || 1;
+            const a = parseFloat((sA ?? "+") + aStr) || 0;
+            const b = parseFloat((sB ?? "+") + bStr) || 0;
+            return this.#buildFactorResult(
+                c,
+                `${coeff}x`,
+                `x^2 + ${a / coeff}x + ${b / coeff}`,
+                a / coeff,
+                b / coeff,
+                0,
+                parentSteps,
+            );
+        }
+
+        // x^4 + ax^3 + bx^2 + cx = 0  →  x(x^3 + ax^2 + bx + c) = 0
+        const quarticNoConst = c.match(
+            /^x\^4\s*([+-])\s*(\d+)\*?x\^3\s*([+-])\s*(\d+)\*?x\^2\s*([+-])\s*(\d+)\*?x$/,
+        );
+        if (quarticNoConst) {
+            const [, sA, aStr, sB, bStr, sC, cStr] = quarticNoConst;
+            const a = parseFloat((sA ?? "+") + aStr) || 0;
+            const b = parseFloat((sB ?? "+") + bStr) || 0;
+            const c2 = parseFloat((sC ?? "+") + cStr) || 0;
+            const cubic = `x^3 + ${a}x^2 + ${b}x + ${c2}`;
+            return this.#buildFactorResult(c, "x", cubic, a, b, c2, parentSteps);
+        }
+
+        return null;
+    }
+
+    #buildFactorResult(
+        _original: string,
+        factor: string,
+        inner: string,
+        a: number,
+        b: number,
+        _c: number,
+        parentSteps: SolutionStep[],
+    ): SolverResult {
+        const altSteps: SolutionStep[] = [];
+        const factoredLatex = `${factor} \\cdot (${this.#toLatex(inner)}) = 0`;
+        altSteps.push({
+            index: 0,
+            description: `Factor out ${factor}`,
+            expression: `${factor}(${inner}) = 0`,
+            latex: factoredLatex,
+        });
+
+        // Solve x = 0 from first factor
+        const root1 = "x = 0";
+        altSteps.push({
+            index: 1,
+            description: `From ${factor} = 0`,
+            expression: root1,
+            latex: root1,
+        });
+
+        // Solve quadratic from second factor
+        const disc = b * b - 4 * a;
+        if (disc >= 0) {
+            const sqrtD = Math.sqrt(disc);
+            const r2 = (-b + sqrtD) / 2;
+            const r3 = (-b - sqrtD) / 2;
+
+            // Format root result
+            let rootStr = `${root1}, x = ${this.#fmtNum(r2)}`;
+            if (Math.abs(r2 - r3) > 1e-10) rootStr += `, x = ${this.#fmtNum(r3)}`;
+
+            altSteps.push({
+                index: 2,
+                description: `Solve ${inner} = 0 with quadratic formula`,
+                expression: rootStr,
+                latex: `x = 0, x = ${this.#fmtNum(r2)}, x = ${this.#fmtNum(r3)}`,
+            });
+
+            return {
+                expression: _original,
+                latex: this.#toLatex(_original),
+                resultLatex: factoredLatex,
+                steps: parentSteps,
+                raw: factoredLatex,
+                alternate: {
+                    label: "Solutions",
+                    resultLatex: `x = 0,\\ x = ${this.#fmtNum(r2)},\\ x = ${this.#fmtNum(r3)}`,
+                    raw: rootStr,
+                    steps: altSteps,
+                },
+            };
+        }
+
+        altSteps.push({
+            index: 2,
+            description: `No more real roots from ${inner}`,
+            expression: `Δ = ${disc} < 0`,
+            latex: `\\Delta < 0`,
+        });
+
+        return {
+            expression: _original,
+            latex: this.#toLatex(_original),
+            resultLatex: factoredLatex,
+            steps: parentSteps,
+            raw: factoredLatex,
+            alternate: {
+                label: "Solutions",
+                resultLatex: "x = 0",
+                raw: "x = 0",
+                steps: altSteps,
+            },
+        };
+    }
+
+    #fmtNum(n: number): string {
+        if (Math.abs(n) >= 1e10) return n.toExponential(4);
+        if (Math.abs(n) < 1e-10) return "0";
+        return parseFloat(n.toFixed(6)).toString();
+    }
+
+    // ─── Existing polynomial solvers ───
+
     #solvePolynomial(expr: string, steps: SolutionStep[]): string | null {
         const cleaned = expr.replace(/\s+/g, "").replace(/\*\*/g, "^");
 
@@ -67,7 +212,7 @@ export class AlgebraSolver {
         if (linear !== null) {
             const { a, b } = linear;
             const x = -b / a;
-            const r = `x = ${x}`;
+            const r = `x = ${this.#fmtNum(x)}`;
             steps.push({
                 index: steps.length,
                 description: `Solve ${a}x + ${b} = 0`,
@@ -93,7 +238,10 @@ export class AlgebraSolver {
             const c = parseFloat(sign + cStr) || 0;
             if (a !== 0 && -c / a >= 0) {
                 const sqrtVal = Math.sqrt(-c / a);
-                const r = sqrtVal === 0 ? "x = 0" : `x = ${sqrtVal}, x = ${-sqrtVal}`;
+                const r =
+                    sqrtVal === 0
+                        ? "x = 0"
+                        : `x = ${this.#fmtNum(sqrtVal)}, x = ${this.#fmtNum(-sqrtVal)}`;
                 steps.push({
                     index: steps.length,
                     description: "Take square root",
@@ -112,7 +260,10 @@ export class AlgebraSolver {
                 const sqrtD = Math.sqrt(disc);
                 const x1 = (-b + sqrtD) / (2 * a);
                 const x2 = (-b - sqrtD) / (2 * a);
-                const r = x1 === x2 ? `x = ${x1}` : `x = ${x1}, x = ${x2}`;
+                const r =
+                    x1 === x2
+                        ? `x = ${this.#fmtNum(x1)}`
+                        : `x = ${this.#fmtNum(x1)}, x = ${this.#fmtNum(x2)}`;
                 steps.push({
                     index: steps.length,
                     description: "Apply quadratic formula",

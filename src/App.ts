@@ -112,17 +112,70 @@ export class App {
                 const sol = solver.solve(expr);
                 resultContent.innerHTML = "";
 
-                // Answer card
+                if (sol.error) {
+                    const errCard = r.el("div", {
+                        class: "solve-answer-card",
+                        style: "border-color:var(--semantic-error)",
+                    });
+                    errCard.appendChild(
+                        r.el(
+                            "div",
+                            { class: "solve-answer-label", style: "color:var(--semantic-error)" },
+                            ["Error"],
+                        ),
+                    );
+                    errCard.appendChild(r.el("span", {}, [sol.error]));
+                    resultContent.appendChild(errCard);
+                    return;
+                }
+
+                // Primary result card
                 const answerCard = r.el("div", { class: "solve-answer-card" });
-                answerCard.appendChild(r.el("div", { class: "solve-answer-label" }, ["Result"]));
+                answerCard.appendChild(
+                    r.el("div", { class: "solve-answer-label" }, ["Simplified Form"]),
+                );
                 const answerMath = r.el("div", { class: "solve-answer-math" });
                 answerCard.appendChild(answerMath);
                 resultContent.appendChild(answerCard);
 
+                // Alternate result (solved)
+                if (sol.alternate) {
+                    const altCard = r.el("div", {
+                        class: "solve-answer-card",
+                        style: "border-color:var(--accent-base);margin-top:var(--spacing-l)",
+                    });
+                    altCard.appendChild(
+                        r.el("div", { class: "solve-answer-label" }, [sol.alternate.label]),
+                    );
+                    const altMath = r.el("div", { class: "solve-answer-math" });
+                    altCard.appendChild(altMath);
+                    const altRender = stepRenderer.render(
+                        sol.alternate.steps,
+                        sol.alternate.resultLatex,
+                    );
+                    const altResEl = altRender.querySelector(".step-renderer__result");
+                    if (altResEl) {
+                        altMath.innerHTML = "";
+                        altMath.append(...Array.from(altResEl.childNodes));
+                        altResEl.remove();
+                    }
+                    const altSteps = altRender.querySelector(".step-renderer__list");
+                    if (altSteps) {
+                        const altHeader = r.el("div", { class: "solve-steps-header" }, [
+                            r.el("span", { class: "solve-steps-title" }, [
+                                sol.alternate.label + " Steps",
+                            ]),
+                        ]);
+                        altCard.appendChild(altHeader);
+                        altCard.appendChild(altSteps);
+                    }
+                    resultContent.appendChild(altCard);
+                }
+
                 // Steps
                 if (sol.steps.length > 0) {
                     const stepsHeader = r.el("div", { class: "solve-steps-header" }, [
-                        r.el("span", { class: "solve-steps-title" }, ["Solution Steps"]),
+                        r.el("span", { class: "solve-steps-title" }, ["Simplification Steps"]),
                         r.el("span", { class: "solve-steps-count" }, [`${sol.steps.length} steps`]),
                     ]);
                     resultContent.appendChild(stepsHeader);

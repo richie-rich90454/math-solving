@@ -37,6 +37,12 @@ export interface SolverResult {
     steps: SolutionStep[];
     raw: string;
     error?: string;
+    alternate?: {
+        label: string;
+        resultLatex: string;
+        raw: string;
+        steps: SolutionStep[];
+    };
 }
 
 export interface PracticeProblem {
