@@ -6,7 +6,16 @@ import { TopBar } from './ui/components/TopBar.js';
 import { InputManager } from './input/InputManager.js';
 import { SolverEngine } from './engine/SolverEngine.js';
 import { StepRenderer } from './engine/StepRenderer.js';
-import type { RouteConfig } from './types/index.js';
+import { GraphingEngine } from './graph/GraphingEngine.js';
+import { ChartRenderer } from './graph/ChartRenderer.js';
+import { PracticeGenerator } from './practice/PracticeGenerator.js';
+import { PracticeSessionManager } from './practice/PracticeSession.js';
+import { IndexedDBManager } from './storage/IndexedDBManager.js';
+import { PracticeStore } from './storage/PracticeStore.js';
+import { UnitConverter, UNIT_CATEGORIES } from './tools/UnitConverter.js';
+import { TriangleSolver } from './tools/TriangleSolver.js';
+import { SystemSolver } from './tools/SystemSolver.js';
+import type { RouteConfig, SolverCategory } from './types/index.js';
 
 export class App {
   #router: HashRouter;
@@ -35,7 +44,6 @@ export class App {
   #render(): void {
     this.#root.innerHTML = '';
     this.#root.appendChild(this.#topbar.render());
-
     const body = this.#renderer.el('div', { class: 'app-body' });
     body.appendChild(this.#sidebar.render());
     this.#mainContent = this.#renderer.el('main', { class: 'app-main' });
@@ -45,53 +53,25 @@ export class App {
 
   #routes(): RouteConfig[] {
     return [
-      {
-        path: '/solve',
-        title: 'Solve',
-        icon: '📐',
-        render: (c) => this.#renderSolve(c),
-      },
-      {
-        path: '/graph',
-        title: 'Graph',
-        icon: '📈',
-        render: (c) => { c.innerHTML = `<div class="page-placeholder"><h2>Graph</h2><p>Graphing engine coming soon.</p></div>`; },
-      },
-      {
-        path: '/practice',
-        title: 'Practice',
-        icon: '📝',
-        render: (c) => { c.innerHTML = `<div class="page-placeholder"><h2>Practice</h2><p>Practice generator coming soon.</p></div>`; },
-      },
-      {
-        path: '/tools',
-        title: 'Tools',
-        icon: '🔧',
-        render: (c) => { c.innerHTML = `<div class="page-placeholder"><h2>Tools</h2><p>Unit converter, triangle solver, system solver coming soon.</p></div>`; },
-      },
+      { path: '/solve', title: 'Solve', icon: '📐', render: (c) => this.#renderSolve(c) },
+      { path: '/graph', title: 'Graph', icon: '📈', render: (c) => this.#renderGraph(c) },
+      { path: '/practice', title: 'Practice', icon: '📝', render: (c) => this.#renderPractice(c) },
+      { path: '/tools', title: 'Tools', icon: '🔧', render: (c) => this.#renderTools(c) },
     ];
   }
 
   async #renderSolve(container: HTMLElement): Promise<void> {
-    const renderer = new FluentUIRenderer();
+    const r = new FluentUIRenderer();
     container.innerHTML = '';
-
     const solver = new SolverEngine();
     const stepRenderer = new StepRenderer();
     await stepRenderer.init();
-
-    const page = renderer.el('div', { class: 'solve-page' });
-
-    const inputSection = renderer.el('div', { class: 'solve-page__input' });
+    const page = r.el('div', { class: 'solve-page' });
+    const inputSection = r.el('div', { class: 'solve-page__input' });
     const inputMgr = new InputManager(inputSection);
     inputMgr.render();
-
-    const resultSection = renderer.el('div', { class: 'solve-page__result' });
-
-    const solveBtn = renderer.el('button', {
-      class: 'fluent-btn fluent-btn--primary fluent-btn--large',
-    }, ['Solve']);
-
+    const resultSection = r.el('div', { class: 'solve-page__result' });
+    const solveBtn = r.el('button', { class: 'fluent-btn fluent-btn--primary fluent-btn--large' }, ['Solve']);
     solveBtn.addEventListener('click', () => {
       const expr = inputMgr.expression;
       if (!expr.trim()) return;
@@ -99,15 +79,258 @@ export class App {
       resultSection.innerHTML = '';
       resultSection.appendChild(stepRenderer.render(sol.steps, sol.latex));
     });
-
     inputMgr.onChange(() => { resultSection.innerHTML = ''; });
-
     page.appendChild(inputSection);
     page.appendChild(solveBtn);
-
-    const resultWrap = renderer.el('div', { class: 'solve-page__result-wrapper' });
+    const resultWrap = r.el('div', { class: 'solve-page__result-wrapper' });
     resultWrap.appendChild(resultSection);
     page.appendChild(resultWrap);
+    container.appendChild(page);
+  }
+
+  #renderGraph(container: HTMLElement): void {
+    const r = new FluentUIRenderer();
+    container.innerHTML = '';
+    const page = r.el('div', { class: 'graph-page' });
+    const controls = r.el('div', { class: 'graph-page__controls' });
+    const exprInput = r.el('input', { class: 'fluent-textfield__input', placeholder: 'f(x) = e.g. x^2, sin(x)', value: 'x^2' }) as HTMLInputElement;
+    exprInput.style.flex = '1';
+    const plotBtn = r.el('button', { class: 'fluent-btn fluent-btn--primary fluent-btn--medium' }, ['Plot']);
+    controls.append(exprInput, plotBtn);
+    const plotContainer = r.el('div', { class: 'graph-page__plot' });
+    const engine = new GraphingEngine(plotContainer);
+    plotBtn.addEventListener('click', () => {
+      const exprs = exprInput.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (exprs.length === 0) return;
+      engine.plot({ expressions: exprs, xRange: [-10, 10], yRange: [-10, 10], showGrid: true, showLabels: true });
+    });
+    engine.plot({ expressions: ['x^2'], xRange: [-10, 10], yRange: [-10, 10], showGrid: true, showLabels: true });
+    page.appendChild(controls);
+    page.appendChild(plotContainer);
+    container.appendChild(page);
+  }
+
+  #renderPractice(container: HTMLElement): void {
+    const r = new FluentUIRenderer();
+    container.innerHTML = '';
+    const page = r.el('div', { class: 'practice-page' });
+    const generator = new PracticeGenerator();
+
+    const db = new IndexedDBManager('openmathsolver', 1, ['sessions', 'preferences']);
+    const store = new PracticeStore(db);
+    db.open();
+
+    let session: PracticeSessionManager | null = null;
+    let currentFeedback = '';
+    const cats: SolverCategory[] = ['algebra', 'arithmetic', 'trigonometry', 'calculus'];
+
+    const setup = r.el('div', { class: 'practice-page__setup' });
+    const diffSelect = r.el('select', { class: 'fluent-dropdown__select' });
+    for (let i = 1; i <= 3; i++) { const o = r.el('option', { value: String(i) }, [`Difficulty ${i}`]); diffSelect.appendChild(o); }
+    const countSelect = r.el('select', { class: 'fluent-dropdown__select' });
+    for (const n of [5, 10, 15, 20]) { const o = r.el('option', { value: String(n) }, [`${n} problems`]); countSelect.appendChild(o); }
+    const startBtn = r.el('button', { class: 'fluent-btn fluent-btn--primary fluent-btn--medium' }, ['Start']);
+    setup.append(diffSelect, countSelect, startBtn);
+
+    const content = r.el('div', { class: 'practice-page__content' });
+
+    startBtn.addEventListener('click', () => {
+      const diff = parseInt((diffSelect as HTMLSelectElement).value) as 1 | 2 | 3;
+      const count = parseInt((countSelect as HTMLSelectElement).value);
+      const problems = generator.generateBatch(cats, diff, count);
+      session = new PracticeSessionManager(store);
+      session.start(problems);
+      currentFeedback = '';
+      renderProblem();
+    });
+
+    const answerInput = r.el('input', { class: 'fluent-textfield__input', placeholder: 'Your answer' }) as HTMLInputElement;
+    const submitBtn = r.el('button', { class: 'fluent-btn fluent-btn--primary fluent-btn--medium' }, ['Submit']);
+
+    const renderProblem = () => {
+      content.innerHTML = '';
+      if (!session || session.isComplete) {
+        showResults();
+        return;
+      }
+      const problem = session.currentProblem;
+      if (!problem) return;
+      const problemCard = r.el('div', { class: 'practice-page__problem' });
+      problemCard.appendChild(r.el('p', { class: 'practice-page__question' }, [problem.question]));
+      if (currentFeedback) {
+        const fb = r.el('div', { class: `practice-page__feedback practice-page__feedback--${currentFeedback}` }, [currentFeedback === 'correct' ? 'Correct!' : `Incorrect. Answer: ${problem.answer}`]);
+        problemCard.appendChild(fb);
+      }
+      const inputRow = r.el('div', { class: 'practice-page__answer-input' });
+      answerInput.value = '';
+      inputRow.append(answerInput, submitBtn);
+      const progress = session.progress;
+      const progText = r.el('p', { class: 'step-renderer__desc' }, [`Problem ${progress.current} of ${progress.total}`]);
+      problemCard.appendChild(progText);
+      problemCard.appendChild(inputRow);
+      content.appendChild(problemCard);
+    };
+
+    const showResults = async () => {
+      content.innerHTML = '';
+      if (!session) return;
+      await session.finish();
+      const score = session.getScore();
+      content.appendChild(r.el('div', { class: 'practice-page__score' }, [`${score.toFixed(0)}%`]));
+      content.appendChild(r.el('p', { style: 'text-align:center;margin-bottom:var(--spacing-l)' }, ['Session complete!']));
+      const historyDiv = r.el('div', { class: 'practice-page__history' });
+      store.getAll().then(sessions => {
+        for (const s of sessions.slice(-5).reverse()) {
+          const item = r.el('div', { class: 'practice-page__history-item' }, [
+            r.el('span', {}, [new Date(s.date).toLocaleDateString()]),
+            r.el('span', {}, [`${s.score.toFixed(0)}% (${s.problems.filter(p => p.correct).length}/${s.problems.length})`]),
+          ]);
+          historyDiv.appendChild(item);
+        }
+      });
+      content.appendChild(r.el('h3', { style: 'margin-top:var(--spacing-l)' }, ['Recent Sessions']));
+      content.appendChild(historyDiv);
+      startBtn.textContent = 'Start New Session';
+    };
+
+    submitBtn.addEventListener('click', () => {
+      if (!session || session.isComplete) return;
+      const correct = session.submitAnswer(answerInput.value);
+      currentFeedback = correct ? 'correct' : 'incorrect';
+      setTimeout(() => { currentFeedback = ''; renderProblem(); }, 1500);
+    });
+
+    page.appendChild(setup);
+    page.appendChild(content);
+    container.appendChild(page);
+  }
+
+  #renderTools(container: HTMLElement): void {
+    const r = new FluentUIRenderer();
+    container.innerHTML = '';
+    const page = r.el('div', { class: 'tools-page' });
+    const converter = new UnitConverter();
+    const triSolver = new TriangleSolver();
+    const sysSolver = new SystemSolver();
+
+    // Unit Converter
+    const ucSection = r.el('div', { class: 'tools-page__section' });
+    ucSection.appendChild(r.el('h3', { class: 'tools-page__section-title' }, ['Unit Converter']));
+    const catSelect = r.el('select', { class: 'fluent-dropdown__select' });
+    for (const cat of UNIT_CATEGORIES) { catSelect.appendChild(r.el('option', { value: cat.name }, [cat.name])); }
+    const fromSelect = r.el('select', { class: 'fluent-dropdown__select' });
+    const toSelect = r.el('select', { class: 'fluent-dropdown__select' });
+    const convInput = r.el('input', { class: 'fluent-textfield__input', type: 'number', value: '1', style: 'width:100px' }) as HTMLInputElement;
+    const convResult = r.el('div', { class: 'result-box' }, ['Result: ']);
+
+    const updateUnits = () => {
+      const cat = UNIT_CATEGORIES.find(c => c.name === (catSelect as HTMLSelectElement).value)!;
+      fromSelect.innerHTML = ''; toSelect.innerHTML = '';
+      for (const u of cat.units) { fromSelect.appendChild(r.el('option', { value: u.symbol }, [u.symbol])); toSelect.appendChild(r.el('option', { value: u.symbol }, [u.symbol])); }
+      if (cat.units.length > 1) (toSelect as HTMLSelectElement).selectedIndex = 1;
+    };
+
+    const doConvert = () => {
+      const cat = UNIT_CATEGORIES.find(c => c.name === (catSelect as HTMLSelectElement).value)!;
+      const result = converter.convert(cat, (fromSelect as HTMLSelectElement).value, (toSelect as HTMLSelectElement).value, parseFloat(convInput.value) || 0);
+      convResult.textContent = `Result: ${parseFloat(result.toFixed(6))} ${(toSelect as HTMLSelectElement).value}`;
+    };
+
+    catSelect.addEventListener('change', () => { updateUnits(); doConvert(); });
+    fromSelect.addEventListener('change', doConvert);
+    toSelect.addEventListener('change', doConvert);
+    convInput.addEventListener('input', doConvert);
+
+    updateUnits();
+    const convRow = r.el('div', { class: 'converter-row' });
+    convRow.append(convInput, fromSelect, r.el('span', {}, ['→']), toSelect, catSelect);
+    ucSection.appendChild(convRow);
+    ucSection.appendChild(convResult);
+    page.appendChild(ucSection);
+
+    // Triangle Solver
+    const triSection = r.el('div', { class: 'tools-page__section' });
+    triSection.appendChild(r.el('h3', { class: 'tools-page__section-title' }, ['Triangle Solver']));
+    const triGrid = r.el('div', { class: 'triangle-inputs' });
+    const triInputs: Record<string, HTMLInputElement> = {};
+    for (const field of ['sideA', 'sideB', 'sideC', 'angleA', 'angleB', 'angleC']) {
+      const label = r.el('label', {}, [field.replace('side', 'Side ').replace('angle', 'Angle ')]);
+      const input = r.el('input', { class: 'fluent-textfield__input', type: 'number', placeholder: '?' }) as HTMLInputElement;
+      triInputs[field] = input;
+      const wrap = r.el('div', { style: 'display:flex;flex-direction:column;gap:4px' });
+      wrap.append(label, input);
+      triGrid.appendChild(wrap);
+    }
+    const triSolve = r.el('button', { class: 'fluent-btn fluent-btn--primary fluent-btn--medium' }, ['Solve Triangle']);
+    const triResult = r.el('div', { class: 'result-box', style: 'margin-top:var(--spacing-m)' });
+    triSolve.addEventListener('click', () => {
+      const inp: Record<string, number | undefined> = {};
+      for (const [k, v] of Object.entries(triInputs)) { const val = parseFloat(v.value); if (!isNaN(val)) inp[k] = val; }
+      const sol = triSolver.solve(inp as Parameters<typeof triSolver.solve>[0]);
+      triResult.innerHTML = `<strong>Sides:</strong> a=${sol.sideA.toFixed(2)}, b=${sol.sideB.toFixed(2)}, c=${sol.sideC.toFixed(2)}<br>` +
+        `<strong>Angles:</strong> A=${sol.angleA.toFixed(2)}°, B=${sol.angleB.toFixed(2)}°, C=${sol.angleC.toFixed(2)}°<br>` +
+        `<strong>Area:</strong> ${sol.area.toFixed(2)}`;
+    });
+    triSection.appendChild(triGrid);
+    triSection.appendChild(triSolve);
+    triSection.appendChild(triResult);
+    page.appendChild(triSection);
+
+    // System Solver
+    const sysSection = r.el('div', { class: 'tools-page__section' });
+    sysSection.appendChild(r.el('h3', { class: 'tools-page__section-title' }, ['System of Equations Solver']));
+    const sizeSelect = r.el('select', { class: 'fluent-dropdown__select' });
+    sizeSelect.appendChild(r.el('option', { value: '2' }, ['2×2 System']));
+    sizeSelect.appendChild(r.el('option', { value: '3' }, ['3×3 System']));
+    sysSection.appendChild(sizeSelect);
+    const sysEqs = r.el('div', { class: 'system-inputs' });
+    const sysSolve = r.el('button', { class: 'fluent-btn fluent-btn--primary fluent-btn--medium', style: 'margin-top:var(--spacing-m)' }, ['Solve System']);
+    const sysResult = r.el('div', { class: 'result-box', style: 'margin-top:var(--spacing-m)' });
+
+    const buildSysInputs = () => {
+      sysEqs.innerHTML = '';
+      const n = parseInt((sizeSelect as HTMLSelectElement).value);
+      for (let i = 0; i < n; i++) {
+        const row = r.el('div', { class: 'system-input-row' });
+        for (let j = 0; j < n; j++) {
+          const inp = r.el('input', { type: 'number', value: i === j ? '1' : '0' }) as HTMLInputElement;
+          inp.dataset.row = String(i); inp.dataset.col = String(j);
+          row.appendChild(inp);
+          if (j < n - 1) row.appendChild(r.el('span', {}, ['x' + String(j + 1) + '+']));
+          else row.appendChild(r.el('span', {}, ['x' + String(j + 1) + '=']));
+        }
+        const constInp = r.el('input', { type: 'number', value: i === 0 ? '1' : '0' }) as HTMLInputElement;
+        constInp.dataset.row = String(i); constInp.dataset.const = 'true';
+        row.appendChild(constInp);
+        sysEqs.appendChild(row);
+      }
+    };
+
+    buildSysInputs();
+    sizeSelect.addEventListener('change', buildSysInputs);
+
+    sysSolve.addEventListener('click', () => {
+      const n = parseInt((sizeSelect as HTMLSelectElement).value);
+      const coeffs: number[][] = [];
+      const consts: number[] = [];
+      for (let i = 0; i < n; i++) {
+        coeffs.push([]);
+        for (let j = 0; j < n; j++) {
+          const inp = sysEqs.querySelector(`input[data-row="${i}"][data-col="${j}"]`) as HTMLInputElement;
+          coeffs[i]!.push(parseFloat(inp?.value || '0'));
+        }
+        const cinp = sysEqs.querySelector(`input[data-row="${i}"][data-const="true"]`) as HTMLInputElement;
+        consts.push(parseFloat(cinp?.value || '0'));
+      }
+      const vars = Array.from({ length: n }, (_, i) => `x${i + 1}`);
+      const sol = sysSolver.solve({ coefficients: coeffs, constants: consts, variables: vars });
+      sysResult.innerHTML = Object.entries(sol.values).map(([k, v]) => `${k} = ${v.toFixed(4)}`).join('<br>') || 'No unique solution';
+    });
+
+    sysSection.appendChild(sysEqs);
+    sysSection.appendChild(sysSolve);
+    sysSection.appendChild(sysResult);
+    page.appendChild(sysSection);
 
     container.appendChild(page);
   }
