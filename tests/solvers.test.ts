@@ -583,3 +583,553 @@ describe("SolverResult structure", () => {
         }
     });
 });
+
+// ─── Dual-Pathway / Cubic & Higher-Degree ──────────────────────────
+describe("Cubic & Higher-Degree Equations", () => {
+    it("x^3 + 2x^2 + 3x = 0 has alternate", () => {
+        const r = s("x^3+2x^2+3x=0");
+        expect(r.alternate).toBeDefined();
+        expect(r.alternate!.resultLatex).toContain("0");
+    });
+    it("x^3 + 6x^2 + 8x = 0 three roots", () => {
+        const r = s("x^3+6x^2+8x=0");
+        expect(r.raw).toContain("x(x^2");
+        expect(r.alternate).toBeDefined();
+    });
+    it("x^3 + x^2 + x = 0 factor form", () => {
+        const r = s("x^3+x^2+x=0");
+        expect(r.raw).toContain("x(x^2");
+    });
+    it("x^3 + 5x^2 + 6x = 0 x=0-2-3", () => {
+        const r = s("x^3+5x^2+6x=0");
+        expect(r.alternate).toBeDefined();
+        expect(r.alternate!.raw).toContain("-2");
+        expect(r.alternate!.raw).toContain("-3");
+    });
+    it("x^3 + x^2 = 0 factor", () => {
+        const r = s("x^3+x^2=0");
+        expect(r.raw).toContain("x^2");
+    });
+    it("x^4 + 3x^3 + 2x^2 + x = 0", () => {
+        const r = s("x^4+3x^3+2x^2+x=0");
+        expect(r.raw).toContain("x(");
+    });
+    it("2x^3 + 6x^2 + 4x = 0", () => {
+        const r = s("2x^3+6x^2+4x=0");
+        expect(r.alternate).toBeDefined();
+    });
+    it("cubic large coef x^3+114514x^2+123x=0", () => {
+        const r = s("x^3+114514x^2+123x=0");
+        expect(r.alternate).toBeDefined();
+        expect(r.raw).toContain("x(x^2");
+    });
+});
+
+// ─── Precalculus: Linear Equations ─────────────────────────────────
+describe("Precalc - Linear", () => {
+    it("2x+3=11", () => {
+        expect(s("2x+3=11").raw).toContain("4");
+    });
+    it("5x-7=3x+9", () => {
+        expect(s("5x-7=3x+9").raw).toContain("8");
+    });
+    it("3(x+2)=15", () => {
+        expect(s("3(x+2)=15").raw).toContain("3");
+    });
+    it("x/3+2=5", () => {
+        expect(s("x/3+2=5").raw).toContain("9");
+    });
+    it("4x-8=6x+2", () => {
+        expect(s("4x-8=6x+2").raw).toContain("-5");
+    });
+    it("2(x-3)+4=10", () => {
+        expect(s("2(x-3)+4=10").raw).toContain("6");
+    });
+    it("-(x+4)=2", () => {
+        expect(s("-(x+4)=2").raw).toContain("-6");
+    });
+    it("x/5-1=3", () => {
+        expect(s("x/5-1=3").raw).toContain("20");
+    });
+    it("7=3x-2", () => {
+        expect(s("7=3x-2").raw).toContain("3");
+    });
+    it("-2x+8=0", () => {
+        expect(s("-2x+8=0").raw).toContain("4");
+    });
+});
+
+// ─── Precalculus: Quadratics ───────────────────────────────────────
+describe("Precalc - Quadratics", () => {
+    it("x^2-9=0", () => {
+        const r = s("x^2-9=0");
+        expect(r.raw).toContain("3");
+        expect(r.raw).toContain("-3");
+    });
+    it("x^2-16=0", () => {
+        expect(s("x^2-16=0").raw).toContain("4");
+    });
+    it("x^2+7x+10=0", () => {
+        const r = s("x^2+7x+10=0");
+        expect(r.raw).toContain("-2");
+    });
+    it("x^2+7x+12=0", () => {
+        const r = s("x^2+7x+12=0");
+        expect(r.raw).toContain("-3");
+    });
+    it("x^2-8x+15=0", () => {
+        const r = s("x^2-8x+15=0");
+        expect(r.raw).toContain("3");
+        expect(r.raw).toContain("5");
+    });
+    it("x^2-10x+24=0", () => {
+        const r = s("x^2-10x+24=0");
+        expect(r.raw).toContain("4");
+    });
+    it("2x^2-8=0", () => {
+        expect(s("2x^2-8=0").raw).toContain("2");
+    });
+    it("x^2+2x-15=0", () => {
+        const r = s("x^2+2x-15=0");
+        expect(r.raw).toContain("3");
+    });
+    it("x^2-x-20=0", () => {
+        const r = s("x^2-x-20=0");
+        expect(r.raw).toContain("5");
+    });
+    it("x^2-6x+9=0", () => {
+        expect(s("x^2-6x+9=0").raw).toContain("3");
+    });
+    it("x^2+14x+49=0", () => {
+        expect(s("x^2+14x+49=0").raw).toContain("-7");
+    });
+    it("4x^2-25=0", () => {
+        expect(s("4x^2-25=0").raw).toContain("2.5");
+    });
+});
+
+// ─── Precalculus: Polynomial Expressions ───────────────────────────
+describe("Precalc - Polynomials", () => {
+    it("3x+5x to 8x", () => {
+        expect(s("3x+5x").raw).toMatch(/8\s*\*?\s*x/);
+    });
+    it("x^2+x^2 to 2x^2", () => {
+        expect(s("x^2+x^2").raw).toMatch(/2\s*\*?\s*x\^2/);
+    });
+    it("4x-2x to 2x", () => {
+        expect(s("4x-2x").raw).toMatch(/2\s*\*?\s*x/);
+    });
+    it("x*x^2 to x^3", () => {
+        expect(s("x*x^2").raw).toMatch(/x\^3/);
+    });
+    it("2x*3x to 6x^2", () => {
+        expect(s("2x*3x").raw).toMatch(/6\s*\*?\s*x\^2/);
+    });
+    it("x^3/x to x^2", () => {
+        expect(s("x^3/x").raw).toMatch(/x\^2/);
+    });
+});
+
+// ─── Precalculus: Rational ─────────────────────────────────────────
+describe("Precalc - Rational", () => {
+    it("(2x+4)/(x+2) to 2", () => {
+        expect(s("(2x+4)/(x+2)").raw).toBe("2");
+    });
+    it("1/x+1/x", () => {
+        expect(s("1/x+1/x").raw).toMatch(/2/);
+    });
+});
+
+// ─── Precalculus: Exponents & Radicals ─────────────────────────────
+describe("Precalc - Exponents", () => {
+    it("sqrt(16)=4", () => {
+        expect(s("sqrt(16)").raw).toContain("4");
+    });
+    it("sqrt(25)=5", () => {
+        expect(s("sqrt(25)").raw).toContain("5");
+    });
+    it("x^2*x^3 to x^5", () => {
+        expect(s("x^2*x^3").raw).toMatch(/x\^5/);
+    });
+    it("(x^2)^3 to x^6", () => {
+        expect(s("(x^2)^3").raw).toMatch(/x\^6/);
+    });
+    it("x^5/x^2 to x^3", () => {
+        expect(s("x^5/x^2").raw).toMatch(/x\^3/);
+    });
+    it("x^0 to 1", () => {
+        expect(s("x^0").raw).toContain("1");
+    });
+    it("2^8=256", () => {
+        expect(a("2^8").raw).toBe("256");
+    });
+    it("3^5=243", () => {
+        expect(a("3^5").raw).toBe("243");
+    });
+    it("10^6", () => {
+        expect(a("10^6").raw).toBe("1000000");
+    });
+    it("16^(1/2)=4", () => {
+        expect(a("16^(1/2)").raw).toBe("4");
+    });
+    it("2^(-3)", () => {
+        expect(parseFloat(a("2^(-3)").raw)).toBeCloseTo(0.125);
+    });
+});
+
+// ─── Precalculus: Logarithms ───────────────────────────────────────
+describe("Precalc - Logs", () => {
+    it("ln(1)=0", () => {
+        expect(s("ln(1)").raw).toContain("0");
+    });
+    it("log(1)=0", () => {
+        expect(s("log(1)").raw).toContain("0");
+    });
+    it("ln(e^2)=2", () => {
+        expect(s("ln(e^2)").raw).toContain("2");
+    });
+});
+
+// ─── Precalculus: Trig ─────────────────────────────────────────────
+describe("Precalc - Trig", () => {
+    it("sin(0)=0", () => {
+        expect(s("sin(0)").raw).toContain("0");
+    });
+    it("cos(0)=1", () => {
+        expect(s("cos(0)").raw).toContain("1");
+    });
+    it("tan(0)=0", () => {
+        expect(s("tan(0)").raw).toContain("0");
+    });
+    it("sin(pi)=0", () => {
+        expect(s("sin(pi)").raw).toContain("0");
+    });
+    it("cos(pi)=-1", () => {
+        expect(s("cos(pi)").raw).toContain("-1");
+    });
+    it("sin(pi/2)=1", () => {
+        expect(parseFloat(s("sin(pi/2)").raw)).toBeCloseTo(1);
+    });
+    it("cos(pi/2)=0", () => {
+        expect(parseFloat(s("cos(pi/2)").raw)).toBeCloseTo(0);
+    });
+    it("sin(pi/6)≈0.5", () => {
+        expect(parseFloat(s("sin(pi/6)").raw)).toBeCloseTo(0.5);
+    });
+    it("tan(pi/4)≈1", () => {
+        expect(parseFloat(s("tan(pi/4)").raw)).toBeCloseTo(1);
+    });
+});
+
+// ─── Precalculus: Sequences ────────────────────────────────────────
+describe("Precalc - Sequences", () => {
+    it("1..10 sum=55", () => {
+        expect(a("1+2+3+4+5+6+7+8+9+10").raw).toBe("55");
+    });
+    it("2+4+6+8+10=30", () => {
+        expect(a("2+4+6+8+10").raw).toBe("30");
+    });
+    it("2+4+8+16+32=62", () => {
+        expect(a("2+4+8+16+32").raw).toBe("62");
+    });
+});
+
+// ─── AP Calculus AB: Derivatives ───────────────────────────────────
+describe("AP Calc AB - Derivatives", () => {
+    it("d/dx x^4 to 4x^3", () => {
+        expect(c("d/dx x^4").raw).toMatch(/4x\^3/);
+    });
+    it("d/dx 3x^5 to 15x^4", () => {
+        expect(c("d/dx 3x^5").raw).toMatch(/15/);
+    });
+    it("d/dx 7x to 7", () => {
+        expect(c("d/dx 7x").raw).toBe("7");
+    });
+    it("d/dx 10 to 0", () => {
+        expect(c("d/dx 10").raw).toBe("0");
+    });
+    it("d/dx x^100 to 100x^99", () => {
+        expect(c("d/dx x^100").raw).toMatch(/100x\^99/);
+    });
+});
+
+// ─── AP Calculus AB: Trig Derivatives ──────────────────────────────
+describe("AP Calc AB - Trig Deriv", () => {
+    it("d/dx sin(x)", () => {
+        expect(c("d/dx sin(x)").raw).toBe("cos(x)");
+    });
+    it("d/dx cos(x)", () => {
+        expect(c("d/dx cos(x)").raw).toBe("-sin(x)");
+    });
+    it("d/dx tan(x)", () => {
+        expect(c("d/dx tan(x)").raw).toContain("sec");
+    });
+    it("d/dx 2sin(x)", () => {
+        expect(c("d/dx 2sin(x)").raw).toContain("cos");
+    });
+    it("d/dx -cos(x)", () => {
+        expect(c("d/dx -cos(x)").raw).toContain("sin");
+    });
+});
+
+// ─── AP Calculus AB: Exp/Log Derivatives ───────────────────────────
+describe("AP Calc AB - Exp/Log Deriv", () => {
+    it("d/dx e^x", () => {
+        expect(c("d/dx e^x").raw).toContain("e^x");
+    });
+    it("d/dx ln(x)", () => {
+        expect(c("d/dx ln(x)").raw).toContain("1/x");
+    });
+    it("d/dx 5e^x", () => {
+        expect(c("d/dx 5e^x").raw).toContain("5");
+    });
+});
+
+// ─── AP Calculus AB: Integration ───────────────────────────────────
+describe("AP Calc AB - Integration", () => {
+    it("int x^3 to x^4/4", () => {
+        expect(c("integral x^3").raw).toMatch(/x\^4/);
+    });
+    it("int x^5 to x^6/6", () => {
+        expect(c("integral x^5").raw).toMatch(/x\^6/);
+    });
+    it("int 3x^2 to x^3", () => {
+        expect(c("integral 3x^2").raw).toMatch(/x\^3/);
+    });
+    it("int 4x^3 to x^4", () => {
+        expect(c("integral 4x^3").raw).toMatch(/x\^4/);
+    });
+    it("int 5 to 5x", () => {
+        expect(c("integral 5").raw).toMatch(/5x/);
+    });
+    it("int 2x to x^2", () => {
+        expect(c("integral 2x").raw).toMatch(/x\^2/);
+    });
+    it("int 6x^2", () => {
+        expect(c("integral 6x^2").raw).toMatch(/x\^3/);
+    });
+});
+
+// ─── AP Calculus AB: Trig Integration ──────────────────────────────
+describe("AP Calc AB - Trig Int", () => {
+    it("int sin(x)", () => {
+        expect(c("integral sin(x)").raw).toContain("cos");
+    });
+    it("int cos(x)", () => {
+        expect(c("integral cos(x)").raw).toContain("sin");
+    });
+    it("int 2sin(x)", () => {
+        expect(c("integral 2sin(x)").raw).toContain("cos");
+    });
+    it("int 3cos(x)", () => {
+        expect(c("integral 3cos(x)").raw).toContain("sin");
+    });
+});
+
+// ─── AP Calculus AB: Exp/Log Integration ───────────────────────────
+describe("AP Calc AB - Exp/Log Int", () => {
+    it("int e^x", () => {
+        expect(c("integral e^x").raw).toContain("e^x");
+    });
+    it("int 1/x", () => {
+        expect(c("integral 1/x").raw).toContain("ln");
+    });
+    it("int 2e^x", () => {
+        expect(c("integral 2e^x").raw).toContain("e^x");
+    });
+});
+
+// ─── AP Calculus BC: Higher-Degree ─────────────────────────────────
+describe("AP Calc BC - Higher Degree", () => {
+    it("d/dx x^6 to 6x^5", () => {
+        expect(c("d/dx x^6").raw).toMatch(/6x\^5/);
+    });
+    it("d/dx x^8 to 8x^7", () => {
+        expect(c("d/dx x^8").raw).toMatch(/8x\^7/);
+    });
+    it("d/dx 10x^9 to 90x^8", () => {
+        expect(c("d/dx 10x^9").raw).toMatch(/90/);
+    });
+    it("int x^4 to x^5/5", () => {
+        expect(c("integral x^4").raw).toMatch(/x\^5/);
+    });
+    it("int x^7 to x^8/8", () => {
+        expect(c("integral x^7").raw).toMatch(/x\^8/);
+    });
+    it("int 8x^7 to x^8", () => {
+        expect(c("integral 8x^7").raw).toMatch(/x\^8/);
+    });
+    it("int 12x^3", () => {
+        expect(c("integral 12x^3").raw).toMatch(/x\^4/);
+    });
+    it("int 9x^8", () => {
+        expect(c("integral 9x^8").raw).toMatch(/x\^9/);
+    });
+});
+
+// ─── Calculus: Combined Chain Rule ─────────────────────────────────
+describe("Calc - Chain Rule", () => {
+    it("d/dx 5sin(x)", () => {
+        expect(c("d/dx 5sin(x)").raw).toContain("cos");
+    });
+    it("d/dx 4cos(x)", () => {
+        expect(c("d/dx 4cos(x)").raw).toContain("sin");
+    });
+    it("d/dx 3tan(x)", () => {
+        expect(c("d/dx 3tan(x)").raw).toContain("sec");
+    });
+    it("d/dx 2x^9 to 18x^8", () => {
+        expect(c("d/dx 2x^9").raw).toMatch(/18/);
+    });
+});
+
+// ─── Arithmetic: Extended ──────────────────────────────────────────
+describe("Arithmetic - Extended", () => {
+    it("2^8=256", () => {
+        expect(a("2^8").raw).toBe("256");
+    });
+    it("4^4=256", () => {
+        expect(a("4^4").raw).toBe("256");
+    });
+    it("7^3=343", () => {
+        expect(a("7^3").raw).toBe("343");
+    });
+    it("(5+3)*(7-2)=40", () => {
+        expect(a("(5+3)*(7-2)").raw).toBe("40");
+    });
+    it("100/(4+1)=20", () => {
+        expect(a("100/(4+1)").raw).toBe("20");
+    });
+    it("(100-20)/4=20", () => {
+        expect(a("(100-20)/4").raw).toBe("20");
+    });
+    it("2*(3+4*5)=46", () => {
+        expect(a("2*(3+4*5)").raw).toBe("46");
+    });
+    it("2^3+3^2=17", () => {
+        expect(a("2^3+3^2").raw).toBe("17");
+    });
+    it("(2+3)^2=25", () => {
+        expect(a("(2+3)^2").raw).toBe("25");
+    });
+    it("6*7+8*9=114", () => {
+        expect(a("6*7+8*9").raw).toBe("114");
+    });
+    it("1000-500+250-125=625", () => {
+        expect(a("1000-500+250-125").raw).toBe("625");
+    });
+});
+
+// ─── Algebra: More Equations ───────────────────────────────────────
+describe("Algebra - More Eqs", () => {
+    it("3x=15", () => {
+        expect(s("3x=15").raw).toContain("5");
+    });
+    it("2x+1=3x-2", () => {
+        expect(s("2x+1=3x-2").raw).toContain("3");
+    });
+    it("x^2+2x-3=0", () => {
+        const r = s("x^2+2x-3=0");
+        expect(r.raw).toContain("1");
+    });
+    it("x^2-3x-10=0", () => {
+        const r = s("x^2-3x-10=0");
+        expect(r.raw).toContain("5");
+    });
+    it("x^2+4x-5=0", () => {
+        const r = s("x^2+4x-5=0");
+        expect(r.raw).toContain("1");
+    });
+    it("x^2-12x+36=0", () => {
+        expect(s("x^2-12x+36=0").raw).toContain("6");
+    });
+    it("x^2+6x+8=0", () => {
+        const r = s("x^2+6x+8=0");
+        expect(r.raw).toContain("-2");
+    });
+    it("x^2-2x-8=0", () => {
+        const r = s("x^2-2x-8=0");
+        expect(r.raw).toContain("4");
+    });
+});
+
+// ─── Edge Cases ────────────────────────────────────────────────────
+describe("Edge Cases", () => {
+    it("0/1=0", () => {
+        expect(a("0/1").raw).toBe("0");
+    });
+    it("0+0+0", () => {
+        expect(a("0+0+0").raw).toBe("0");
+    });
+    it("0*0*0", () => {
+        expect(a("0*0*0").raw).toBe("0");
+    });
+    it("1-1+1-1+1=1", () => {
+        expect(a("1-1+1-1+1").raw).toBe("1");
+    });
+    it("(1+1)*(1-1)=0", () => {
+        expect(a("(1+1)*(1-1)").raw).toBe("0");
+    });
+    it("((((1+2)+3)+4)+5)=15", () => {
+        expect(a("((((1+2)+3)+4)+5)").raw).toBe("15");
+    });
+    it("1000000-999999=1", () => {
+        expect(a("1000000-999999").raw).toBe("1");
+    });
+    it("2/(1/2)=4", () => {
+        expect(a("2/(1/2)").raw).toBe("4");
+    });
+    it("100/3 approx", () => {
+        expect(parseFloat(a("100/3").raw)).toBeCloseTo(33.333, 1);
+    });
+});
+
+// ─── Structure Validation ──────────────────────────────────────────
+describe("Structure Checks", () => {
+    it("engine solve returns string expression", () => {
+        expect(typeof engine.solve("2+3").expression).toBe("string");
+    });
+    it("engine solve returns steps array", () => {
+        expect(Array.isArray(engine.solve("x+1=2").steps)).toBe(true);
+    });
+    it("engine solve auto-detect arithmetic", () => {
+        expect(engine.solve("4*5+2").raw).toBe("22");
+    });
+    it("engine solve returns resultLatex", () => {
+        expect(engine.solve("2^4").resultLatex).toBeTruthy();
+    });
+    it("alternate has label", () => {
+        const r = s("x^3+2x^2+3x=0");
+        if (r.alternate) expect(r.alternate.label).toBeTruthy();
+    });
+    it("alternate has steps", () => {
+        const r = s("x^3+5x^2+6x=0");
+        if (r.alternate) expect(r.alternate.steps.length).toBeGreaterThan(0);
+    });
+});
+
+// ─── No-Crash Sanity ───────────────────────────────────────────────
+describe("No-Crash", () => {
+    const inputs = [
+        "9999999999999999999+1",
+        "-(x^2+3x+2)",
+        "((((((1))))))",
+        "pi",
+        "e",
+        "2^50",
+        "1/3/5",
+        "----5",
+        "++++3",
+        "1e10+2e10",
+        "x^3+x^2+x+1=0",
+        "2x=0",
+        "-x=-5",
+        "0*x=0",
+        "x^2=2",
+    ];
+    for (const inp of inputs) {
+        it(inp, () => {
+            expect(() => engine.solve(inp)).not.toThrow();
+        });
+    }
+});

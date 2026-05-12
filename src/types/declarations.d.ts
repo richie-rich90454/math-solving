@@ -1,11 +1,11 @@
-declare module 'algebrite' {
+declare module "algebrite" {
     const Algebrite: {
         run(expr: string): string;
     };
     export default Algebrite;
 }
 
-declare module 'nerdamer' {
+declare module "nerdamer" {
     interface NerdamerExpr {
         evaluate(): { toString(): string };
     }
@@ -13,10 +13,10 @@ declare module 'nerdamer' {
     export default nerdamer;
 }
 
-declare module '*.css' {}
-declare module '*.scss' {}
-declare module '*.svg' {}
-declare module '*.png' {}
-declare module '@fontsource/noto-sans/400.css' {}
-declare module '@fontsource/noto-sans/500.css' {}
-declare module '@fontsource/noto-sans/600.css' {}
+declare module "*.css" {}
+declare module "*.scss" {}
+declare module "*.svg" {}
+declare module "*.png" {}
+declare module "@fontsource/noto-sans/400.css" {}
+declare module "@fontsource/noto-sans/500.css" {}
+declare module "@fontsource/noto-sans/600.css" {}
