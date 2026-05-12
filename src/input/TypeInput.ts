@@ -1,4 +1,5 @@
-import MathJax from 'mathjax';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
 import { FluentUIRenderer } from '../ui/FluentUIRenderer.js';
 
 export class TypeInput {
@@ -7,8 +8,6 @@ export class TypeInput {
   #textarea: HTMLTextAreaElement | null = null;
   #preview: HTMLElement | null = null;
   #changeCallbacks: Array<(expr: string, latex: string) => void> = [];
-  #mjReady = false;
-  #mj: Awaited<ReturnType<typeof MathJax.init>> | null = null;
 
   #expr = '';
   #latex = '';
@@ -18,15 +17,6 @@ export class TypeInput {
 
   constructor(container: HTMLElement) {
     this.#container = container;
-    this.#initMathJax();
-  }
-
-  async #initMathJax(): Promise<void> {
-    this.#mj = await MathJax.init({
-      loader: { load: ['input/tex', 'output/chtml'] },
-      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
-    });
-    this.#mjReady = true;
   }
 
   render(): void {
@@ -64,27 +54,23 @@ export class TypeInput {
 
   onChange(cb: (expr: string, latex: string) => void): void { this.#changeCallbacks.push(cb); }
 
-  async #updatePreview(): Promise<void> {
-    if (!this.#preview || !this.#mjReady || !this.#mj) return;
-    if (!this.#latex) { this.#preview.innerHTML = ''; return; }
+  #updatePreview(): void {
+    if (!this.#preview) return;
+    if (!this.#latex.trim()) { this.#preview.innerHTML = ''; return; }
     try {
-      const node = await this.#mj.tex2chtmlPromise(this.#latex, { display: true });
-      this.#preview.innerHTML = '';
-      this.#preview.appendChild(node);
+      katex.render(this.#latex, this.#preview, { displayMode: true, throwOnError: false });
     } catch {
       this.#preview.innerHTML = `<span class="type-input__error">Invalid expression</span>`;
     }
   }
 
   #toLatex(expr: string): string {
-    let s = expr
+    return expr
       .replace(/\^(\S+)/g, '^{$1}')
       .replace(/_(\S+)/g, '_{$1}')
       .replace(/sqrt\(/g, '\\sqrt{')
-      .replace(/\\sqrt\{([^}]*)\}/g, (_, inner) => `\\sqrt{${inner}}`)
       .replace(/pi/gi, '\\pi')
       .replace(/infinity|infty/gi, '\\infty')
       .replace(/\*/g, ' \\cdot ');
-    return s;
   }
 }

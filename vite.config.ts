@@ -2,6 +2,19 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  define: {
+    global: 'globalThis',
+    __dirname: '"/"',
+  },
+  optimizeDeps: {
+    include: ['mathjax'],
+    esbuildOptions: {
+      define: {
+        global: 'globalThis',
+        __dirname: '"/"',
+      },
+    },
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
