@@ -1,7 +1,7 @@
 import type { SolverResult, SolutionStep } from '../../types/index.js';
 
 interface Token {
-  type: 'number' | 'op' | 'lparen' | 'rparen';
+  type: 'number' | 'op' | 'uop' | 'lparen' | 'rparen';
   value: string;
   prec: number;
 }
@@ -23,6 +23,7 @@ export class ArithmeticSolver {
   #tokenize(expr: string): Token[] {
     const tokens: Token[] = [];
     let i = 0;
+    let prevType: string | null = null;
     while (i < expr.length) {
       const ch = expr[i]!;
       if (/\s/.test(ch)) { i++; continue; }
@@ -30,16 +31,24 @@ export class ArithmeticSolver {
         let num = '';
         while (i < expr.length && /[\d.]/.test(expr[i]!)) num += expr[i++];
         tokens.push({ type: 'number', value: num, prec: 0 });
+        prevType = 'number';
       } else if (ch === '(') {
         tokens.push({ type: 'lparen', value: '(', prec: 0 });
         i++;
+        prevType = 'lparen';
       } else if (ch === ')') {
         tokens.push({ type: 'rparen', value: ')', prec: 0 });
         i++;
+        prevType = 'rparen';
+      } else if (ch === '-' && (!prevType || prevType === 'op' || prevType === 'lparen')) {
+        tokens.push({ type: 'uop', value: 'u-', prec: 4 });
+        i++;
+        prevType = 'uop';
       } else if ('+-*/^'.includes(ch)) {
         const prec = ch === '^' ? 3 : ch === '*' || ch === '/' ? 2 : 1;
         tokens.push({ type: 'op', value: ch!, prec });
         i++;
+        prevType = 'op';
       } else {
         i++;
       }
@@ -59,9 +68,16 @@ export class ArithmeticSolver {
         else if (tok.type === 'rparen') {
           while (ops.length && ops[ops.length - 1]!.type !== 'lparen') out.push(ops.pop()!);
           ops.pop();
+        } else if (tok.type === 'uop') {
+          ops.push(tok);
         } else {
-          while (ops.length && ops[ops.length - 1]!.type === 'op' && ops[ops.length - 1]!.prec >= tok.prec) {
-            out.push(ops.pop()!);
+          while (ops.length && ops[ops.length - 1]!.type !== 'lparen') {
+            const top = ops[ops.length - 1]!;
+            if (top.prec > tok.prec || (top.prec === tok.prec && tok.value !== '^')) {
+              out.push(ops.pop()!);
+            } else {
+              break;
+            }
           }
           ops.push(tok);
         }
@@ -75,9 +91,16 @@ export class ArithmeticSolver {
       for (const tok of rpn) {
         if (tok.type === 'number') {
           stack.push(parseFloat(tok.value));
+        } else if (tok.type === 'uop' && tok.value === 'u-') {
+          const v = stack.pop();
+          const result = -(v ?? 0);
+          if (v !== undefined) {
+            steps.push({ index: ++stepNum, description: `Negate ${this.#format(v)}`, expression: `-${this.#format(v)} = ${this.#format(result)}`, latex: `-${this.#format(v)} = ${this.#format(result)}` });
+          }
+          stack.push(result);
         } else {
-          const b = stack.pop()!;
-          const a = stack.pop()!;
+          const b = stack.pop() ?? 0;
+          const a = stack.pop() ?? 0;
           let result: number;
           switch (tok.value) {
             case '+': result = a + b; break;
@@ -92,15 +115,15 @@ export class ArithmeticSolver {
           stack.push(result);
         }
       }
-      return stack[0]!;
+      return stack[0] ?? 0;
     };
 
     const rpn = toRPN(tokens);
-    const result = evalRPN(rpn);
-    return result;
+    return evalRPN(rpn);
   }
 
   #format(n: number): string {
+    if (isNaN(n) || !isFinite(n)) return '0';
     return Number.isInteger(n) ? String(n) : parseFloat(n.toFixed(10)).toString();
   }
 

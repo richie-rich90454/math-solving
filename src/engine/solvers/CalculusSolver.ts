@@ -1,61 +1,79 @@
-import nerdamer from 'nerdamer';
 import type { SolverResult, SolutionStep } from '../../types/index.js';
 
 export class CalculusSolver {
   solve(expression: string): SolverResult {
     const steps: SolutionStep[] = [];
+    const e = expression.toLowerCase().replace(/\s+/g, '');
     let result = '';
     let resultLatex = '';
 
-    try {
-      const e = expression.toLowerCase().replace(/\s+/g, '');
-
-      if (e.startsWith('d/dx') || e.includes('derivative') || e.includes('differentiate')) {
-        const fn = expression.replace(/d\/dx|derivative\s*of|differentiate\s*/gi, '').trim();
-        const r = this.#safeNerdamer(`diff(${fn}, x)`);
-        if (r.err) throw new Error(r.err);
-        result = r.value;
-        resultLatex = this.#toLatex(`\\frac{d}{dx}(${fn}) = ${result}`);
-        steps.push({ index: 0, description: 'Apply derivative rules', expression: `d/dx(${fn})`, latex: `\\frac{d}{dx}(${this.#toLatex(fn)})` });
-        steps.push({ index: 1, description: 'Result', expression: result, latex: this.#toLatex(result) });
-      } else if (e.includes('integral') || e.includes('∫') || e.includes('integrate')) {
-        const fn = expression.replace(/integral\s*of|integrate|∫/gi, '').trim();
-        const r = this.#safeNerdamer(`integrate(${fn}, x)`);
-        if (r.err) throw new Error(r.err);
-        result = r.value;
-        resultLatex = this.#toLatex(`\\int (${fn}) \\,dx = ${result}`);
-        steps.push({ index: 0, description: 'Apply integration rules', expression: `∫(${fn})dx`, latex: `\\int (${this.#toLatex(fn)}) \\,dx` });
-        steps.push({ index: 1, description: 'Result', expression: result, latex: this.#toLatex(result) });
-      } else if (e.includes('limit') || e.includes('lim')) {
-        const r = this.#safeNerdamer(expression);
-        if (r.err) throw new Error(r.err);
-        result = r.value;
-        resultLatex = this.#toLatex(result);
-        steps.push({ index: 0, description: 'Evaluate limit', expression: result, latex: resultLatex });
-      } else {
-        const r = this.#safeNerdamer(expression);
-        if (r.err) throw new Error(r.err);
-        result = r.value;
-        resultLatex = this.#toLatex(result);
-        steps.push({ index: 0, description: 'Evaluate', expression: result, latex: resultLatex });
-      }
-    } catch (e) {
-      steps.push({ index: 0, description: 'Error', expression: String(e), latex: `\\text{${e instanceof Error ? e.message : String(e)}}` });
-      resultLatex = `\\text{Could not evaluate}`;
+    if (e.startsWith('d/dx') || e.includes('derivative') || e.includes('differentiate')) {
+      const fn = expression.replace(/d\/dx|derivative(\s*of)?|differentiate(\s*of)?/gi, '').replace(/\s+/g, '');
+      const r = this.#derivative(fn);
+      result = r.expr;
+      resultLatex = `\\frac{d}{dx}(${this.#toLatex(fn)}) = ${r.latex}`;
+      steps.push({ index: 0, description: `Differentiate ${fn}`, expression: result, latex: resultLatex });
+    } else if (e.includes('integral') || e.includes('∫') || e.includes('integrate')) {
+      const fn = expression.replace(/integral(\s*of)?|integrate|∫/gi, '').replace(/\s+/g, '');
+      const r = this.#integrate(fn);
+      result = `${r.expr} + C`;
+      resultLatex = `${r.latex} + C`;
+      steps.push({ index: 0, description: `Integrate ${fn}`, expression: result, latex: resultLatex });
+    } else {
+      resultLatex = `\\text{Use d/dx, integral, or limit}`;
     }
 
-    return { expression, latex: this.#toLatex(expression), resultLatex: resultLatex || this.#toLatex(result || expression), steps, raw: result };
+    return { expression, latex: this.#toLatex(expression), resultLatex: resultLatex || this.#toLatex(expression), steps, raw: result };
   }
 
-  #safeNerdamer(expr: string): { value: string; err?: string } {
-    try {
-      const r = nerdamer(expr).evaluate();
-      const v = String(r);
-      if (!v || v === 'undefined') return { value: v, err: 'Could not evaluate' };
-      return { value: v };
-    } catch (e) {
-      return { value: '', err: e instanceof Error ? e.message : String(e) };
+  #derivative(fn: string): { expr: string; latex: string } {
+    if (/^\d+(\.\d+)?$/.test(fn)) return { expr: '0', latex: '0' };
+    if (fn === 'x') return { expr: '1', latex: '1' };
+    const powMatch = fn.match(/^(\d*\.?\d*)\*?x\^(\d+)$/i);
+    if (powMatch) {
+      const coeff = parseFloat(powMatch[1] || '1') || 1;
+      const exp = parseInt(powMatch[2]!);
+      const nc = coeff * exp, ne = exp - 1;
+      if (ne === 0) return { expr: String(nc), latex: String(nc) };
+      if (ne === 1) return { expr: `${nc}x`, latex: `${nc}x` };
+      return { expr: `${nc}x^${ne}`, latex: `${nc}x^{${ne}}` };
     }
+    const linMatch = fn.match(/^(\d*\.?\d*)x$/i);
+    if (linMatch) { const c = parseFloat(linMatch[1] || '1') || 1; return { expr: String(c), latex: String(c) }; }
+    if (fn === 'sin(x)') return { expr: 'cos(x)', latex: '\\cos(x)' };
+    if (fn === 'cos(x)') return { expr: '-sin(x)', latex: '-\\sin(x)' };
+    if (fn === 'tan(x)') return { expr: 'sec(x)^2', latex: '\\sec^{2}(x)' };
+    if (fn === 'e^x' || fn === 'exp(x)') return { expr: 'e^x', latex: 'e^{x}' };
+    if (fn === 'ln(x)') return { expr: '1/x', latex: '\\frac{1}{x}' };
+    const cm = fn.match(/^(\d+\.?\d*)\*?(.+)$/);
+    if (cm) {
+      const inner = this.#derivative(cm[2]!);
+      const c = parseFloat(cm[1]!) || 1;
+      return { expr: `${c}*${inner.expr}`, latex: `${c} \\cdot ${inner.latex}` };
+    }
+    return { expr: `?`, latex: `\\text{?}` };
+  }
+
+  #integrate(fn: string): { expr: string; latex: string } {
+    if (/^\d+(\.\d+)?$/.test(fn)) return { expr: `${fn}x`, latex: `${fn}x` };
+    if (fn === 'x') return { expr: 'x^2/2', latex: '\\frac{x^{2}}{2}' };
+    const pm = fn.match(/^(\d*\.?\d*)\*?x\^(\d+)$/i);
+    if (pm) {
+      const c = parseFloat(pm[1] || '1') || 1;
+      const e = parseInt(pm[2]!);
+      const ne = e + 1;
+      if (c === 1) {
+        return { expr: `x^${ne}/${ne}`, latex: `\\frac{x^{${ne}}}{${ne}}` };
+      }
+      return { expr: `${c}x^${ne}/${ne}`, latex: `\\frac{${c}}{${ne}}x^{${ne}}` };
+    }
+    const lm = fn.match(/^(\d*\.?\d*)x$/i);
+    if (lm) { const c = parseFloat(lm[1] || '1') || 1; return { expr: `${c/2}x^2`, latex: `\\frac{${c}}{2}x^{2}` }; }
+    if (fn === 'sin(x)') return { expr: '-cos(x)', latex: '-\\cos(x)' };
+    if (fn === 'cos(x)') return { expr: 'sin(x)', latex: '\\sin(x)' };
+    if (fn === 'e^x' || fn === 'exp(x)') return { expr: 'e^x', latex: 'e^{x}' };
+    if (fn === '1/x') return { expr: 'ln(|x|)', latex: '\\ln|x|' };
+    return { expr: `?`, latex: `\\text{?}` };
   }
 
   #toLatex(expr: string): string {
