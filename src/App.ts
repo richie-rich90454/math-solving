@@ -3,6 +3,9 @@ import { FluentUIRenderer } from './ui/FluentUIRenderer.js';
 import { ThemeManager } from './ui/ThemeManager.js';
 import { Sidebar } from './ui/components/Sidebar.js';
 import { TopBar } from './ui/components/TopBar.js';
+import { InputManager } from './input/InputManager.js';
+import { SolverEngine } from './engine/SolverEngine.js';
+import { StepRenderer } from './engine/StepRenderer.js';
 import type { RouteConfig } from './types/index.js';
 
 export class App {
@@ -46,7 +49,7 @@ export class App {
         path: '/solve',
         title: 'Solve',
         icon: '📐',
-        render: (c) => { c.innerHTML = `<div class="page-placeholder"><h2>Solve</h2><p>Math solver coming soon.</p></div>`; },
+        render: (c) => this.#renderSolve(c),
       },
       {
         path: '/graph',
@@ -67,5 +70,45 @@ export class App {
         render: (c) => { c.innerHTML = `<div class="page-placeholder"><h2>Tools</h2><p>Unit converter, triangle solver, system solver coming soon.</p></div>`; },
       },
     ];
+  }
+
+  async #renderSolve(container: HTMLElement): Promise<void> {
+    const renderer = new FluentUIRenderer();
+    container.innerHTML = '';
+
+    const solver = new SolverEngine();
+    const stepRenderer = new StepRenderer();
+    await stepRenderer.init();
+
+    const page = renderer.el('div', { class: 'solve-page' });
+
+    const inputSection = renderer.el('div', { class: 'solve-page__input' });
+    const inputMgr = new InputManager(inputSection);
+    inputMgr.render();
+
+    const resultSection = renderer.el('div', { class: 'solve-page__result' });
+
+    const solveBtn = renderer.el('button', {
+      class: 'fluent-btn fluent-btn--primary fluent-btn--large',
+    }, ['Solve']);
+
+    solveBtn.addEventListener('click', () => {
+      const expr = inputMgr.expression;
+      if (!expr.trim()) return;
+      const sol = solver.solve(expr);
+      resultSection.innerHTML = '';
+      resultSection.appendChild(stepRenderer.render(sol.steps, sol.latex));
+    });
+
+    inputMgr.onChange(() => { resultSection.innerHTML = ''; });
+
+    page.appendChild(inputSection);
+    page.appendChild(solveBtn);
+
+    const resultWrap = renderer.el('div', { class: 'solve-page__result-wrapper' });
+    resultWrap.appendChild(resultSection);
+    page.appendChild(resultWrap);
+
+    container.appendChild(page);
   }
 }

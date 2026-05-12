@@ -1,0 +1,145 @@
+/* ===== Type Input ===== */
+.type-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-s);
+}
+.type-input__label {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--neutral-fg);
+}
+.type-input__textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: var(--spacing-m);
+  border: 1px solid var(--neutral-stroke-strong);
+  border-radius: var(--radius-medium);
+  background: var(--neutral-bg);
+  font-family: var(--font-family);
+  font-size: var(--font-size-subtitle);
+  color: var(--neutral-fg);
+  resize: vertical;
+  outline: none;
+  line-height: var(--line-height-base);
+}
+.type-input__textarea:focus {
+  border-color: var(--accent-base);
+  box-shadow: inset 0 0 0 1px var(--accent-base);
+}
+.type-input__preview {
+  min-height: 48px;
+  padding: var(--spacing-m);
+  border: 1px solid var(--neutral-stroke);
+  border-radius: var(--radius-medium);
+  background: var(--neutral-bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: auto;
+}
+.type-input__error {
+  color: var(--semantic-error);
+  font-size: var(--font-size-body);
+}
+
+/* ===== Math Keyboard ===== */
+.math-keyboard {
+  margin-top: var(--spacing-m);
+}
+.math-keyboard--collapsed .math-keyboard__grid {
+  display: none;
+}
+.math-keyboard__toggle {
+  width: 100%;
+  margin-bottom: var(--spacing-s);
+}
+.math-keyboard__grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--spacing-s);
+  background: var(--neutral-bg-subtle);
+  border-radius: var(--radius-medium);
+  border: 1px solid var(--neutral-stroke);
+}
+.math-keyboard__row {
+  display: flex;
+  gap: 2px;
+}
+.math-keyboard__key {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-caption) !important;
+  height: 32px !important;
+  padding: 0 var(--spacing-xs) !important;
+}
+.math-keyboard__key--wide {
+  flex: 1.5;
+}
+
+/* ===== Step Renderer ===== */
+.step-renderer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-l);
+}
+.step-renderer__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-s);
+  padding: var(--spacing-l);
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-stroke);
+  border-radius: var(--radius-medium);
+}
+.step-renderer__result-label {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-base);
+}
+.step-renderer__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-m);
+  padding: 0;
+  list-style: none;
+}
+.step-renderer__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-m) var(--spacing-l);
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-stroke);
+  border-radius: var(--radius-medium);
+}
+.step-renderer__desc {
+  font-size: var(--font-size-body);
+  color: var(--neutral-fg-secondary);
+  font-weight: var(--font-weight-medium);
+}
+.step-renderer__math {
+  padding: var(--spacing-s) 0;
+  overflow-x: auto;
+}
+.step-renderer__expr {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: var(--font-size-body);
+  color: var(--neutral-fg);
+  padding: var(--spacing-xs) var(--spacing-s);
+  background: var(--neutral-bg-subtle);
+   border-radius: var(--radius-small);
+}
+
+/* ===== Solve Page ===== */
+.solve-page {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-l);
+}
+.solve-page__input { display: flex; flex-direction: column; }
+.solve-page__result-wrapper { flex: 1; }
+.solve-page > .fluent-btn--large { align-self: flex-start; }
