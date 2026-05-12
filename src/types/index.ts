@@ -1,112 +1,117 @@
 export interface RouteConfig {
-  path: string;
-  title: string;
-  icon: string;
-  render: (container: HTMLElement) => void;
+    path: string;
+    title: string;
+    icon: string;
+    render: (container: HTMLElement) => void;
 }
 
 export interface MathProblem {
-  id: string;
-  expression: string;
-  latex: string;
-  category: 'algebra' | 'calculus' | 'arithmetic' | 'trigonometry' | 'statistics';
-  timestamp: number;
+    id: string;
+    expression: string;
+    latex: string;
+    category: "algebra" | "calculus" | "arithmetic" | "trigonometry" | "statistics";
+    timestamp: number;
 }
 
 export interface Solution {
-  problem: MathProblem;
-  result: string;
-  resultLatex: string;
-  steps: SolutionStep[];
+    problem: MathProblem;
+    result: string;
+    resultLatex: string;
+    steps: SolutionStep[];
 }
 
 export interface SolutionStep {
-  index: number;
-  description: string;
-  expression: string;
-  latex: string;
-  rule?: string;
+    index: number;
+    description: string;
+    expression: string;
+    latex: string;
+    rule?: string;
 }
 
-export type SolverCategory = 'algebra' | 'calculus' | 'arithmetic' | 'trigonometry' | 'statistics';
+export type SolverCategory = "algebra" | "calculus" | "arithmetic" | "trigonometry" | "statistics";
 
 export interface SolverResult {
-  expression: string;
-  latex: string;
-  resultLatex: string;
-  steps: SolutionStep[];
-  raw: string;
-  error?: string;
+    expression: string;
+    latex: string;
+    resultLatex: string;
+    steps: SolutionStep[];
+    raw: string;
+    error?: string;
 }
 
 export interface PracticeProblem {
-  id: string;
-  question: string;
-  questionLatex: string;
-  answer: string;
-  answerLatex: string;
-  category: SolverCategory;
-  difficulty: 1 | 2 | 3;
-  hints: string[];
+    id: string;
+    question: string;
+    questionLatex: string;
+    answer: string;
+    answerLatex: string;
+    category: SolverCategory;
+    difficulty: 1 | 2 | 3;
+    hints: string[];
 }
 
 export interface PracticeSession {
-  id: string;
-  date: number;
-  problems: { problemId: string; correct: boolean; timeMs: number }[];
-  score: number;
+    id: string;
+    date: number;
+    problems: { problemId: string; correct: boolean; timeMs: number }[];
+    score: number;
 }
 
 export interface GraphConfig {
-  expressions: string[];
-  xRange: [number, number];
-  yRange: [number, number];
-  showGrid: boolean;
-  showLabels: boolean;
+    expressions: string[];
+    xRange: [number, number];
+    yRange: [number, number];
+    showGrid: boolean;
+    showLabels: boolean;
 }
 
 export interface UnitCategory {
-  name: string;
-  units: { name: string; symbol: string; toBase: (v: number) => number; fromBase: (v: number) => number }[];
+    name: string;
+    units: {
+        name: string;
+        symbol: string;
+        toBase: (v: number) => number;
+        fromBase: (v: number) => number;
+    }[];
 }
 
 export interface TriangleInput {
-  sideA?: number;
-  sideB?: number;
-  sideC?: number;
-  angleA?: number;
-  angleB?: number;
-  angleC?: number;
+    sideA?: number;
+    sideB?: number;
+    sideC?: number;
+    angleA?: number;
+    angleB?: number;
+    angleC?: number;
 }
 
 export interface TriangleSolution {
-  sideA: number;
-  sideB: number;
-  sideC: number;
-  angleA: number;
-  angleB: number;
-  angleC: number;
-  area: number;
-  steps: string[];
+    sideA: number;
+    sideB: number;
+    sideC: number;
+    angleA: number;
+    angleB: number;
+    angleC: number;
+    area: number;
+    steps: string[];
 }
 
 export interface SystemEquation {
-  coefficients: number[][];
-  constants: number[];
-  variables: string[];
+    coefficients: number[][];
+    constants: number[];
+    variables: string[];
 }
 
 export interface SystemSolution {
-  values: Record<string, number>;
-  steps: string[];
-  determinant?: number;
+    values: Record<string, number>;
+    steps: string[];
+    determinant?: number;
 }
 
 export interface StorageSchema {
-  problems: MathProblem[];
-  solutions: Solution[];
-  practiceSessions: PracticeSession[];
-  preferences: { theme: 'light' | 'dark' | 'auto'; fontSize: number };
+    problems: MathProblem[];
+    solutions: Solution[];
+    practiceSessions: PracticeSession[];
+    preferences: { theme: "light" | "dark" | "auto"; fontSize: number };
 }
 
 export type DeepPartial<T> = { [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P] };
