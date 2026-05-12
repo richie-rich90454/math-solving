@@ -1,7 +1,6 @@
-/* ===== Type Input ===== */
+/* ===== Type Input (MS Math Solver style) ===== */
 .type-input {
-  display: flex;
-  flex-direction: column;
+  display: flex; flex-direction: column;
   gap: var(--spacing-s);
 }
 .type-input__label {
@@ -11,31 +10,32 @@
 }
 .type-input__textarea {
   width: 100%;
-  min-height: 64px;
-  padding: var(--spacing-m);
-  border: 1px solid var(--neutral-stroke-strong);
-  border-radius: var(--radius-medium);
+  min-height: 56px;
+  padding: var(--spacing-m) var(--spacing-l);
+  border: 1.5px solid var(--neutral-stroke-strong);
+  border-radius: var(--radius-l);
   background: var(--neutral-bg);
   font-family: var(--font-family);
-  font-size: var(--font-size-subtitle);
+  font-size: 1.0625rem;
   color: var(--neutral-fg);
   resize: vertical;
   outline: none;
-  line-height: var(--line-height-base);
+  line-height: 1.6;
 }
 .type-input__textarea:focus {
   border-color: var(--accent-base);
-  box-shadow: inset 0 0 0 1px var(--accent-base);
+  box-shadow: 0 0 0 2px rgba(0,166,166,0.15);
+}
+.type-input__textarea::placeholder {
+  color: var(--neutral-fg-tertiary);
 }
 .type-input__preview {
-  min-height: 48px;
-  padding: var(--spacing-m);
+  min-height: 56px;
+  padding: var(--spacing-m) var(--spacing-l);
   border: 1px solid var(--neutral-stroke);
-  border-radius: var(--radius-medium);
-  background: var(--neutral-bg-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: var(--radius-l);
+  background: var(--neutral-bg);
+  display: flex; align-items: center; justify-content: center;
   overflow-x: auto;
 }
 .type-input__error {
@@ -44,75 +44,45 @@
 }
 
 /* ===== Math Keyboard ===== */
-.math-keyboard {
-  margin-top: var(--spacing-m);
-}
-.math-keyboard--collapsed .math-keyboard__grid {
-  display: none;
-}
+.math-keyboard { margin-top: var(--spacing-m); }
+.math-keyboard--collapsed .math-keyboard__grid { display: none; }
 .math-keyboard__toggle {
-  width: 100%;
-  margin-bottom: var(--spacing-s);
+  width: 100%; margin-bottom: var(--spacing-s);
 }
 .math-keyboard__grid {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: flex; flex-direction: column; gap: 2px;
   padding: var(--spacing-s);
   background: var(--neutral-bg-subtle);
-  border-radius: var(--radius-medium);
+  border-radius: var(--radius-m);
   border: 1px solid var(--neutral-stroke);
 }
-.math-keyboard__row {
-  display: flex;
-  gap: 2px;
-}
+.math-keyboard__row { display: flex; gap: 2px; }
 .math-keyboard__key {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-size-caption) !important;
+  flex: 1; min-width: 0;
+  font-size: var(--font-size-s) !important;
   height: 32px !important;
   padding: 0 var(--spacing-xs) !important;
 }
-.math-keyboard__key--wide {
-  flex: 1.5;
-}
+.math-keyboard__key--wide { flex: 1.5; }
 
 /* ===== Step Renderer ===== */
 .step-renderer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-l);
+  display: flex; flex-direction: column; gap: var(--spacing-l);
 }
 .step-renderer__result {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-s);
+  display: flex; flex-direction: column; gap: var(--spacing-s);
+}
+.step-renderer__list {
+  display: flex; flex-direction: column; gap: var(--spacing-m);
+  padding: 0; list-style: none;
+}
+.step-renderer__step {
+  display: flex; flex-direction: column; gap: var(--spacing-s);
   padding: var(--spacing-l);
   background: var(--neutral-bg);
   border: 1px solid var(--neutral-stroke);
-  border-radius: var(--radius-medium);
-}
-.step-renderer__result-label {
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-semibold);
-  color: var(--accent-base);
-}
-.step-renderer__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-m);
-  padding: 0;
-  list-style: none;
-}
-.step-renderer__step {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-m) var(--spacing-l);
-  background: var(--neutral-bg);
-  border: 1px solid var(--neutral-stroke);
-  border-radius: var(--radius-medium);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-card);
 }
 .step-renderer__desc {
   font-size: var(--font-size-body);
@@ -124,22 +94,114 @@
   overflow-x: auto;
 }
 .step-renderer__expr {
-  font-family: 'Consolas', 'Courier New', monospace;
+  font-family: 'Consolas', monospace;
   font-size: var(--font-size-body);
   color: var(--neutral-fg);
   padding: var(--spacing-xs) var(--spacing-s);
   background: var(--neutral-bg-subtle);
-   border-radius: var(--radius-small);
+  border-radius: var(--radius-s);
 }
 
-/* ===== Solve Page ===== */
-.solve-page {
-  max-width: 720px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-l);
+/* ===== Solve Page (MS Math Solver style) ===== */
+.solve-layout {
+  max-width: 760px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: var(--spacing-xl);
 }
-.solve-page__input { display: flex; flex-direction: column; }
-.solve-page__result-wrapper { flex: 1; }
-.solve-page > .fluent-btn--large { align-self: flex-start; }
+
+/* Input card */
+.solve-input-card {
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-stroke);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-card);
+}
+.solve-input-area {
+  margin-bottom: var(--spacing-l);
+}
+
+/* Action bar */
+.solve-actions {
+  display: flex; gap: var(--spacing-s);
+}
+.ms-solve-btn {
+  flex: 1;
+  height: 40px;
+  background: var(--accent-base);
+  color: var(--accent-fg);
+  border: none;
+  border-radius: var(--radius-m);
+  font-family: var(--font-family);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.ms-solve-btn:hover { background: var(--accent-hover); }
+.ms-solve-btn:active { background: var(--accent-pressed); }
+
+.ms-action-btn {
+  height: 40px; padding: 0 var(--spacing-l);
+  border: 1px solid var(--neutral-stroke-strong);
+  border-radius: var(--radius-m);
+  background: var(--neutral-bg);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--neutral-fg-secondary);
+  cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.ms-action-btn:hover { background: var(--neutral-bg-hover); color: var(--neutral-fg); }
+.ms-action-btn--subtle { border-color: transparent; background: transparent; }
+
+/* Results */
+.solve-result-area { min-height: 200px; }
+.solve-result-content {
+  display: flex; flex-direction: column; gap: var(--spacing-l);
+}
+
+/* Answer card */
+.solve-answer-card {
+  background: var(--neutral-bg);
+  border: 2px solid var(--accent-base);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-elevated);
+}
+.solve-answer-label {
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-base);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--spacing-m);
+}
+.solve-answer-math {
+  font-size: var(--font-size-3xl);
+}
+
+/* Steps header */
+.solve-steps-header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: var(--spacing-m) 0;
+}
+.solve-steps-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--neutral-fg);
+}
+.solve-steps-count {
+  font-size: var(--font-size-s);
+  color: var(--neutral-fg-tertiary);
+}
+
+/* Loading */
+.solve-loading {
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--spacing-l); padding: var(--spacing-xxxl);
+  color: var(--neutral-fg-tertiary);
+}
+.solve-loading .fluent-progress__track {
+  width: 200px;
+}

@@ -14,6 +14,7 @@ export class ArithmeticSolver {
     return {
       expression,
       latex: this.#toLatex(expression),
+      resultLatex: this.#toLatex(String(result)),
       steps,
       raw: String(result),
     };

@@ -33,8 +33,10 @@ export type SolverCategory = 'algebra' | 'calculus' | 'arithmetic' | 'trigonomet
 export interface SolverResult {
   expression: string;
   latex: string;
+  resultLatex: string;
   steps: SolutionStep[];
   raw: string;
+  error?: string;
 }
 
 export interface PracticeProblem {
