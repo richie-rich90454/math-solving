@@ -13,10 +13,7 @@
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
-        "outDir": "dist",
-        "sourceMap": true,
-        "declaration": false,
-        "declarationMap": false
+        "noEmit": true
     },
     "include": ["src"]
 }
