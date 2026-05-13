@@ -1,4 +1,3 @@
-import { Icons } from "../icons.js";
 import type { HashRouter } from "../../router/HashRouter.js";
 import type { RouteConfig } from "../../types/index.js";
 
@@ -22,9 +21,7 @@ export class Sidebar {
 
     setRoutes(routes: RouteConfig[]): void {
         if (!this.#element) return;
-        const nav = this.#element.querySelector(".sidebar__nav");
-        if (!nav) return;
-        nav.innerHTML = "";
+        this.#element.innerHTML = "";
         for (const r of routes) {
             const item = document.createElement("a");
             item.className = `sidebar__item${this.#router.activePath === r.path ? " sidebar__item--active" : ""}`;
@@ -42,35 +39,13 @@ export class Sidebar {
             label.textContent = r.title;
 
             item.append(iconWrap, label);
-            nav.appendChild(item);
+            this.#element!.appendChild(item);
         }
     }
 
     render(): HTMLElement {
         this.#element = document.createElement("nav");
         this.#element.className = "sidebar";
-
-        const header = document.createElement("div");
-        header.className = "sidebar__header";
-
-        const brandIcon = document.createElement("span");
-        brandIcon.className = "sidebar__brand";
-        const brandSvg = Icons.solve();
-        brandSvg.setAttribute("width", "24");
-        brandSvg.setAttribute("height", "24");
-        brandIcon.appendChild(brandSvg);
-
-        const name = document.createElement("span");
-        name.className = "sidebar__name";
-        name.textContent = "Math Solver";
-
-        header.append(brandIcon, name);
-        this.#element.appendChild(header);
-
-        const nav = document.createElement("div");
-        nav.className = "sidebar__nav";
-        this.#element.appendChild(nav);
-
         return this.#element;
     }
 }

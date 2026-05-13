@@ -8,7 +8,6 @@ import { InputManager } from "./input/InputManager.js";
 import { SolverEngine } from "./engine/SolverEngine.js";
 import { StepRenderer } from "./engine/StepRenderer.js";
 import { GraphingEngine } from "./graph/GraphingEngine.js";
-import { ChartRenderer } from "./graph/ChartRenderer.js";
 import { PracticeGenerator } from "./practice/PracticeGenerator.js";
 import { PracticeSessionManager } from "./practice/PracticeSession.js";
 import { IndexedDBManager } from "./storage/IndexedDBManager.js";
@@ -29,6 +28,12 @@ const ce = (
     return e;
 };
 
+function getFluValue(el: HTMLElement): string {
+    const a = el as any;
+    if (a.currentValue !== undefined) return String(a.currentValue);
+    return el.getAttribute("value") || a.value || "";
+}
+
 export class App {
     #router: HashRouter;
     #renderer: FluentUIRenderer;
@@ -48,7 +53,6 @@ export class App {
     }
 
     init(): void {
-        this.#theme.init();
         this.#render();
         const routes = this.#routes();
         this.#sidebar.setRoutes(routes);
@@ -57,12 +61,20 @@ export class App {
 
     #render(): void {
         this.#root.innerHTML = "";
-        this.#root.appendChild(this.#topbar.render());
+
+        const provider = document.createElement("fluent-design-system-provider");
+        provider.setAttribute("fill-color", "#ffffff");
+        provider.setAttribute("accent-base-color", "#00A6A6");
+        provider.setAttribute("style", "display:flex;flex-direction:column;height:100vh");
+        this.#theme.init(provider);
+
+        provider.appendChild(this.#topbar.render());
         const body = this.#renderer.el("div", { class: "app-body" });
         body.appendChild(this.#sidebar.render());
         this.#mainContent = this.#renderer.el("main", { class: "app-main" });
         body.appendChild(this.#mainContent);
-        this.#root.appendChild(body);
+        provider.appendChild(body);
+        this.#root.appendChild(provider);
     }
 
     #routes(): RouteConfig[] {
@@ -98,10 +110,8 @@ export class App {
         container.innerHTML = "";
         const solver = new SolverEngine();
         const stepRenderer = new StepRenderer();
-
         const page = ce("div", { class: "solve-layout" });
 
-        // Input card
         const inputCard = ce("fluent-card", { class: "solve-input-card" });
         const inputSection = ce("div", { class: "solve-input-area" });
         const inputMgr = new InputManager(inputSection);
@@ -115,7 +125,6 @@ export class App {
         inputCard.appendChild(actionBar);
         page.appendChild(inputCard);
 
-        // Results
         const resultArea = ce("div", { class: "solve-result-area" });
         const resultContent = ce("div", { class: "solve-result-content" });
 
@@ -123,33 +132,50 @@ export class App {
             const expr = inputMgr.expression.trim();
             if (!expr) return;
             resultContent.innerHTML = "";
-            const loading = ce("div", { class: "solve-loading" }, [
-                ce("fluent-progress-ring"),
-                ce("span", {}, ["Solving..."]),
-            ]);
-            resultContent.appendChild(loading);
-
+            resultContent.appendChild(
+                ce("div", { class: "solve-loading" }, [
+                    ce("fluent-progress-ring"),
+                    ce("span", {}, ["Solving..."]),
+                ]),
+            );
             setTimeout(() => {
-                const sol = solver.solve(expr);
-                resultContent.innerHTML = "";
-
-                if (sol.error) {
-                    const errCard = ce("fluent-card", { class: "solve-answer-card" }, [
-                        ce(
-                            "div",
-                            {
-                                class: "solve-answer-label",
-                                style: "color:var(--error-foreground-rest)",
-                            },
-                            ["Error"],
-                        ),
-                        ce("span", {}, [sol.error]),
-                    ]);
-                    resultContent.appendChild(errCard);
+                let sol;
+                try {
+                    sol = solver.solve(expr);
+                } catch (e) {
+                    resultContent.innerHTML = "";
+                    resultContent.appendChild(
+                        ce("fluent-card", { class: "solve-answer-card" }, [
+                            ce(
+                                "div",
+                                {
+                                    class: "solve-answer-label",
+                                    style: "color:var(--error-foreground-rest)",
+                                },
+                                ["Error"],
+                            ),
+                            ce("span", { style: "color:var(--neutral-foreground-1)" }, [String(e)]),
+                        ]),
+                    );
                     return;
                 }
-
-                // Primary result
+                resultContent.innerHTML = "";
+                if (sol.error) {
+                    resultContent.appendChild(
+                        ce("fluent-card", { class: "solve-answer-card" }, [
+                            ce(
+                                "div",
+                                {
+                                    class: "solve-answer-label",
+                                    style: "color:var(--error-foreground-rest)",
+                                },
+                                ["Error"],
+                            ),
+                            ce("span", { style: "color:var(--neutral-foreground-1)" }, [sol.error]),
+                        ]),
+                    );
+                    return;
+                }
                 const answerCard = ce("fluent-card", { class: "solve-answer-card" });
                 answerCard.appendChild(
                     ce("div", { class: "solve-answer-label" }, ["Simplified Form"]),
@@ -158,41 +184,37 @@ export class App {
                 answerCard.appendChild(answerMath);
                 resultContent.appendChild(answerCard);
 
-                // Alternate
                 if (sol.alternate) {
                     const altCard = ce("fluent-card", {
                         class: "solve-answer-card",
-                        style: "margin-top:var(--spacing-xl)",
+                        style: "margin-top:24px",
                     });
                     altCard.appendChild(
                         ce("div", { class: "solve-answer-label" }, [sol.alternate.label]),
                     );
                     const altMath = ce("div", { class: "solve-answer-math" });
                     altCard.appendChild(altMath);
-                    const altRender = stepRenderer.render(
+                    const altR = stepRenderer.render(
                         sol.alternate.steps,
                         sol.alternate.resultLatex,
                     );
-                    const altResEl = altRender.querySelector(".step-renderer__result");
-                    if (altResEl) {
-                        altMath.append(...Array.from(altResEl.childNodes));
-                        altResEl.remove();
+                    const ae = altR.querySelector(".step-renderer__result");
+                    if (ae) {
+                        altMath.append(...Array.from(ae.childNodes));
+                        ae.remove();
                     }
-                    const altSteps = altRender.querySelector(".step-renderer__list");
-                    if (altSteps) {
+                    const as = altR.querySelector(".step-renderer__list");
+                    if (as) {
                         altCard.appendChild(
                             ce("div", { class: "solve-steps-header" }, [
-                                ce("span", { class: "solve-steps-title" }, [
-                                    `${sol.alternate.label} Steps`,
-                                ]),
+                                ce("span", { class: "solve-steps-title" }, ["Solutions Steps"]),
                             ]),
                         );
-                        altCard.appendChild(altSteps);
+                        altCard.appendChild(as);
                     }
                     resultContent.appendChild(altCard);
                 }
 
-                // Steps
                 if (sol.steps.length > 0) {
                     resultContent.appendChild(
                         ce("div", { class: "solve-steps-header" }, [
@@ -202,14 +224,14 @@ export class App {
                             ]),
                         ]),
                     );
-                    const stepsHTML = stepRenderer.render(sol.steps, sol.resultLatex || sol.latex);
-                    const answerEl = stepsHTML.querySelector(".step-renderer__result");
-                    if (answerEl) {
-                        answerMath.append(...Array.from(answerEl.childNodes));
-                        answerEl.remove();
+                    const sh = stepRenderer.render(sol.steps, sol.resultLatex || sol.latex);
+                    const ae2 = sh.querySelector(".step-renderer__result");
+                    if (ae2) {
+                        answerMath.append(...Array.from(ae2.childNodes));
+                        ae2.remove();
                     }
-                    const stepsList = stepsHTML.querySelector(".step-renderer__list");
-                    if (stepsList) resultContent.appendChild(stepsList);
+                    const sl = sh.querySelector(".step-renderer__list");
+                    if (sl) resultContent.appendChild(sl);
                 }
             }, 50);
         });
@@ -221,7 +243,6 @@ export class App {
         inputMgr.onChange(() => {
             resultContent.innerHTML = "";
         });
-
         page.appendChild(resultArea);
         resultArea.appendChild(resultContent);
         container.appendChild(page);
@@ -238,21 +259,22 @@ export class App {
         });
         const plotBtn = ce("fluent-button", { appearance: "accent" }, ["Plot"]);
         controls.append(exprInput, plotBtn);
-        const plotContainer = ce("div", { class: "graph-page__plot" });
-        const engine = new GraphingEngine(plotContainer);
+        const pc = ce("div", { class: "graph-page__plot" });
+        const engine = new GraphingEngine(pc);
         plotBtn.addEventListener("click", () => {
-            const exprs = (exprInput.getAttribute("value") || "")
+            const val = getFluValue(exprInput) || "x^2";
+            const exprs = val
                 .split(",")
-                .map((s) => s.trim())
+                .map((s: string) => s.trim())
                 .filter(Boolean);
-            if (exprs.length === 0) return;
-            engine.plot({
-                expressions: exprs,
-                xRange: [-10, 10],
-                yRange: [-10, 10],
-                showGrid: true,
-                showLabels: true,
-            });
+            if (exprs.length > 0)
+                engine.plot({
+                    expressions: exprs,
+                    xRange: [-10, 10],
+                    yRange: [-10, 10],
+                    showGrid: true,
+                    showLabels: true,
+                });
         });
         engine.plot({
             expressions: ["x^2"],
@@ -262,7 +284,7 @@ export class App {
             showLabels: true,
         });
         page.appendChild(controls);
-        page.appendChild(plotContainer);
+        page.appendChild(pc);
         container.appendChild(page);
     }
 
@@ -270,123 +292,110 @@ export class App {
         container.innerHTML = "";
         const page = ce("div", { class: "practice-page" });
         const generator = new PracticeGenerator();
-
         const db = new IndexedDBManager("openmathsolver", 1, ["sessions", "preferences"]);
         const store = new PracticeStore(db);
         db.open();
-
         let session: PracticeSessionManager | null = null;
-        let currentFeedback = "";
+        let fb = "";
         const cats: SolverCategory[] = ["algebra", "arithmetic", "trigonometry", "calculus"];
 
         const setup = ce("div", { class: "practice-page__setup" });
-
-        const diffSelect = ce("fluent-select");
+        const ds = ce("fluent-select");
         for (let i = 1; i <= 3; i++)
-            diffSelect.appendChild(ce("fluent-option", { value: String(i) }, [`Difficulty ${i}`]));
-
-        const countSelect = ce("fluent-select");
+            ds.appendChild(ce("fluent-option", { value: String(i) }, [`Difficulty ${i}`]));
+        const cs = ce("fluent-select");
         for (const n of [5, 10, 15, 20])
-            countSelect.appendChild(ce("fluent-option", { value: String(n) }, [`${n} problems`]));
-
-        const startBtn = ce("fluent-button", { appearance: "accent" }, ["Start"]);
-        setup.append(diffSelect, countSelect, startBtn);
-
+            cs.appendChild(ce("fluent-option", { value: String(n) }, [`${n} problems`]));
+        const sBtn = ce("fluent-button", { appearance: "accent" }, ["Start"]);
+        setup.append(ds, cs, sBtn);
         const content = ce("div", { class: "practice-page__content" });
+        const aInp = ce("fluent-text-field", { placeholder: "Your answer" });
+        const subBtn = ce("fluent-button", { appearance: "accent" }, ["Check"]);
 
-        startBtn.addEventListener("click", () => {
-            const diff = parseInt((diffSelect as HTMLSelectElement).value) as 1 | 2 | 3;
-            const count = parseInt((countSelect as HTMLSelectElement).value);
-            const problems = generator.generateBatch(cats, diff, count);
+        sBtn.addEventListener("click", () => {
+            const d = parseInt(getFluValue(ds)) as 1 | 2 | 3;
+            const c = parseInt(getFluValue(cs));
             session = new PracticeSessionManager(store);
-            session.start(problems);
-            currentFeedback = "";
-            renderProblem();
+            session.start(generator.generateBatch(cats, d, c));
+            fb = "";
+            rp();
         });
 
-        const answerInput = ce("fluent-text-field", { placeholder: "Your answer" });
-        const submitBtn = ce("fluent-button", { appearance: "accent" }, ["Check"]);
-
-        const renderProblem = () => {
+        const rp = () => {
             content.innerHTML = "";
             if (!session || session.isComplete) {
-                showResults();
+                sr();
                 return;
             }
-            const problem = session.currentProblem;
-            if (!problem) return;
-
-            const problemCard = ce("fluent-card", { class: "practice-page__problem" });
-            problemCard.appendChild(
-                ce("p", { class: "practice-page__question" }, [problem.question]),
-            );
-
-            if (currentFeedback) {
-                const fb = ce(
-                    "div",
-                    {
-                        class: `practice-page__feedback practice-page__feedback--${currentFeedback}`,
-                    },
-                    [currentFeedback === "correct" ? "Correct!" : `Answer: ${problem.answer}`],
+            const p = session.currentProblem;
+            if (!p) return;
+            const card = ce("fluent-card", { class: "practice-page__problem" });
+            card.appendChild(ce("p", { class: "practice-page__question" }, [p.question]));
+            if (fb)
+                card.appendChild(
+                    ce("div", { class: `practice-page__feedback practice-page__feedback--${fb}` }, [
+                        fb === "correct" ? "Correct!" : `Answer: ${p.answer}`,
+                    ]),
                 );
-                problemCard.appendChild(fb);
-            }
-
-            const inputRow = ce("div", { class: "practice-page__answer-input" });
-            (answerInput as HTMLInputElement).value = "";
-            inputRow.append(answerInput, submitBtn);
-
-            const progress = session.progress;
-            problemCard.appendChild(
+            const ir = ce("div", { class: "practice-page__answer-input" });
+            aInp.setAttribute("value", "");
+            ir.append(aInp, subBtn);
+            const pg = session.progress;
+            card.appendChild(
                 ce("p", { class: "practice-page__progress" }, [
-                    `Problem ${progress.current} of ${progress.total}`,
+                    `Problem ${pg.current} of ${pg.total}`,
                 ]),
             );
-            problemCard.appendChild(inputRow);
-            content.appendChild(problemCard);
+            card.appendChild(ir);
+            content.appendChild(card);
         };
 
-        const showResults = async () => {
+        const sr = async () => {
             content.innerHTML = "";
             if (!session) return;
             await session.finish();
-            const score = session.getScore();
+            const sc = session.getScore();
             content.appendChild(
-                ce("div", { class: "practice-page__score" }, [`${score.toFixed(0)}%`]),
+                ce("div", { class: "practice-page__score" }, [`${sc.toFixed(0)}%`]),
             );
             content.appendChild(
-                ce("p", { style: "text-align:center;margin-bottom:var(--spacing-l)" }, [
-                    "Session complete!",
-                ]),
+                ce(
+                    "p",
+                    {
+                        style: "text-align:center;margin-bottom:16px;color:var(--neutral-foreground-1)",
+                    },
+                    ["Session complete!"],
+                ),
             );
-
-            const historyDiv = ce("div", { class: "practice-page__history" });
-            store.getAll().then((sessions) => {
-                for (const s of sessions.slice(-5).reverse()) {
-                    historyDiv.appendChild(
+            const hd = ce("div", { class: "practice-page__history" });
+            store.getAll().then((ss) => {
+                for (const s of ss.slice(-5).reverse()) {
+                    hd.appendChild(
                         ce("fluent-card", { class: "practice-page__history-item" }, [
                             ce("span", {}, [new Date(s.date).toLocaleDateString()]),
                             ce("span", {}, [
-                                `${s.score.toFixed(0)}% (${s.problems.filter((p) => p.correct).length}/${s.problems.length})`,
+                                `${s.score.toFixed(0)}% (${s.problems.filter((x) => x.correct).length}/${s.problems.length})`,
                             ]),
                         ]),
                     );
                 }
             });
             content.appendChild(
-                ce("h3", { style: "margin-top:var(--spacing-l)" }, ["Recent Sessions"]),
+                ce("h3", { style: "margin-top:16px;color:var(--neutral-foreground-1)" }, [
+                    "Recent Sessions",
+                ]),
             );
-            content.appendChild(historyDiv);
-            startBtn.textContent = "Start New Session";
+            content.appendChild(hd);
+            sBtn.textContent = "Start New Session";
         };
 
-        submitBtn.addEventListener("click", () => {
+        subBtn.addEventListener("click", () => {
             if (!session || session.isComplete) return;
-            const correct = session.submitAnswer((answerInput as HTMLInputElement).value);
-            currentFeedback = correct ? "correct" : "incorrect";
+            const ok = session.submitAnswer(getFluValue(aInp));
+            fb = ok ? "correct" : "incorrect";
             setTimeout(() => {
-                currentFeedback = "";
-                renderProblem();
+                fb = "";
+                rp();
             }, 1500);
         });
 
@@ -398,135 +407,118 @@ export class App {
     #renderTools(container: HTMLElement): void {
         container.innerHTML = "";
         const page = ce("div", { class: "tools-page" });
-        const converter = new UnitConverter();
-        const triSolver = new TriangleSolver();
-        const sysSolver = new SystemSolver();
+        const cvt = new UnitConverter();
+        const ts = new TriangleSolver();
+        const ss = new SystemSolver();
 
-        // Unit Converter
-        const ucSection = ce("fluent-card", { class: "tools-page__section" });
-        ucSection.appendChild(ce("h3", { class: "tools-page__section-title" }, ["Unit Converter"]));
-
-        const catSelect = ce("fluent-select");
-        for (const cat of UNIT_CATEGORIES)
-            catSelect.appendChild(ce("fluent-option", { value: cat.name }, [cat.name]));
-
-        const fromSelect = ce("fluent-select");
-        const toSelect = ce("fluent-select");
-
-        const convInput = ce("fluent-number-field", { value: "1", style: "width:120px" });
-        const convResult = ce("div", {
-            style: "padding:var(--spacing-m);font-size:18px;font-weight:600;color:var(--accent-fill-rest)",
+        // Converter
+        const uc = ce("fluent-card", { class: "tools-page__section" });
+        uc.appendChild(ce("h3", { class: "tools-page__section-title" }, ["Unit Converter"]));
+        const catS = ce("fluent-select");
+        for (const c of UNIT_CATEGORIES)
+            catS.appendChild(ce("fluent-option", { value: c.name }, [c.name]));
+        const fromS = ce("fluent-select");
+        const toS = ce("fluent-select");
+        const cvIn = ce("fluent-text-field", { value: "1", style: "width:120px" });
+        const cvR = ce("div", {
+            style: "padding:12px 16px;font-size:18px;font-weight:600;color:var(--accent-fill-rest);margin-top:12px",
         });
 
-        const updateUnits = () => {
-            const cat = UNIT_CATEGORIES.find(
-                (c) => c.name === (catSelect as HTMLSelectElement).value,
-            )!;
-            fromSelect.innerHTML = "";
-            toSelect.innerHTML = "";
+        const upd = () => {
+            const cat = UNIT_CATEGORIES.find((c) => c.name === getFluValue(catS))!;
+            fromS.innerHTML = "";
+            toS.innerHTML = "";
             for (const u of cat.units) {
-                fromSelect.appendChild(ce("fluent-option", { value: u.symbol }, [u.symbol]));
-                toSelect.appendChild(ce("fluent-option", { value: u.symbol }, [u.symbol]));
+                fromS.appendChild(ce("fluent-option", { value: u.symbol }, [u.symbol]));
+                toS.appendChild(ce("fluent-option", { value: u.symbol }, [u.symbol]));
             }
-            if (cat.units.length > 1) (toSelect as HTMLSelectElement).selectedIndex = 1;
+            if (cat.units.length > 1) toS.setAttribute("value", cat.units[1]!.symbol);
         };
-
-        const doConvert = () => {
-            const cat = UNIT_CATEGORIES.find(
-                (c) => c.name === (catSelect as HTMLSelectElement).value,
-            )!;
-            const fromVal = (fromSelect as HTMLSelectElement).value;
-            const toVal = (toSelect as HTMLSelectElement).value;
-            const inputVal = parseFloat((convInput as HTMLInputElement).value) || 0;
-            const r = converter.convert(cat, fromVal, toVal, inputVal);
-            convResult.textContent = `${inputVal} ${fromVal} = ${parseFloat(r.toFixed(6))} ${toVal}`;
+        const dc = () => {
+            const cat = UNIT_CATEGORIES.find((c) => c.name === getFluValue(catS))!;
+            const r = cvt.convert(
+                cat,
+                getFluValue(fromS),
+                getFluValue(toS),
+                parseFloat(getFluValue(cvIn)) || 0,
+            );
+            cvR.textContent = `${parseFloat(getFluValue(cvIn)) || 0} ${getFluValue(fromS)} = ${parseFloat(r.toFixed(6))} ${getFluValue(toS)}`;
         };
-
-        catSelect.addEventListener("change", () => {
-            updateUnits();
-            doConvert();
+        catS.addEventListener("change", () => {
+            upd();
+            dc();
         });
-        fromSelect.addEventListener("change", doConvert);
-        toSelect.addEventListener("change", doConvert);
-        convInput.addEventListener("input", doConvert);
-        updateUnits();
-
-        const convRow = ce("div", { class: "converter-row" });
-        convRow.append(
-            convInput,
-            fromSelect,
-            ce("span", { style: "font-size:1.25rem" }, ["→"]),
-            toSelect,
-            catSelect,
+        fromS.addEventListener("change", dc);
+        toS.addEventListener("change", dc);
+        cvIn.addEventListener("input", dc);
+        upd();
+        const cr = ce("div", { class: "converter-row" });
+        cr.append(
+            cvIn,
+            fromS,
+            ce("span", { style: "font-size:1.25rem;color:var(--neutral-foreground-1)" }, ["->"]),
+            toS,
+            catS,
         );
-        ucSection.appendChild(convRow);
-        ucSection.appendChild(convResult);
-        page.appendChild(ucSection);
+        uc.appendChild(cr);
+        uc.appendChild(cvR);
+        page.appendChild(uc);
 
-        // Triangle Solver
-        const triSection = ce("fluent-card", { class: "tools-page__section" });
-        triSection.appendChild(
-            ce("h3", { class: "tools-page__section-title" }, ["Triangle Solver"]),
-        );
-
-        const triGrid = ce("div", { class: "triangle-inputs" });
-        const triInputs: Record<string, HTMLInputElement> = {};
-        for (const field of ["sideA", "sideB", "sideC", "angleA", "angleB", "angleC"]) {
-            const lbl = ce("label", { style: "font-size:12px;font-weight:500" }, [
-                field.replace("side", "Side ").replace("angle", "Angle "),
-            ]);
+        // Triangle
+        const tri = ce("fluent-card", { class: "tools-page__section" });
+        tri.appendChild(ce("h3", { class: "tools-page__section-title" }, ["Triangle Solver"]));
+        const tg = ce("div", { class: "triangle-inputs" });
+        const te: Record<string, HTMLElement> = {};
+        for (const f of ["sideA", "sideB", "sideC", "angleA", "angleB", "angleC"]) {
+            const l = document.createElement("label");
+            l.style.cssText = "font-size:12px;font-weight:500;color:var(--neutral-foreground-hint)";
+            l.textContent = f.replace("side", "Side ").replace("angle", "Angle ");
             const inp = ce("fluent-text-field", {
                 type: "number",
                 placeholder: "?",
                 style: "width:100%",
-            }) as unknown as HTMLInputElement;
-            triInputs[field] = inp;
-            const wrap = ce("div", { style: "display:flex;flex-direction:column;gap:4px" });
-            wrap.append(lbl, inp);
-            triGrid.appendChild(wrap);
+            });
+            te[f] = inp;
+            const w = ce("div", { style: "display:flex;flex-direction:column;gap:4px" });
+            w.append(l, inp);
+            tg.appendChild(w);
         }
-        triSection.appendChild(triGrid);
-
-        const triSolveBtn = ce("fluent-button", { appearance: "accent" }, ["Solve Triangle"]);
-        const triResult = ce("div", {
-            style: "padding:var(--spacing-m) var(--spacing-l);margin-top:var(--spacing-m);border-left:4px solid var(--accent-fill-rest);border-radius:4px;line-height:1.7",
+        tri.appendChild(tg);
+        const tsb = ce("fluent-button", { appearance: "accent" }, ["Solve Triangle"]);
+        const tr = ce("div", {
+            style: "padding:12px 16px;margin-top:12px;border-left:4px solid var(--accent-fill-rest);border-radius:4px;line-height:1.7;color:var(--neutral-foreground-1)",
         });
-
-        triSolveBtn.addEventListener("click", () => {
+        tsb.addEventListener("click", () => {
             const inp: Record<string, number | undefined> = {};
-            for (const [k, v] of Object.entries(triInputs)) {
-                const val = parseFloat(v.value);
+            for (const [k, v] of Object.entries(te)) {
+                const val = parseFloat(getFluValue(v));
                 if (!isNaN(val)) inp[k] = val;
             }
-            const sol = triSolver.solve(inp);
-            triResult.innerHTML = `<b>Sides:</b> a=${sol.sideA.toFixed(2)}, b=${sol.sideB.toFixed(2)}, c=${sol.sideC.toFixed(2)}<br><b>Angles:</b> A=${sol.angleA.toFixed(2)}&deg;, B=${sol.angleB.toFixed(2)}&deg;, C=${sol.angleC.toFixed(2)}&deg;<br><b>Area:</b> ${sol.area.toFixed(2)}`;
+            const sol = ts.solve(inp);
+            tr.innerHTML = `<b>Sides:</b> a=${sol.sideA.toFixed(2)}, b=${sol.sideB.toFixed(2)}, c=${sol.sideC.toFixed(2)}<br><b>Angles:</b> A=${sol.angleA.toFixed(2)}&deg;, B=${sol.angleB.toFixed(2)}&deg;, C=${sol.angleC.toFixed(2)}&deg;<br><b>Area:</b> ${sol.area.toFixed(2)}`;
         });
-        triSection.appendChild(triSolveBtn);
-        triSection.appendChild(triResult);
-        page.appendChild(triSection);
+        tri.appendChild(tsb);
+        tri.appendChild(tr);
+        page.appendChild(tri);
 
-        // System Solver
-        const sysSection = ce("fluent-card", { class: "tools-page__section" });
-        sysSection.appendChild(ce("h3", { class: "tools-page__section-title" }, ["System Solver"]));
-
-        const sizeSelect = ce("fluent-select");
-        sizeSelect.appendChild(ce("fluent-option", { value: "2" }, ["2x2 System"]));
-        sizeSelect.appendChild(ce("fluent-option", { value: "3" }, ["3x3 System"]));
-        sysSection.appendChild(sizeSelect);
-
-        const sysEqs = ce("div", { style: "margin-top:var(--spacing-m)" });
-        const sysSolveBtn = ce(
-            "fluent-button",
-            { appearance: "accent", style: "margin-top:var(--spacing-m)" },
-            ["Solve System"],
-        );
-        const sysResult = ce("div", {
-            style: "padding:var(--spacing-m) var(--spacing-l);margin-top:var(--spacing-m);border-left:4px solid var(--accent-fill-rest);border-radius:4px;line-height:1.7",
+        // System
+        const sy = ce("fluent-card", { class: "tools-page__section" });
+        sy.appendChild(ce("h3", { class: "tools-page__section-title" }, ["System Solver"]));
+        const szS = ce("fluent-select");
+        szS.appendChild(ce("fluent-option", { value: "2" }, ["2x2 System"]));
+        szS.appendChild(ce("fluent-option", { value: "3" }, ["3x3 System"]));
+        sy.appendChild(szS);
+        const se = ce("div", { style: "margin-top:12px" });
+        const syb = ce("fluent-button", { appearance: "accent", style: "margin-top:12px" }, [
+            "Solve System",
+        ]);
+        const srr = ce("div", {
+            style: "padding:12px 16px;margin-top:12px;border-left:4px solid var(--accent-fill-rest);border-radius:4px;line-height:1.7;color:var(--neutral-foreground-1)",
         });
 
-        const buildSysInputs = () => {
-            sysEqs.innerHTML = "";
-            const n = parseInt((sizeSelect as HTMLSelectElement).value);
+        const bs = () => {
+            se.innerHTML = "";
+            const n = parseInt(getFluValue(szS));
             for (let i = 0; i < n; i++) {
                 const row = ce("div", { class: "system-input-row" });
                 for (let j = 0; j < n; j++) {
@@ -536,49 +528,43 @@ export class App {
                     row.appendChild(inp);
                     row.appendChild(ce("span", {}, [j < n - 1 ? `x${j + 1} +` : `x${j + 1} =`]));
                 }
-                const constInp = ce("input", { type: "number", value: i === 0 ? "1" : "0" });
-                constInp.dataset.row = String(i);
-                constInp.dataset.const = "true";
-                row.appendChild(constInp);
-                sysEqs.appendChild(row);
+                const ci = ce("input", { type: "number", value: i === 0 ? "1" : "0" });
+                ci.dataset.row = String(i);
+                ci.dataset.const = "true";
+                row.appendChild(ci);
+                se.appendChild(row);
             }
         };
-        buildSysInputs();
-        sizeSelect.addEventListener("change", buildSysInputs);
-
-        sysSolveBtn.addEventListener("click", () => {
-            const n = parseInt((sizeSelect as HTMLSelectElement).value);
+        bs();
+        szS.addEventListener("change", bs);
+        syb.addEventListener("click", () => {
+            const n = parseInt(getFluValue(szS));
             const coeffs: number[][] = [];
             const consts: number[] = [];
             for (let i = 0; i < n; i++) {
                 coeffs.push([]);
                 for (let j = 0; j < n; j++) {
-                    const inp = sysEqs.querySelector(
+                    const inp = se.querySelector(
                         `input[data-row="${i}"][data-col="${j}"]`,
                     ) as HTMLInputElement;
                     coeffs[i]!.push(parseFloat(inp?.value || "0"));
                 }
-                const cinp = sysEqs.querySelector(
+                const ci = se.querySelector(
                     `input[data-row="${i}"][data-const="true"]`,
                 ) as HTMLInputElement;
-                consts.push(parseFloat(cinp?.value || "0"));
+                consts.push(parseFloat(ci?.value || "0"));
             }
-            const vars = Array.from({ length: n }, (_, i) => `x${i + 1}`);
-            const sol = sysSolver.solve({
-                coefficients: coeffs,
-                constants: consts,
-                variables: vars,
-            });
-            sysResult.innerHTML =
+            const vs = Array.from({ length: n }, (_, i) => `x${i + 1}`);
+            const sol = ss.solve({ coefficients: coeffs, constants: consts, variables: vs });
+            srr.innerHTML =
                 Object.entries(sol.values)
                     .map(([k, v]) => `${k} = ${v.toFixed(4)}`)
                     .join("<br>") || "No unique solution";
         });
-
-        sysSection.appendChild(sysEqs);
-        sysSection.appendChild(sysSolveBtn);
-        sysSection.appendChild(sysResult);
-        page.appendChild(sysSection);
+        sy.appendChild(se);
+        sy.appendChild(syb);
+        sy.appendChild(srr);
+        page.appendChild(sy);
 
         container.appendChild(page);
     }

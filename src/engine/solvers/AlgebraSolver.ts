@@ -229,6 +229,117 @@ export class AlgebraSolver {
     #solvePolynomial(expr: string, steps: SolutionStep[]): string | null {
         const cleaned = expr.replace(/\s+/g, "").replace(/\*\*/g, "^");
 
+        // Exponential: a^x - b = 0 or -b + a^x = 0 (b can be a fraction)
+        let expEq = cleaned.match(/^(\d+\.?\d*)\^x\s*-\s*(\d+\.?\d*|\d+\/\d+)$/);
+        let swapped = false;
+        if (!expEq) {
+            expEq = cleaned.match(/^-\s*(\d+\.?\d*|\d+\/\d+)\s*\+\s*(\d+\.?\d*)\^x$/);
+            swapped = true;
+        }
+        if (expEq) {
+            const b =
+                parseFloat(expEq[swapped ? 1 : 2]!.replace(/\//g, "/")) ||
+                eval(expEq[swapped ? 1 : 2]!);
+            const a = parseFloat(expEq[swapped ? 2 : 1]!);
+            if (a > 0 && b > 0) {
+                const x = Math.log(b) / Math.log(a);
+                const r = `x = ${this.#fmtNum(x)}`;
+                steps.push({
+                    index: steps.length,
+                    description: `Take log: x = ln(${b})/ln(${a})`,
+                    expression: r,
+                    latex: this.#toLatex(r),
+                });
+                return String(x);
+            }
+        }
+
+        // e^x - b = 0 or -b + e^x = 0 or exp(x) - b = 0 or -b + exp(x) = 0
+        let eExp = cleaned.match(/^(?:e|exp)\(x\)\s*-\s*(\d+\.?\d*)$/i);
+        if (!eExp) eExp = cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*(?:e|exp)\(x\)$/i);
+        if (eExp) {
+            const b = parseFloat(eExp[2] ?? eExp[1]!);
+            if (!isNaN(b) && b > 0) {
+                const x = Math.log(b);
+                const r = `x = ${this.#fmtNum(x)}`;
+                steps.push({
+                    index: steps.length,
+                    description: `x = ln(${b})`,
+                    expression: r,
+                    latex: this.#toLatex(r),
+                });
+                return String(x);
+            }
+        }
+
+        // ln(x) = 0 or log(x) = 0 → x = 1 (algebrite simplifies to just log(x) or ln(x))
+        if (cleaned === "ln(x)" || cleaned === "log(x)") {
+            steps.push({
+                index: steps.length,
+                description: "log(x) = 0 → x = 1",
+                expression: "x = 1",
+                latex: "x = 1",
+            });
+            return "1";
+        }
+
+        // log(x) - n = 0 or -n + log(x) = 0 (algebrite converts ln to log)
+        const logEq =
+            cleaned.match(/^(?:ln|log)\(x\)\s*-\s*(\d+\.?\d*)$/i) ||
+            cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*(?:ln|log)\(x\)$/i);
+        if (logEq) {
+            const n = parseFloat(logEq[2] ?? logEq[1]!);
+            if (!isNaN(n)) {
+                const x = Math.exp(n);
+                const r = n === 1 ? "x = e" : `x = ${this.#fmtNum(x)}`;
+                steps.push({
+                    index: steps.length,
+                    description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
+                    expression: r,
+                    latex: this.#toLatex(r),
+                });
+                return r;
+            }
+        }
+
+        // log(x) - n = 0 (base 10) or -n + log(x) = 0
+        const log10Eq =
+            cleaned.match(/^log10\(x\)\s*-\s*(\d+\.?\d*)$/i) ||
+            cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*log10\(x\)$/i);
+        if (log10Eq) {
+            const n = parseFloat(log10Eq[2] ?? log10Eq[1]!);
+            if (!isNaN(n)) {
+                const x = Math.pow(10, n);
+                const r = `x = ${this.#fmtNum(x)}`;
+                steps.push({
+                    index: steps.length,
+                    description: `10^${n} = ${this.#fmtNum(x)}`,
+                    expression: r,
+                    latex: this.#toLatex(r),
+                });
+                return r;
+            }
+        }
+
+        // ln(x) - n = 0 or -n + ln(x) = 0
+        const lnEq =
+            cleaned.match(/^ln\(x\)\s*-\s*(\d+\.?\d*)$/i) ||
+            cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*ln\(x\)$/i);
+        if (lnEq) {
+            const n = parseFloat(lnEq[2] ?? lnEq[1]!);
+            if (!isNaN(n)) {
+                const x = Math.exp(n);
+                const r = n === 1 ? "x = e" : `x = ${this.#fmtNum(x)}`;
+                steps.push({
+                    index: steps.length,
+                    description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
+                    expression: r,
+                    latex: this.#toLatex(r),
+                });
+                return r;
+            }
+        }
+
         const linear = this.#parseLinear(cleaned);
         if (linear !== null) {
             const { a, b } = linear;

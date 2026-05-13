@@ -33,12 +33,18 @@ export class TypeInput {
         this.#fluentTA.setAttribute("placeholder", "e.g. x^2 + 3x + 2 = 0");
         this.#fluentTA.setAttribute("rows", "2");
 
-        this.#fluentTA.addEventListener("input", () => {
-            this.#expr = this.#fluentTA!.getAttribute("value") || "";
+        const handler = () => {
+            const ta =
+                (this.#fluentTA as any).control ||
+                (this.#fluentTA as any).shadowRoot?.querySelector?.("textarea");
+            this.#expr = ta ? ta.value : this.#fluentTA!.getAttribute("value") || "";
             this.#latex = this.#toLatex(this.#expr);
             this.#updatePreview();
             for (const cb of this.#changeCallbacks) cb(this.#expr, this.#latex);
-        });
+        };
+
+        this.#fluentTA.addEventListener("input", handler);
+        this.#fluentTA.addEventListener("change", handler);
 
         this.#preview = document.createElement("div");
         this.#preview.className = "type-input__preview";
@@ -49,63 +55,62 @@ export class TypeInput {
 
     insertAtCursor(text: string): void {
         if (!this.#fluentTA) return;
-        const ta = this.#getNativeTextarea();
+        const ta = this.#getNative();
         if (!ta) return;
         const s = ta.selectionStart;
         const e = ta.selectionEnd;
         ta.setRangeText(text, s, e, "select");
         ta.selectionStart = ta.selectionEnd = s + text.length;
         this.#syncFromNative(ta);
-        ta.focus();
     }
 
     deleteAtCursor(): void {
         if (!this.#fluentTA) return;
-        const ta = this.#getNativeTextarea();
+        const ta = this.#getNative();
         if (!ta) return;
         const s = ta.selectionStart;
         if (s > 0) {
-            const e = ta.selectionEnd;
-            ta.setRangeText("", s - 1, Math.max(e, s), "end");
+            ta.setRangeText("", s - 1, ta.selectionEnd, "end");
             ta.selectionStart = ta.selectionEnd = s - 1;
         }
         this.#syncFromNative(ta);
-        ta.focus();
     }
 
-    #getNativeTextarea(): HTMLTextAreaElement | null {
+    #getNative(): HTMLTextAreaElement | null {
         if (!this.#fluentTA) return null;
-        const root = (this.#fluentTA as any).shadowRoot;
-        if (root) return root.querySelector("textarea");
-        // fallback for non-shadow DOM
         return (
-            this.#fluentTA.querySelector("textarea") ||
-            (this.#fluentTA as unknown as HTMLTextAreaElement)
+            (this.#fluentTA as any).control ||
+            this.#fluentTA.shadowRoot?.querySelector?.("textarea") ||
+            null
         );
     }
 
     #syncFromNative(ta: HTMLTextAreaElement): void {
         this.#expr = ta.value;
-        // sync the fluent component's attribute
         if (this.#fluentTA) this.#fluentTA.setAttribute("value", ta.value);
+        this.#fluentTA?.dispatchEvent(new Event("input", { bubbles: true }));
+        this.#fluentTA?.dispatchEvent(new Event("change", { bubbles: true }));
         this.#latex = this.#toLatex(this.#expr);
         this.#updatePreview();
         for (const cb of this.#changeCallbacks) cb(this.#expr, this.#latex);
+        ta.focus();
     }
 
     setValue(expr: string): void {
-        if (this.#fluentTA) {
-            this.#fluentTA.setAttribute("value", expr);
-            const ta = this.#getNativeTextarea();
-            if (ta) ta.value = expr;
-        }
         this.#expr = expr;
         this.#latex = this.#toLatex(expr);
+        if (this.#fluentTA) {
+            const ta = this.#getNative();
+            if (ta) ta.value = expr;
+            this.#fluentTA.setAttribute("value", expr);
+        }
         this.#updatePreview();
     }
 
     focus(): void {
-        this.#fluentTA?.focus();
+        const ta = this.#getNative();
+        if (ta) ta.focus();
+        else this.#fluentTA?.focus();
     }
 
     onChange(cb: (expr: string, latex: string) => void): void {
@@ -114,10 +119,8 @@ export class TypeInput {
 
     #updatePreview(): void {
         if (!this.#preview) return;
-        if (!this.#latex.trim()) {
-            this.#preview.innerHTML = "";
-            return;
-        }
+        this.#preview.innerHTML = "";
+        if (!this.#latex.trim()) return;
         try {
             katex.render(this.#latex, this.#preview, { displayMode: true, throwOnError: false });
         } catch {

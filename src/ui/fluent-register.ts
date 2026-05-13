@@ -13,13 +13,12 @@ import {
     fluentDialog,
     fluentProgressRing,
     fluentProgress,
-    fluentNumberField,
     fluentDivider,
+    fluentDesignSystemProvider,
 } from "@fluentui/web-components";
 
-const ds = provideFluentDesignSystem();
-
-ds.register(
+provideFluentDesignSystem().register(
+    fluentDesignSystemProvider(),
     fluentButton(),
     fluentCard(),
     fluentTextField(),
@@ -33,6 +32,5 @@ ds.register(
     fluentDialog(),
     fluentProgressRing(),
     fluentProgress(),
-    fluentNumberField(),
     fluentDivider(),
 );
