@@ -5,7 +5,6 @@
     margin: 0;
     padding: 0;
 }
-
 html {
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
@@ -13,7 +12,6 @@ html {
     margin: 0;
     padding: 0;
 }
-
 body {
     font-family: var(--body-font, "Noto Sans", "Segoe UI", system-ui, sans-serif);
     font-size: 14px;
@@ -23,7 +21,6 @@ body {
     margin: 0;
     padding: 0;
 }
-
 #app {
     height: 100vh;
     display: flex;
@@ -45,7 +42,7 @@ body {
 .topbar__menu-btn {
     width: 36px;
     height: 36px;
-    display: none;
+    display: flex;
     align-items: center;
     justify-content: center;
     border: none;
@@ -53,6 +50,9 @@ body {
     color: var(--neutral-foreground-1);
     cursor: pointer;
     border-radius: 4px;
+}
+.topbar__menu-btn--mobile {
+    display: none;
 }
 .topbar__menu-btn:hover {
     background: var(--neutral-fill-stealth-hover);
@@ -131,7 +131,7 @@ body {
     background: var(--neutral-layer-2);
 }
 
-/* Solve page */
+/* Solve */
 .solve-layout {
     max-width: 760px;
     margin: 0 auto;
@@ -157,8 +157,6 @@ body {
     flex-direction: column;
     gap: 24px;
 }
-
-/* Answer card */
 .solve-answer-card {
     padding: 24px;
 }
@@ -175,8 +173,6 @@ body {
     overflow-x: auto;
     color: var(--neutral-foreground-1);
 }
-
-/* Steps header */
 .solve-steps-header {
     display: flex;
     justify-content: space-between;
@@ -192,8 +188,6 @@ body {
     font-size: 12px;
     color: var(--neutral-foreground-hint);
 }
-
-/* Loading */
 .solve-loading {
     display: flex;
     flex-direction: column;
@@ -203,7 +197,17 @@ body {
     color: var(--neutral-foreground-hint);
 }
 
-/* Step renderer */
+/* Steps */
+.step-renderer__result {
+    color: var(--neutral-foreground-1);
+}
+.step-renderer__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+}
 .step-renderer__step {
     display: flex;
     flex-direction: column;
@@ -227,13 +231,6 @@ body {
     padding: 4px 8px;
     background: var(--neutral-layer-3);
     border-radius: 4px;
-}
-.step-renderer__list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 0;
-    list-style: none;
 }
 
 /* Type input */
@@ -301,7 +298,7 @@ body {
     font-family: var(--body-font);
 }
 
-/* Graph page */
+/* Graph */
 .graph-page {
     max-width: 900px;
     margin: 0 auto;
@@ -321,29 +318,16 @@ body {
     border: 1px solid var(--neutral-stroke-layer-1);
     border-radius: 12px;
     overflow: hidden;
-    position: relative;
 }
-.graph-page__plot svg {
-    background: var(--neutral-layer-1);
-    width: 100% !important;
-    height: 100% !important;
+.graph-page__plot svg text {
+    fill: var(--neutral-foreground-1);
 }
 .graph-page__plot svg .domain,
 .graph-page__plot svg .tick line {
     stroke: var(--neutral-stroke-layer-2);
-    stroke-opacity: 1;
-}
-.graph-page__plot svg .tick text,
-.graph-page__plot svg text {
-    fill: var(--neutral-foreground-1);
-}
-/* function-plot line paths — ensure visible */
-.graph-page__plot svg path.line,
-.graph-page__plot svg g.layer path {
-    stroke-width: 2px;
 }
 
-/* Practice page */
+/* Practice */
 .practice-page {
     max-width: 640px;
     margin: 0 auto;
@@ -413,7 +397,7 @@ body {
     gap: 16px;
 }
 
-/* Tools page */
+/* Tools */
 .tools-page {
     max-width: 640px;
     margin: 0 auto;
@@ -442,44 +426,39 @@ body {
     gap: 12px;
     margin-bottom: 16px;
 }
-.triangle-inputs label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--neutral-foreground-hint);
-}
 .system-input-row {
     display: flex;
     gap: 4px;
     align-items: center;
     margin-bottom: 8px;
 }
-.system-input-row input {
-    width: 60px;
-    padding: 6px 8px;
-    border: 1px solid var(--neutral-stroke-layer-1);
-    border-radius: 4px;
-    text-align: center;
-    font-family: var(--body-font);
-    font-size: 14px;
-    background: var(--neutral-fill-input-rest);
-    color: var(--neutral-foreground-1);
-}
 .system-input-row span {
     font-size: 12px;
     color: var(--neutral-foreground-hint);
 }
 
-/* Feedback dark */
-.dark .practice-page__feedback--correct {
-    background: #1b3a1b;
+/* Ink canvas */
+.ink-canvas {
+    position: relative;
+    display: inline-block;
+    border: 1px solid var(--neutral-stroke-layer-1);
+    border-radius: 6px;
+    cursor: crosshair;
+    touch-action: none;
 }
-.dark .practice-page__feedback--incorrect {
-    background: #3a1b1b;
+.ink-canvas__canvas {
+    display: block;
+}
+.ink-canvas__svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
-    .topbar__menu-btn {
+    .topbar__menu-btn--mobile {
         display: flex;
     }
     .sidebar {
@@ -497,7 +476,6 @@ body {
         padding: 16px;
     }
 }
-
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

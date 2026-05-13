@@ -16,7 +16,7 @@ export class TopBar {
         topbar.className = "topbar";
 
         const menuBtn = document.createElement("button");
-        menuBtn.className = "topbar__menu-btn";
+        menuBtn.className = "topbar__menu-btn topbar__menu-btn--mobile";
         menuBtn.setAttribute("aria-label", "Toggle navigation");
         menuBtn.appendChild(Icons.hamburger());
         menuBtn.addEventListener("click", () => this.#sidebar.toggle());

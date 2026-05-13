@@ -9,24 +9,23 @@ export class GraphingEngine {
     }
 
     plot(config: GraphConfig): void {
-        this.#container.innerHTML = "";
         const expressions = config.expressions.length > 0 ? config.expressions : ["x"];
+        const colors = ["#00A6A6", "#FF8C00", "#0078D4", "#107C10", "#C42B1C"];
 
         functionPlot({
             target: this.#container,
-            width: this.#container.clientWidth || 680,
-            height: 400,
-            grid: config.showGrid,
+            width: Math.max(this.#container.clientWidth, 600),
+            height: Math.max(this.#container.clientHeight, 400),
             xAxis: { domain: config.xRange, label: config.showLabels ? "x" : "" },
             yAxis: { domain: config.yRange, label: config.showLabels ? "y" : "" },
-            data: expressions.map((fn, i) => {
-                const colors = ["#00A6A6", "#FF8C00", "#0078D4", "#107C10", "#C42B1C"];
-                return {
-                    fn,
-                    graphType: "polyline" as const,
-                    color: colors[i % colors.length] ?? "#00A6A6",
-                };
-            }),
+            grid: config.showGrid,
+            tip: { xLine: true, yLine: true },
+            data: expressions.map((fn, i) => ({
+                fn,
+                sampler: "builtIn",
+                graphType: "polyline",
+                color: colors[i % colors.length] ?? "#00A6A6",
+            })),
         });
     }
 }
