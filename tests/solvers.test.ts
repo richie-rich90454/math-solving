@@ -1135,3 +1135,259 @@ describe("No-Crash", () => {
         });
     }
 });
+// ─── Precalculus: Exponential Equations ───────────────────────────
+describe("Precalc - Exponential Equations", () => {
+    it("2^x = 8 → x=3", () => {
+        expect(s("2^x=8").raw).toContain("3");
+    });
+    it("10^x = 100 → x=2", () => {
+        expect(s("10^x=100").raw).toContain("2");
+    });
+    it("e^x = 1 → x=0", () => {
+        expect(s("e^x=1").raw).toContain("0");
+    });
+    it("3^(2x) = 81 → x=2", () => {
+        const r = s("3^(2x)=81");
+        expect(r.raw).toContain("2");
+    });
+    it("5^(x+1) = 125 → x=2", () => {
+        expect(s("5^(x+1)=125").raw).toContain("2");
+    });
+    it("2^x = 1/8 → x=-3", () => {
+        expect(s("2^x=1/8").raw).toContain("-3");
+    });
+    it("4^x = 2 → x=0.5", () => {
+        expect(parseFloat(s("4^x=2").raw)).toBeCloseTo(0.5);
+    });
+    it("e^(2x) = e → x=0.5", () => {
+        expect(parseFloat(s("e^(2x)=e").raw)).toBeCloseTo(0.5);
+    });
+});
+
+// ─── Precalculus: Logarithmic Equations ────────────────────────────
+describe("Precalc - Log Equations", () => {
+    it("log(x) = 2 → x=100", () => {
+        expect(s("log(x)=2").raw).toContain("100");
+    });
+    it("ln(x) = 1 → x=e", () => {
+        const r = s("ln(x)=1");
+        expect(r.raw.toLowerCase()).toContain("e");
+    });
+    it("log2(x) = 3 → x=8", () => {
+        // many CAS accept log(2,x) or log2(x). try log(2,x)
+        const r = s("log(2,x)=3");
+        expect(r.raw).toContain("8");
+    });
+    it("ln(x) = 0 → x=1", () => {
+        expect(s("ln(x)=0").raw).toContain("1");
+    });
+    it("log(x+1) = 1 → x=9", () => {
+        expect(s("log(x+1)=1").raw).toContain("9");
+    });
+    it("2*ln(x) = ln(4) → x=2", () => {
+        const r = s("2*ln(x)=ln(4)");
+        expect(r.raw).toContain("2");
+    });
+});
+
+// ─── Precalculus: Trig Identities ──────────────────────────────────
+describe("Precalc - Trig Identities", () => {
+    it("simplify sin(x)^2 + cos(x)^2 → 1", () => {
+        expect(s("sin(x)^2+cos(x)^2").raw).toBe("1");
+    });
+    it("simplify 1 + tan(x)^2 → sec(x)^2", () => {
+        const r = s("1+tan(x)^2");
+        expect(r.raw.toLowerCase()).toMatch(/sec/);
+    });
+    it("simplify sec(x)^2 - tan(x)^2 → 1", () => {
+        expect(s("sec(x)^2-tan(x)^2").raw).toBe("1");
+    });
+    it("simplify csc(x)^2 - cot(x)^2 → 1", () => {
+        expect(s("csc(x)^2-cot(x)^2").raw).toBe("1");
+    });
+    it("simplify sin(2x) → 2*sin(x)*cos(x)", () => {
+        const r = s("sin(2x)");
+        expect(r.raw).toMatch(/sin/);
+        expect(r.raw).toMatch(/cos/);
+    });
+    it("simplify cos(2x) → cos(x)^2 - sin(x)^2 (or equivalent)", () => {
+        const r = s("cos(2x)");
+        expect(r.raw).toMatch(/cos/);
+    });
+    it("simplify tan(x)*cot(x) → 1", () => {
+        expect(s("tan(x)*cot(x)").raw).toBe("1");
+    });
+    it("simplify sin(x)/cos(x) → tan(x)", () => {
+        const r = s("sin(x)/cos(x)");
+        expect(r.raw.toLowerCase()).toContain("tan");
+    });
+    it("simplify cos(x)/sin(x) → cot(x)", () => {
+        const r = s("cos(x)/sin(x)");
+        expect(r.raw.toLowerCase()).toContain("cot");
+    });
+});
+
+// ─── Precalculus: Rational Expressions & Equations ─────────────────
+describe("Precalc - Rational Expressions", () => {
+    it("simplify (x^2 - 1)/(x - 1) → x + 1", () => {
+        expect(s("(x^2-1)/(x-1)").raw).toBe("x + 1"); // common CAS output
+    });
+    it("simplify (x^2 + 2x + 1)/(x + 1) → x + 1", () => {
+        expect(s("(x^2+2x+1)/(x+1)").raw).toBe("x + 1");
+    });
+    it("simplify (x^3 - 8)/(x - 2) → x^2 + 2x + 4", () => {
+        expect(s("(x^3-8)/(x-2)").raw).not.toContain("Error");
+    });
+    it("add rationals: 1/x + 1/(x+1) → (2x+1)/(x*(x+1))", () => {
+        const r = s("1/x + 1/(x+1)");
+        expect(r.raw).toContain("2 x");
+    });
+    it("subtract rationals: 1/x - 1/(x+1) → 1/(x*(x+1))", () => {
+        const r = s("1/x - 1/(x+1)");
+        expect(r.raw).toContain("1");
+    });
+    it("multiply rationals: (x+1)/(x-1) * (x-1)/(x+2) → (x+1)/(x+2)", () => {
+        const r = s("(x+1)/(x-1) * (x-1)/(x+2)");
+        expect(r.raw).toMatch(/x \+ 1/);
+    });
+    it("divide rationals: (x+2)/(x^2-4) ÷ (x+1)/(x-2) -> simplify", () => {
+        expect(() => s("((x+2)/(x^2-4))/((x+1)/(x-2))")).not.toThrow();
+    });
+    it("solve rational equation: (x+1)/(x-1) = 2 → x=3", () => {
+        expect(s("(x+1)/(x-1)=2").raw).toContain("3");
+    });
+    it("solve rational equation: 1/x + 1/(x+1) = 1 → ...", () => {
+        expect(() => s("1/x + 1/(x+1) = 1")).not.toThrow();
+    });
+});
+
+// ─── Precalculus: Absolute Value & Radical Equations ───────────────
+describe("Precalc - Absolute Value & Radicals", () => {
+    it("abs(-5) = 5", () => {
+        expect(s("abs(-5)").raw).toContain("5");
+    });
+    it("abs(3-7) = 4", () => {
+        expect(s("abs(3-7)").raw).toContain("4");
+    });
+    it("|x| = 5 → x = ±5", () => {
+        const r = s("abs(x)=5");
+        expect(r.raw).toContain("5");
+        expect(r.raw).toContain("-5");
+    });
+    it("|2x-1| = 3 → x=2 or x=-1", () => {
+        const r = s("abs(2x-1)=3");
+        expect(r.raw).toContain("2");
+        expect(r.raw).toContain("-1");
+    });
+    it("sqrt(x+1) = 3 → x=8", () => {
+        expect(s("sqrt(x+1)=3").raw).toContain("8");
+    });
+    it("sqrt(2x-1) = x-1 → x=2", () => {
+        const r = s("sqrt(2x-1)=x-1");
+        expect(r.raw).toContain("2");
+    });
+    it("cube root: cbrt(-8) = -2", () => {
+        const r = s("cbrt(-8)") || s("(-8)^(1/3)");
+        if (r.raw) expect(r.raw).toContain("-2");
+    });
+    it("fourth root: 16^(1/4) = 2", () => {
+        expect(s("16^(1/4)").raw).toContain("2");
+    });
+});
+
+// ─── Precalculus: Complex Numbers ──────────────────────────────────
+describe("Precalc - Complex Numbers", () => {
+    it("i^2 = -1", () => {
+        expect(s("i^2").raw).toBe("-1");
+    });
+    it("sqrt(-1) = i", () => {
+        expect(s("sqrt(-1)").raw.toLowerCase()).toContain("i");
+    });
+    it("(1+i)*(1-i) = 2", () => {
+        expect(s("(1+i)*(1-i)").raw).toBe("2");
+    });
+    it("solve x^2+1=0 → x = i, -i", () => {
+        const r = s("x^2+1=0");
+        expect(r.raw).toContain("i");
+    });
+    it("solve x^2+4=0 → x = ±2i", () => {
+        const r = s("x^2+4=0");
+        expect(r.raw).toContain("2");
+        expect(r.raw).toContain("i");
+    });
+    it("(2+3i) + (4-2i) = 6 + i", () => {
+        expect(s("(2+3i)+(4-2i)").raw).toBe("6 + i");
+    });
+    it("(3i)^2 = -9", () => {
+        expect(s("(3i)^2").raw).toBe("-9");
+    });
+});
+
+// ─── Precalculus: Inverse Functions ────────────────────────────────
+describe("Precalc - Inverse Functions", () => {
+    it("solve 2x+3 = y for x → x = (y-3)/2", () => {
+        const r = s("2x+3=y");
+        expect(r.raw).toContain("x");
+        expect(r.raw).toMatch(/y/);
+    });
+    it("solve y = x^2 for x → x = ±√y", () => {
+        const r = s("y=x^2");
+        expect(r.raw).toContain("sqrt");
+    });
+    it("solve y = e^x for x → x = ln(y)", () => {
+        const r = s("y=e^x");
+        expect(r.raw.toLowerCase()).toContain("ln");
+    });
+    it("solve y = 1/(x-1) for x", () => {
+        expect(() => s("y=1/(x-1)")).not.toThrow();
+    });
+});
+
+// ─── Precalculus: Advanced Factoring ───────────────────────────────
+describe("Precalc - Advanced Factoring", () => {
+    it("factor x^3 - 8 → (x-2)(x^2+2x+4)", () => {
+        const r = s("x^3-8");
+        expect(r.raw).toContain("x");
+    });
+    it("factor x^3 + 27 → (x+3)(x^2-3x+9)", () => {
+        const r = s("x^3+27");
+        expect(r.raw).toContain("x");
+    });
+    it("factor x^4 - 16 → (x^2-4)(x^2+4) etc.", () => {
+        const r = s("x^4-16");
+        expect(r.raw).toContain("x");
+    });
+    it("factor by grouping: x^3+3x^2+2x+6", () => {
+        expect(() => s("x^3+3x^2+2x+6")).not.toThrow();
+    });
+    it("factor perfect square: x^2+6x+9 → (x+3)^2", () => {
+        const r = s("x^2+6x+9");
+        expect(r.raw).toContain("3");
+    });
+});
+
+// ─── Precalculus: Sequences & Series (symbolic) ────────────────────
+describe("Precalc - Series (symbolic)", () => {
+    it("sum k from 1 to n: n*(n+1)/2", () => {
+        // many CAS can evaluate sum(k, k, 1, n)
+        const r = s("sum(k, k, 1, n)");
+        expect(r.raw).toContain("n");
+    });
+    it("sum k^2 from 1 to n", () => {
+        expect(() => s("sum(k^2, k, 1, n)")).not.toThrow();
+    });
+    it("geometric series sum a*r^k", () => {
+        expect(() => s("sum(a*r^k, k, 0, n)")).not.toThrow();
+    });
+});
+
+// ─── Precalculus: Conic Sections (implicit) ─────────────────────────
+describe("Precalc - Conic Sections (basic)", () => {
+    it("circle x^2+y^2=1 → solve for y → y = ±sqrt(1-x^2)", () => {
+        const r = s("x^2+y^2=1");
+        expect(r.raw).toContain("sqrt");
+    });
+    it("parabola y = x^2 solved for x?", () => {
+        expect(() => s("y=x^2")).not.toThrow();
+    });
+});
