@@ -321,19 +321,26 @@ body {
     border: 1px solid var(--neutral-stroke-layer-1);
     border-radius: 12px;
     overflow: hidden;
+    position: relative;
 }
 .graph-page__plot svg {
     background: var(--neutral-layer-1);
+    width: 100% !important;
+    height: 100% !important;
 }
 .graph-page__plot svg .domain,
-.graph-page__plot svg .tick line,
-.graph-page__plot svg .tick path {
+.graph-page__plot svg .tick line {
     stroke: var(--neutral-stroke-layer-2);
     stroke-opacity: 1;
 }
 .graph-page__plot svg .tick text,
 .graph-page__plot svg text {
     fill: var(--neutral-foreground-1);
+}
+/* function-plot line paths — ensure visible */
+.graph-page__plot svg path.line,
+.graph-page__plot svg g.layer path {
+    stroke-width: 2px;
 }
 
 /* Practice page */

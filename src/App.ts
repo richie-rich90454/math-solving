@@ -252,17 +252,34 @@ export class App {
         container.innerHTML = "";
         const page = ce("div", { class: "graph-page" });
         const controls = ce("div", { class: "graph-page__controls" });
-        const exprInput = ce("fluent-text-field", {
-            placeholder: "f(x) = e.g. x^2, sin(x)",
-            value: "x^2",
-            style: "flex:1",
-        });
+        const exprInput = document.createElement("input");
+        exprInput.setAttribute("type", "text");
+        exprInput.setAttribute("placeholder", "f(x) = e.g. x^2, sin(x)");
+        exprInput.value = "x^2";
+        exprInput.style.cssText =
+            "flex:1;padding:6px 12px;border:1px solid var(--neutral-stroke-layer-1);border-radius:6px;font-size:14px;font-family:var(--body-font);background:var(--neutral-fill-input-rest);color:var(--neutral-foreground-1);outline:none";
         const plotBtn = ce("fluent-button", { appearance: "accent" }, ["Plot"]);
         controls.append(exprInput, plotBtn);
+
         const pc = ce("div", { class: "graph-page__plot" });
         const engine = new GraphingEngine(pc);
+
+        page.appendChild(controls);
+        page.appendChild(pc);
+        container.appendChild(page);
+
+        setTimeout(() => {
+            engine.plot({
+                expressions: ["x^2"],
+                xRange: [-10, 10],
+                yRange: [-10, 10],
+                showGrid: true,
+                showLabels: true,
+            });
+        }, 100);
+
         plotBtn.addEventListener("click", () => {
-            const val = getFluValue(exprInput) || "x^2";
+            const val = exprInput.value || "x^2";
             const exprs = val
                 .split(",")
                 .map((s: string) => s.trim())
@@ -276,16 +293,6 @@ export class App {
                     showLabels: true,
                 });
         });
-        engine.plot({
-            expressions: ["x^2"],
-            xRange: [-10, 10],
-            yRange: [-10, 10],
-            showGrid: true,
-            showLabels: true,
-        });
-        page.appendChild(controls);
-        page.appendChild(pc);
-        container.appendChild(page);
     }
 
     #renderPractice(container: HTMLElement): void {
@@ -411,39 +418,61 @@ export class App {
         const ts = new TriangleSolver();
         const ss = new SystemSolver();
 
+        const inpStyle =
+            "padding:6px 12px;border:1px solid var(--neutral-stroke-layer-1);border-radius:6px;font-size:14px;font-family:var(--body-font);background:var(--neutral-fill-input-rest);color:var(--neutral-foreground-1);outline:none";
+        const selStyle =
+            "padding:6px 12px;border:1px solid var(--neutral-stroke-layer-1);border-radius:6px;font-size:14px;font-family:var(--body-font);background:var(--neutral-fill-input-rest);color:var(--neutral-foreground-1);cursor:pointer";
+
         // Converter
         const uc = ce("fluent-card", { class: "tools-page__section" });
         uc.appendChild(ce("h3", { class: "tools-page__section-title" }, ["Unit Converter"]));
-        const catS = ce("fluent-select");
-        for (const c of UNIT_CATEGORIES)
-            catS.appendChild(ce("fluent-option", { value: c.name }, [c.name]));
-        const fromS = ce("fluent-select");
-        const toS = ce("fluent-select");
-        const cvIn = ce("fluent-text-field", { value: "1", style: "width:120px" });
+
+        const catS = document.createElement("select");
+        catS.style.cssText = selStyle;
+        for (const c of UNIT_CATEGORIES) {
+            const o = document.createElement("option");
+            o.value = c.name;
+            o.textContent = c.name;
+            catS.appendChild(o);
+        }
+
+        const fromS = document.createElement("select");
+        fromS.style.cssText = selStyle;
+        const toS = document.createElement("select");
+        toS.style.cssText = selStyle;
+
+        const cvIn = document.createElement("input");
+        cvIn.type = "number";
+        cvIn.value = "1";
+        cvIn.style.cssText = inpStyle + ";width:120px";
+
         const cvR = ce("div", {
             style: "padding:12px 16px;font-size:18px;font-weight:600;color:var(--accent-fill-rest);margin-top:12px",
         });
 
         const upd = () => {
-            const cat = UNIT_CATEGORIES.find((c) => c.name === getFluValue(catS))!;
+            const cat = UNIT_CATEGORIES.find((c) => c.name === catS.value)!;
             fromS.innerHTML = "";
             toS.innerHTML = "";
             for (const u of cat.units) {
-                fromS.appendChild(ce("fluent-option", { value: u.symbol }, [u.symbol]));
-                toS.appendChild(ce("fluent-option", { value: u.symbol }, [u.symbol]));
+                const o1 = document.createElement("option");
+                o1.value = u.symbol;
+                o1.textContent = u.symbol;
+                fromS.appendChild(o1);
+                const o2 = document.createElement("option");
+                o2.value = u.symbol;
+                o2.textContent = u.symbol;
+                toS.appendChild(o2);
             }
-            if (cat.units.length > 1) toS.setAttribute("value", cat.units[1]!.symbol);
+            if (cat.units.length > 1) toS.value = cat.units[1]!.symbol;
         };
+
         const dc = () => {
-            const cat = UNIT_CATEGORIES.find((c) => c.name === getFluValue(catS))!;
-            const r = cvt.convert(
-                cat,
-                getFluValue(fromS),
-                getFluValue(toS),
-                parseFloat(getFluValue(cvIn)) || 0,
-            );
-            cvR.textContent = `${parseFloat(getFluValue(cvIn)) || 0} ${getFluValue(fromS)} = ${parseFloat(r.toFixed(6))} ${getFluValue(toS)}`;
+            const cat = UNIT_CATEGORIES.find((c) => c.name === catS.value)!;
+            const r = cvt.convert(cat, fromS.value, toS.value, parseFloat(cvIn.value) || 0);
+            cvR.textContent = `${parseFloat(cvIn.value) || 0} ${fromS.value} = ${parseFloat(r.toFixed(6))} ${toS.value}`;
         };
+
         catS.addEventListener("change", () => {
             upd();
             dc();
@@ -452,11 +481,16 @@ export class App {
         toS.addEventListener("change", dc);
         cvIn.addEventListener("input", dc);
         upd();
+
         const cr = ce("div", { class: "converter-row" });
         cr.append(
             cvIn,
             fromS,
-            ce("span", { style: "font-size:1.25rem;color:var(--neutral-foreground-1)" }, ["->"]),
+            ce(
+                "span",
+                { style: "font-size:1.25rem;color:var(--neutral-foreground-1);margin:0 4px" },
+                ["\u2192"],
+            ),
             toS,
             catS,
         );
@@ -468,16 +502,15 @@ export class App {
         const tri = ce("fluent-card", { class: "tools-page__section" });
         tri.appendChild(ce("h3", { class: "tools-page__section-title" }, ["Triangle Solver"]));
         const tg = ce("div", { class: "triangle-inputs" });
-        const te: Record<string, HTMLElement> = {};
+        const te: Record<string, HTMLInputElement> = {};
         for (const f of ["sideA", "sideB", "sideC", "angleA", "angleB", "angleC"]) {
             const l = document.createElement("label");
             l.style.cssText = "font-size:12px;font-weight:500;color:var(--neutral-foreground-hint)";
             l.textContent = f.replace("side", "Side ").replace("angle", "Angle ");
-            const inp = ce("fluent-text-field", {
-                type: "number",
-                placeholder: "?",
-                style: "width:100%",
-            });
+            const inp = document.createElement("input");
+            inp.type = "number";
+            inp.placeholder = "?";
+            inp.style.cssText = inpStyle + ";width:100%";
             te[f] = inp;
             const w = ce("div", { style: "display:flex;flex-direction:column;gap:4px" });
             w.append(l, inp);
@@ -491,7 +524,7 @@ export class App {
         tsb.addEventListener("click", () => {
             const inp: Record<string, number | undefined> = {};
             for (const [k, v] of Object.entries(te)) {
-                const val = parseFloat(getFluValue(v));
+                const val = parseFloat(v.value);
                 if (!isNaN(val)) inp[k] = val;
             }
             const sol = ts.solve(inp);
@@ -504,9 +537,14 @@ export class App {
         // System
         const sy = ce("fluent-card", { class: "tools-page__section" });
         sy.appendChild(ce("h3", { class: "tools-page__section-title" }, ["System Solver"]));
-        const szS = ce("fluent-select");
-        szS.appendChild(ce("fluent-option", { value: "2" }, ["2x2 System"]));
-        szS.appendChild(ce("fluent-option", { value: "3" }, ["3x3 System"]));
+        const szS = document.createElement("select");
+        szS.style.cssText = selStyle;
+        ["2", "3"].forEach((v) => {
+            const o = document.createElement("option");
+            o.value = v;
+            o.textContent = v + "x" + v + " System";
+            szS.appendChild(o);
+        });
         sy.appendChild(szS);
         const se = ce("div", { style: "margin-top:12px" });
         const syb = ce("fluent-button", { appearance: "accent", style: "margin-top:12px" }, [
@@ -518,19 +556,25 @@ export class App {
 
         const bs = () => {
             se.innerHTML = "";
-            const n = parseInt(getFluValue(szS));
+            const n = parseInt(szS.value);
             for (let i = 0; i < n; i++) {
                 const row = ce("div", { class: "system-input-row" });
                 for (let j = 0; j < n; j++) {
-                    const inp = ce("input", { type: "number", value: i === j ? "1" : "0" });
+                    const inp = document.createElement("input");
+                    inp.type = "number";
+                    inp.value = i === j ? "1" : "0";
                     inp.dataset.row = String(i);
                     inp.dataset.col = String(j);
+                    inp.style.cssText = inpStyle + ";width:60px;text-align:center";
                     row.appendChild(inp);
                     row.appendChild(ce("span", {}, [j < n - 1 ? `x${j + 1} +` : `x${j + 1} =`]));
                 }
-                const ci = ce("input", { type: "number", value: i === 0 ? "1" : "0" });
+                const ci = document.createElement("input");
+                ci.type = "number";
+                ci.value = i === 0 ? "1" : "0";
                 ci.dataset.row = String(i);
                 ci.dataset.const = "true";
+                ci.style.cssText = inpStyle + ";width:60px;text-align:center";
                 row.appendChild(ci);
                 se.appendChild(row);
             }
@@ -538,7 +582,7 @@ export class App {
         bs();
         szS.addEventListener("change", bs);
         syb.addEventListener("click", () => {
-            const n = parseInt(getFluValue(szS));
+            const n = parseInt(szS.value);
             const coeffs: number[][] = [];
             const consts: number[] = [];
             for (let i = 0; i < n; i++) {
@@ -561,6 +605,7 @@ export class App {
                     .map(([k, v]) => `${k} = ${v.toFixed(4)}`)
                     .join("<br>") || "No unique solution";
         });
+
         sy.appendChild(se);
         sy.appendChild(syb);
         sy.appendChild(srr);
