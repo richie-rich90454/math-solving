@@ -1,7 +1,7 @@
 export interface RouteConfig {
     path: string;
     title: string;
-    icon: string;
+    icon: () => SVGSVGElement;
     render: (container: HTMLElement) => void;
 }
 

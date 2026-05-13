@@ -3,6 +3,7 @@ import { FluentUIRenderer } from "./ui/FluentUIRenderer.js";
 import { ThemeManager } from "./ui/ThemeManager.js";
 import { Sidebar } from "./ui/components/Sidebar.js";
 import { TopBar } from "./ui/components/TopBar.js";
+import { Icons } from "./ui/icons.js";
 import { InputManager } from "./input/InputManager.js";
 import { SolverEngine } from "./engine/SolverEngine.js";
 import { StepRenderer } from "./engine/StepRenderer.js";
@@ -66,15 +67,30 @@ export class App {
 
     #routes(): RouteConfig[] {
         return [
-            { path: "/solve", title: "Solve", icon: "📐", render: (c) => this.#renderSolve(c) },
-            { path: "/graph", title: "Graph", icon: "📈", render: (c) => this.#renderGraph(c) },
+            {
+                path: "/solve",
+                title: "Solve",
+                icon: () => Icons.solve(),
+                render: (c) => this.#renderSolve(c),
+            },
+            {
+                path: "/graph",
+                title: "Graph",
+                icon: () => Icons.graph(),
+                render: (c) => this.#renderGraph(c),
+            },
             {
                 path: "/practice",
                 title: "Practice",
-                icon: "📝",
+                icon: () => Icons.practice(),
                 render: (c) => this.#renderPractice(c),
             },
-            { path: "/tools", title: "Tools", icon: "🔧", render: (c) => this.#renderTools(c) },
+            {
+                path: "/tools",
+                title: "Tools",
+                icon: () => Icons.tools(),
+                render: (c) => this.#renderTools(c),
+            },
         ];
     }
 
