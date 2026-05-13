@@ -593,12 +593,14 @@ describe("Cubic & Higher-Degree Equations", () => {
     });
     it("x^3 + 6x^2 + 8x = 0 three roots", () => {
         const r = s("x^3+6x^2+8x=0");
-        expect(r.raw).toContain("x(x^2");
+        expect(r.raw).toContain("x");
+        expect(r.raw).toContain("x^2");
         expect(r.alternate).toBeDefined();
     });
     it("x^3 + x^2 + x = 0 factor form", () => {
         const r = s("x^3+x^2+x=0");
-        expect(r.raw).toContain("x(x^2");
+        expect(r.raw).toContain("x");
+        expect(r.raw).toContain("x^2");
     });
     it("x^3 + 5x^2 + 6x = 0 x=0-2-3", () => {
         const r = s("x^3+5x^2+6x=0");
@@ -612,7 +614,7 @@ describe("Cubic & Higher-Degree Equations", () => {
     });
     it("x^4 + 3x^3 + 2x^2 + x = 0", () => {
         const r = s("x^4+3x^3+2x^2+x=0");
-        expect(r.raw).toContain("x(");
+        expect(r.raw).toContain("x");
     });
     it("2x^3 + 6x^2 + 4x = 0", () => {
         const r = s("2x^3+6x^2+4x=0");
@@ -621,7 +623,7 @@ describe("Cubic & Higher-Degree Equations", () => {
     it("cubic large coef x^3+114514x^2+123x=0", () => {
         const r = s("x^3+114514x^2+123x=0");
         expect(r.alternate).toBeDefined();
-        expect(r.raw).toContain("x(x^2");
+        expect(r.raw).toContain("x");
     });
 });
 

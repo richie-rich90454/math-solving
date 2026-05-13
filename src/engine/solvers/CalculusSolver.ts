@@ -20,8 +20,10 @@ export class CalculusSolver {
                 expression: result,
                 latex: resultLatex,
             });
-        } else if (e.includes("integral") || e.includes("∫") || e.includes("integrate")) {
-            const fn = expression.replace(/integral(\s*of)?|integrate|∫/gi, "").replace(/\s+/g, "");
+        } else if (e.includes("integral") || e.includes("\u222b") || e.includes("integrate")) {
+            const fn = expression
+                .replace(/integral(\s*of)?|integrate|\u222b/gi, "")
+                .replace(/\s+/g, "");
             const r = this.#integrate(fn);
             result = `${r.expr} + C`;
             resultLatex = `${r.latex} + C`;
@@ -32,7 +34,7 @@ export class CalculusSolver {
                 latex: resultLatex,
             });
         } else {
-            resultLatex = `\\text{Use d/dx, integral, or limit}`;
+            resultLatex = "\\text{Use d/dx, integral, or limit}";
         }
 
         return {
@@ -47,6 +49,7 @@ export class CalculusSolver {
     #derivative(fn: string): { expr: string; latex: string } {
         if (/^\d+(\.\d+)?$/.test(fn)) return { expr: "0", latex: "0" };
         if (fn === "x") return { expr: "1", latex: "1" };
+
         const powMatch = fn.match(/^(\d*\.?\d*)\*?x\^(\d+)$/i);
         if (powMatch) {
             const coeff = parseFloat(powMatch[1] || "1") || 1;
@@ -57,48 +60,90 @@ export class CalculusSolver {
             if (ne === 1) return { expr: `${nc}x`, latex: `${nc}x` };
             return { expr: `${nc}x^${ne}`, latex: `${nc}x^{${ne}}` };
         }
+
         const linMatch = fn.match(/^(\d*\.?\d*)x$/i);
         if (linMatch) {
             const c = parseFloat(linMatch[1] || "1") || 1;
             return { expr: String(c), latex: String(c) };
         }
+
         if (fn === "sin(x)") return { expr: "cos(x)", latex: "\\cos(x)" };
         if (fn === "cos(x)") return { expr: "-sin(x)", latex: "-\\sin(x)" };
         if (fn === "tan(x)") return { expr: "sec(x)^2", latex: "\\sec^{2}(x)" };
         if (fn === "e^x" || fn === "exp(x)") return { expr: "e^x", latex: "e^{x}" };
         if (fn === "ln(x)") return { expr: "1/x", latex: "\\frac{1}{x}" };
+
+        const negMatch = fn.match(/^-(.+)$/);
+        if (negMatch) {
+            const inner = this.#derivative(negMatch[1]!);
+            return inner.expr === "?"
+                ? { expr: "?", latex: "\\text{?}" }
+                : { expr: `-${inner.expr}`, latex: `-${inner.latex}` };
+        }
+
         const cm = fn.match(/^(\d+\.?\d*)\*?(.+)$/);
         if (cm) {
+            const c = parseFloat(cm[1]!);
             const inner = this.#derivative(cm[2]!);
-            const c = parseFloat(cm[1]!) || 1;
-            return { expr: `${c}*${inner.expr}`, latex: `${c} \\cdot ${inner.latex}` };
+            if (inner.expr === "?") return { expr: "?", latex: "\\text{?}" };
+            const innerNum = parseFloat(inner.expr);
+            if (!isNaN(innerNum))
+                return { expr: String(c * innerNum), latex: String(c * innerNum) };
+            const m = inner.expr.match(/^(\d+)\*?x\^?(\d*)$/);
+            if (m) {
+                const ic = parseFloat(m[1]!);
+                const ie = m[2] ? parseInt(m[2]) : 1;
+                const nc = c * ic;
+                if (ie === 1) return { expr: `${nc}x`, latex: `${nc}x` };
+                return { expr: `${nc}x^${ie}`, latex: `${nc}x^{${ie}}` };
+            }
+            return { expr: `${c}*${inner.expr}`, latex: `${c}${inner.latex}` };
         }
-        return { expr: `?`, latex: `\\text{?}` };
+
+        return { expr: "?", latex: "\\text{?}" };
     }
 
     #integrate(fn: string): { expr: string; latex: string } {
         if (/^\d+(\.\d+)?$/.test(fn)) return { expr: `${fn}x`, latex: `${fn}x` };
         if (fn === "x") return { expr: "x^2/2", latex: "\\frac{x^{2}}{2}" };
+
         const pm = fn.match(/^(\d*\.?\d*)\*?x\^(\d+)$/i);
         if (pm) {
             const c = parseFloat(pm[1] || "1") || 1;
             const e = parseInt(pm[2]!);
             const ne = e + 1;
-            if (c === 1) {
-                return { expr: `x^${ne}/${ne}`, latex: `\\frac{x^{${ne}}}{${ne}}` };
-            }
+            if (c === 1) return { expr: `x^${ne}/${ne}`, latex: `\\frac{x^{${ne}}}{${ne}}` };
             return { expr: `${c}x^${ne}/${ne}`, latex: `\\frac{${c}}{${ne}}x^{${ne}}` };
         }
+
         const lm = fn.match(/^(\d*\.?\d*)x$/i);
         if (lm) {
             const c = parseFloat(lm[1] || "1") || 1;
             return { expr: `${c / 2}x^2`, latex: `\\frac{${c}}{2}x^{2}` };
         }
+
         if (fn === "sin(x)") return { expr: "-cos(x)", latex: "-\\cos(x)" };
         if (fn === "cos(x)") return { expr: "sin(x)", latex: "\\sin(x)" };
         if (fn === "e^x" || fn === "exp(x)") return { expr: "e^x", latex: "e^{x}" };
         if (fn === "1/x") return { expr: "ln(|x|)", latex: "\\ln|x|" };
-        return { expr: `?`, latex: `\\text{?}` };
+
+        const negMatch = fn.match(/^-(.+)$/);
+        if (negMatch) {
+            const inner = this.#integrate(negMatch[1]!);
+            return inner.expr === "?"
+                ? { expr: "?", latex: "\\text{?}" }
+                : { expr: `-${inner.expr}`, latex: `-${inner.latex}` };
+        }
+
+        const cm = fn.match(/^(\d+\.?\d*)\*?(.+)$/);
+        if (cm) {
+            const c = parseFloat(cm[1]!);
+            const inner = this.#integrate(cm[2]!);
+            if (inner.expr === "?") return { expr: "?", latex: "\\text{?}" };
+            return { expr: `${c}${inner.expr}`, latex: `${c === 1 ? "" : c}${inner.latex}` };
+        }
+
+        return { expr: "?", latex: "\\text{?}" };
     }
 
     #toLatex(expr: string): string {
