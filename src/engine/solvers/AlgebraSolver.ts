@@ -67,15 +67,16 @@ export class AlgebraSolver {
     #solveWithFactoring(expr: string, parentSteps: SolutionStep[]): SolverResult | null {
         const c = expr.replace(/\s+/g, "").replace(/\*\*/g, "^");
 
-        const preFactored = c.match(/^(\d*\.?\d*)x\((.+)\)$/);
+        const preFactored = c.match(/^(\d*\.?\d*)\*?x(\^\d+)?\*?\((.+)\)$/);
         if (preFactored) {
             const coeff = parseFloat(preFactored[1] || "1") || 1;
-            const inner = preFactored[2]!;
+            const exp = preFactored[2] ?? "";
+            const inner = preFactored[3]!;
             const quad = this.#parseQuadratic(inner);
             if (quad) {
                 return this.#buildFactorResult(
                     c,
-                    `${coeff}x`,
+                    `${coeff}x${exp}`,
                     inner,
                     quad.a,
                     quad.b,
@@ -86,9 +87,9 @@ export class AlgebraSolver {
             return {
                 expression: expr,
                 latex: this.#toLatex(expr),
-                resultLatex: `${coeff}x \\cdot (${this.#toLatex(inner)}) = 0`,
+                resultLatex: `${coeff}x${exp} \\cdot (${this.#toLatex(inner)}) = 0`,
                 steps: parentSteps,
-                raw: `${coeff}x(${inner})`,
+                raw: `${coeff}x${exp}(${inner})`,
                 alternate: {
                     label: "Solutions",
                     resultLatex: "x = 0",

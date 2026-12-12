@@ -34,11 +34,10 @@ export default defineConfig({
         }),
     ],
     build: {
-        target: "ES2022",
         rollupOptions: {
             output: {
-                manualChunks: {
-                    tesseract: ["tesseract.js"],
+                manualChunks(id) {
+                    if (id.includes("tesseract.js")) return "tesseract";
                 },
             },
         },
