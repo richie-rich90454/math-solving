@@ -34,6 +34,13 @@ function getFluValue(el: HTMLElement): string {
     return el.getAttribute("value") || a.value || "";
 }
 
+function setFluValue(el: HTMLElement, value: string): void {
+    const a = el as any;
+    if (a.control && "value" in a.control) a.control.value = value;
+    else if ("value" in a) a.value = value;
+    el.setAttribute("value", value);
+}
+
 export class App {
     #router: HashRouter;
     #renderer: FluentUIRenderer;
@@ -138,7 +145,7 @@ export class App {
                     ce("span", {}, ["Solving..."]),
                 ]),
             );
-            setTimeout(() => {
+            (() => {
                 let sol;
                 try {
                     sol = solver.solve(expr);
@@ -233,7 +240,7 @@ export class App {
                     const sl = sh.querySelector(".step-renderer__list");
                     if (sl) resultContent.appendChild(sl);
                 }
-            }, 50);
+            })();
         });
 
         clearBtn.addEventListener("click", () => {
@@ -268,15 +275,13 @@ export class App {
         page.appendChild(pc);
         container.appendChild(page);
 
-        setTimeout(() => {
-            engine.plot({
-                expressions: ["x^2"],
-                xRange: [-10, 10],
-                yRange: [-10, 10],
-                showGrid: true,
-                showLabels: true,
-            });
-        }, 100);
+        engine.plot({
+            expressions: ["x^2"],
+            xRange: [-10, 10],
+            yRange: [-10, 10],
+            showGrid: true,
+            showLabels: true,
+        });
 
         plotBtn.addEventListener("click", () => {
             const val = exprInput.value || "x^2";
@@ -295,13 +300,18 @@ export class App {
         });
     }
 
-    #renderPractice(container: HTMLElement): void {
+    async #renderPractice(container: HTMLElement): Promise<void> {
         container.innerHTML = "";
         const page = ce("div", { class: "practice-page" });
         const generator = new PracticeGenerator();
         const db = new IndexedDBManager("openmathsolver", 1, ["sessions", "preferences"]);
         const store = new PracticeStore(db);
-        db.open();
+        let storageError = "";
+        try {
+            await db.open();
+        } catch (e) {
+            storageError = String(e);
+        }
         let session: PracticeSessionManager | null = null;
         let fb = "";
         const cats: SolverCategory[] = ["algebra", "arithmetic", "trigonometry", "calculus"];
@@ -316,6 +326,13 @@ export class App {
         const sBtn = ce("fluent-button", { appearance: "accent" }, ["Start"]);
         setup.append(ds, cs, sBtn);
         const content = ce("div", { class: "practice-page__content" });
+        if (storageError) {
+            content.appendChild(
+                ce("p", { class: "practice-page__feedback practice-page__feedback--incorrect" }, [
+                    "Storage is unavailable. Practice results will not be saved.",
+                ]),
+            );
+        }
         const aInp = ce("fluent-text-field", { placeholder: "Your answer" });
         const subBtn = ce("fluent-button", { appearance: "accent" }, ["Check"]);
 
@@ -345,7 +362,7 @@ export class App {
                     ]),
                 );
             const ir = ce("div", { class: "practice-page__answer-input" });
-            aInp.setAttribute("value", "");
+            setFluValue(aInp, "");
             ir.append(aInp, subBtn);
             const pg = session.progress;
             card.appendChild(
@@ -360,7 +377,15 @@ export class App {
         const sr = async () => {
             content.innerHTML = "";
             if (!session) return;
-            await session.finish();
+            try {
+                await session.finish();
+            } catch {
+                content.appendChild(
+                    ce("p", { class: "practice-page__feedback practice-page__feedback--incorrect" }, [
+                        "This session could not be saved.",
+                    ]),
+                );
+            }
             const sc = session.getScore();
             content.appendChild(
                 ce("div", { class: "practice-page__score" }, [`${sc.toFixed(0)}%`]),
@@ -375,18 +400,23 @@ export class App {
                 ),
             );
             const hd = ce("div", { class: "practice-page__history" });
-            store.getAll().then((ss) => {
-                for (const s of ss.slice(-5).reverse()) {
-                    hd.appendChild(
-                        ce("fluent-card", { class: "practice-page__history-item" }, [
-                            ce("span", {}, [new Date(s.date).toLocaleDateString()]),
-                            ce("span", {}, [
-                                `${s.score.toFixed(0)}% (${s.problems.filter((x) => x.correct).length}/${s.problems.length})`,
+            store
+                .getAll()
+                .then((ss) => {
+                    for (const s of ss.slice(-5).reverse()) {
+                        hd.appendChild(
+                            ce("fluent-card", { class: "practice-page__history-item" }, [
+                                ce("span", {}, [new Date(s.date).toLocaleDateString()]),
+                                ce("span", {}, [
+                                    `${s.score.toFixed(0)}% (${s.problems.filter((x) => x.correct).length}/${s.problems.length})`,
+                                ]),
                             ]),
-                        ]),
-                    );
-                }
-            });
+                        );
+                    }
+                })
+                .catch(() => {
+                    hd.textContent = "Session history is unavailable.";
+                });
             content.appendChild(
                 ce("h3", { style: "margin-top:16px;color:var(--neutral-foreground-1)" }, [
                     "Recent Sessions",
@@ -528,7 +558,13 @@ export class App {
                 if (!isNaN(val)) inp[k] = val;
             }
             const sol = ts.solve(inp);
-            tr.innerHTML = `<b>Sides:</b> a=${sol.sideA.toFixed(2)}, b=${sol.sideB.toFixed(2)}, c=${sol.sideC.toFixed(2)}<br><b>Angles:</b> A=${sol.angleA.toFixed(2)}&deg;, B=${sol.angleB.toFixed(2)}&deg;, C=${sol.angleC.toFixed(2)}&deg;<br><b>Area:</b> ${sol.area.toFixed(2)}`;
+            if (sol.error) {
+                tr.textContent = sol.error;
+                return;
+            }
+            tr.innerHTML =
+                `<b>Sides:</b> a=${sol.sideA.toFixed(2)}, b=${sol.sideB.toFixed(2)}, c=${sol.sideC.toFixed(2)}<br><b>Angles:</b> A=${sol.angleA.toFixed(2)}&deg;, B=${sol.angleB.toFixed(2)}&deg;, C=${sol.angleC.toFixed(2)}&deg;<br><b>Area:</b> ${sol.area.toFixed(2)}` +
+                sol.steps.map((s) => `<div>${s}</div>`).join("");
         });
         tri.appendChild(tsb);
         tri.appendChild(tr);
@@ -601,9 +637,10 @@ export class App {
             const vs = Array.from({ length: n }, (_, i) => `x${i + 1}`);
             const sol = ss.solve({ coefficients: coeffs, constants: consts, variables: vs });
             srr.innerHTML =
-                Object.entries(sol.values)
+                (Object.entries(sol.values)
                     .map(([k, v]) => `${k} = ${v.toFixed(4)}`)
-                    .join("<br>") || "No unique solution";
+                    .join("<br>") || "No unique solution") +
+                sol.steps.map((s) => `<div>${s}</div>`).join("");
         });
 
         sy.appendChild(se);

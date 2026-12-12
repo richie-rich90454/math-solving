@@ -1,10 +1,57 @@
+import Algebrite from "algebrite";
 import type { PracticeProblem, PracticeSession } from "../types/index.js";
 import { PracticeStore } from "../storage/PracticeStore.js";
+import { ArithmeticSolver } from "../engine/solvers/ArithmeticSolver.js";
+
+const arithmetic = new ArithmeticSolver();
+
+const NO_SOLUTION = /no (real )?solutions?|does not exist|undefined|impossible/;
+
+function clean(s: string): string {
+    return s
+        .replace(/\s+/g, "")
+        .toLowerCase()
+        .replace(/[−–]/g, "-")
+        .replace(/×/g, "*")
+        .replace(/÷/g, "/")
+        .replace(/\+c$/, "");
+}
+
+function evaluate(expr: string): number | null {
+    let e = clean(expr);
+    if (!e) return null;
+    e = e.replace(/√\s*(\d+(?:\.\d+)?)/g, "sqrt($1)");
+    for (let i = 0; i < 8 && /sqrt\(/i.test(e); i++) {
+        const next = e.replace(/sqrt\(([^()]*)\)/gi, (_, inner: string) => {
+            const v = evaluate(inner);
+            return v === null ? "NaN" : String(Math.sqrt(v));
+        });
+        if (next === e) break;
+        e = next;
+    }
+    const r = arithmetic.solve(e);
+    if (r.error) return null;
+    const n = parseFloat(r.raw);
+    return Number.isFinite(n) ? n : null;
+}
+
+function splitAnswers(s: string): string[] {
+    return s
+        .replace(/\band\b/gi, " or ")
+        .split(/\s+or\s+|;|,/)
+        .map((p) => p.replace(/^[a-z]\s*=\s*/i, "").trim())
+        .filter(Boolean);
+}
+
+function sameNumber(a: number, b: number): boolean {
+    return Math.abs(a - b) <= 1e-3 * Math.max(1, Math.abs(a), Math.abs(b));
+}
 
 export class PracticeSessionManager {
     #problems: PracticeProblem[] = [];
     #answers: { problemId: string; correct: boolean; timeMs: number }[] = [];
     #startTime = 0;
+    #problemStart = 0;
     #currentIndex = 0;
     #store: PracticeStore;
 
@@ -17,6 +64,7 @@ export class PracticeSessionManager {
         this.#answers = [];
         this.#currentIndex = 0;
         this.#startTime = Date.now();
+        this.#problemStart = this.#startTime;
     }
 
     get currentProblem(): PracticeProblem | null {
@@ -27,6 +75,10 @@ export class PracticeSessionManager {
         return { current: this.#currentIndex + 1, total: this.#problems.length };
     }
 
+    get elapsedMs(): number {
+        return Date.now() - this.#startTime;
+    }
+
     get isComplete(): boolean {
         return this.#currentIndex >= this.#problems.length;
     }
@@ -34,12 +86,13 @@ export class PracticeSessionManager {
     submitAnswer(answer: string): boolean {
         const problem = this.#problems[this.#currentIndex];
         if (!problem) return false;
-        const correct = this.#normalize(answer) === this.#normalize(problem.answer);
+        const correct = this.#equivalent(answer, problem.answer);
         this.#answers.push({
             problemId: problem.id,
             correct,
-            timeMs: Date.now() - this.#startTime,
+            timeMs: Date.now() - this.#problemStart,
         });
+        this.#problemStart = Date.now();
         this.#currentIndex++;
         return correct;
     }
@@ -47,6 +100,16 @@ export class PracticeSessionManager {
     getScore(): number {
         if (this.#answers.length === 0) return 0;
         return (this.#answers.filter((a) => a.correct).length / this.#answers.length) * 100;
+    }
+
+    getMistakes(): { problem: PracticeProblem; index: number }[] {
+        const out: { problem: PracticeProblem; index: number }[] = [];
+        this.#answers.forEach((a, i) => {
+            if (a.correct) return;
+            const problem = this.#problems.find((p) => p.id === a.problemId);
+            if (problem) out.push({ problem, index: i + 1 });
+        });
+        return out;
     }
 
     async finish(): Promise<PracticeSession> {
@@ -60,12 +123,47 @@ export class PracticeSessionManager {
         return session;
     }
 
-    #normalize(s: string): string {
-        return s
-            .replace(/\s+/g, "")
-            .toLowerCase()
-            .replace(/×/g, "*")
-            .replace(/÷/g, "/")
-            .replace(/x/g, "x");
+    #equivalent(user: string, answer: string): boolean {
+        if (!user.trim()) return false;
+        if (NO_SOLUTION.test(user.toLowerCase()) && NO_SOLUTION.test(answer.toLowerCase())) {
+            return true;
+        }
+
+        const uParts = splitAnswers(user);
+        const aParts = splitAnswers(answer);
+        if (uParts.length !== aParts.length) return false;
+
+        const used = new Set<number>();
+        for (const up of uParts) {
+            let matched = false;
+            for (let i = 0; i < aParts.length; i++) {
+                if (used.has(i)) continue;
+                if (this.#partMatches(up, aParts[i]!)) {
+                    used.add(i);
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) return false;
+        }
+        return true;
+    }
+
+    #partMatches(user: string, answer: string): boolean {
+        if (clean(user) === clean(answer)) return true;
+        const un = evaluate(user);
+        const an = evaluate(answer);
+        if (un !== null && an !== null) return sameNumber(un, an);
+        return this.#symbolicEqual(user, answer);
+    }
+
+    #symbolicEqual(user: string, answer: string): boolean {
+        if (!user || !answer) return false;
+        try {
+            const diff = String(Algebrite.run(`simplify((${user}) - (${answer}))`));
+            return diff === "0";
+        } catch {
+            return false;
+        }
     }
 }

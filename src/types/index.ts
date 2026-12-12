@@ -99,6 +99,7 @@ export interface TriangleSolution {
     angleC: number;
     area: number;
     steps: string[];
+    error?: string;
 }
 
 export interface SystemEquation {
