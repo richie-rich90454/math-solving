@@ -1,4 +1,5 @@
 import Algebrite from "algebrite";
+import nerdamer from "nerdamer";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 export class AlgebraSolver {
@@ -37,6 +38,38 @@ export class AlgebraSolver {
         }
 
         const polyExpr = simplified.err || simplified.value === "nil" ? simpExpr : simplified.value;
+
+        if (polyExpr === "0") {
+            steps.push({
+                index: steps.length,
+                description: "Both sides are identical",
+                expression: "All real numbers",
+                latex: "\\text{All real numbers}",
+            });
+            return {
+                expression: eq,
+                latex: inputLatex,
+                resultLatex: "\\text{All real numbers}",
+                steps,
+                raw: "All real numbers",
+            };
+        }
+
+        if (/^[+-]?\d+(\.\d+)?$/.test(polyExpr)) {
+            steps.push({
+                index: steps.length,
+                description: "The equation reduces to a false statement",
+                expression: `${polyExpr} = 0 has no solution`,
+                latex: `${polyExpr} = 0 \\Rightarrow \\text{no solution}`,
+            });
+            return {
+                expression: eq,
+                latex: inputLatex,
+                resultLatex: "\\text{No solution}",
+                steps,
+                raw: "No solution",
+            };
+        }
 
         const factored = this.#solveWithFactoring(polyExpr, steps);
         if (factored) return factored;
@@ -430,7 +463,45 @@ export class AlgebraSolver {
             return rootsRaw.value;
         }
 
+        const cas = this.#solveWithNerdamer(cleaned, steps);
+        if (cas) return cas;
+
         return null;
+    }
+
+    #solveWithNerdamer(expr: string, steps: SolutionStep[]): string | null {
+        const variable = this.#detectVariable(expr) ?? "x";
+        try {
+            const raw = String(nerdamer.solve(expr, variable));
+            const inner = raw.replace(/^\{/, "").replace(/\}$/, "").trim();
+            if (!inner) return null;
+            const roots = inner
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+            if (roots.length === 0) return null;
+            const result = roots.map((r) => `${variable} = ${r}`).join(", ");
+            steps.push({
+                index: steps.length,
+                description: `Solve for ${variable}`,
+                expression: result,
+                latex: this.#toLatex(result),
+            });
+            return result;
+        } catch {
+            return null;
+        }
+    }
+
+    #detectVariable(expr: string): string | null {
+        const cleaned = expr
+            .replace(
+                /\b(sin|cos|tan|csc|sec|cot|asin|acos|atan|sinh|cosh|tanh|ln|log10|log2|log|sqrt|abs|exp|floor|ceil|round)\b/gi,
+                "",
+            )
+            .replace(/\b(e|pi|i)\b/gi, "");
+        const m = cleaned.match(/[a-zA-Z]/);
+        return m ? m[0] : null;
     }
 
     #parseLinear(expr: string): { a: number; b: number } | null {

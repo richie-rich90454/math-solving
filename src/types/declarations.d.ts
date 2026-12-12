@@ -10,6 +10,9 @@ declare module "nerdamer" {
         evaluate(): { toString(): string };
     }
     function nerdamer(expr: string, ...args: unknown[]): NerdamerExpr;
+    namespace nerdamer {
+        function solve(expr: string, variable?: string): { toString(): string };
+    }
     export default nerdamer;
 }
 

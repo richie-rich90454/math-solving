@@ -1,3 +1,4 @@
+import Algebrite from "algebrite";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 export class CalculusSolver {
@@ -11,7 +12,7 @@ export class CalculusSolver {
             const fn = expression
                 .replace(/d\/dx|derivative(\s*of)?|differentiate(\s*of)?/gi, "")
                 .replace(/\s+/g, "");
-            const r = this.#derivative(fn);
+            const r = this.#derivativeWithFallback(fn);
             result = r.expr;
             resultLatex = `\\frac{d}{dx}(${this.#toLatex(fn)}) = ${r.latex}`;
             steps.push({
@@ -24,7 +25,7 @@ export class CalculusSolver {
             const fn = expression
                 .replace(/integral(\s*of)?|integrate|\u222b/gi, "")
                 .replace(/\s+/g, "");
-            const r = this.#integrate(fn);
+            const r = this.#integrateWithFallback(fn);
             result = `${r.expr} + C`;
             resultLatex = `${r.latex} + C`;
             steps.push({
@@ -144,6 +145,102 @@ export class CalculusSolver {
         }
 
         return { expr: "?", latex: "\\text{?}" };
+    }
+
+    #derivativeWithFallback(fn: string): { expr: string; latex: string } {
+        const direct = this.#derivative(fn);
+        if (direct.expr !== "?") return direct;
+
+        const parts = this.#splitTopLevel(fn);
+        if (parts.length > 1) {
+            const pieces = parts.map((p) => ({ sign: p.sign, r: this.#derivative(p.term) }));
+            if (pieces.every((p) => p.r.expr !== "?")) {
+                const combined = this.#combine(
+                    pieces.map((p) => ({ sign: p.sign, expr: p.r.expr })),
+                );
+                return { expr: combined, latex: this.#toLatex(combined) };
+            }
+        }
+
+        return this.#cas("d", fn) ?? direct;
+    }
+
+    #integrateWithFallback(fn: string): { expr: string; latex: string } {
+        const direct = this.#integrate(fn);
+        if (direct.expr !== "?") return direct;
+
+        const parts = this.#splitTopLevel(fn);
+        if (parts.length > 1) {
+            const pieces = parts.map((p) => ({ sign: p.sign, r: this.#integrate(p.term) }));
+            if (pieces.every((p) => p.r.expr !== "?")) {
+                const combined = this.#combine(
+                    pieces.map((p) => ({ sign: p.sign, expr: p.r.expr })),
+                );
+                return { expr: combined, latex: this.#toLatex(combined) };
+            }
+        }
+
+        return this.#cas("integral", fn) ?? direct;
+    }
+
+    #splitTopLevel(fn: string): { sign: 1 | -1; term: string }[] {
+        const terms: { sign: 1 | -1; term: string }[] = [];
+        let depth = 0;
+        let current = "";
+        let sign: 1 | -1 = 1;
+        for (const ch of fn) {
+            if (ch === "(") depth++;
+            if (ch === ")") depth--;
+            const prev = current.slice(-1);
+            const isSign =
+                depth === 0 &&
+                (ch === "+" || ch === "-") &&
+                prev !== "^" &&
+                prev !== "*" &&
+                prev !== "/";
+            if (isSign) {
+                if (current) {
+                    terms.push({ sign, term: current });
+                    current = "";
+                }
+                sign = ch === "-" ? -1 : 1;
+            } else {
+                current += ch;
+            }
+        }
+        if (current) terms.push({ sign, term: current });
+        return terms;
+    }
+
+    #combine(parts: { sign: 1 | -1; expr: string }[]): string {
+        const filtered = parts
+            .filter((p) => p.expr !== "0" && p.expr !== "")
+            .map((p) => {
+                const negative = p.expr.startsWith("-");
+                return {
+                    sign: (p.sign * (negative ? -1 : 1)) as 1 | -1,
+                    expr: negative ? p.expr.slice(1) : p.expr,
+                };
+            });
+        if (filtered.length === 0) return "0";
+        return filtered
+            .map((p, i) => {
+                if (i === 0) return p.sign < 0 ? `-${p.expr}` : p.expr;
+                return `${p.sign < 0 ? "-" : "+"}${p.expr}`;
+            })
+            .join("");
+    }
+
+    #cas(kind: "d" | "integral", fn: string): { expr: string; latex: string } | null {
+        try {
+            const cmd = kind === "d" ? `d(${fn},x)` : `integral(${fn},x)`;
+            const raw = String(Algebrite.run(cmd));
+            if (!raw || raw.startsWith("Stop") || raw === "nil") return null;
+            const expr = raw.replace(/\s+/g, "").replace(/\*/g, "");
+            return { expr, latex: this.#toLatex(expr) };
+        } catch {
+            return null;
+        }
     }
 
     #toLatex(expr: string): string {
