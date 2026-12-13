@@ -16,8 +16,37 @@ import { Suspense } from "react";
 import { usePathRoute } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
 import { useServiceWorkerUpdate } from "../lib/useServiceWorkerUpdate.js";
+import { useDocumentMeta } from "../lib/useDocumentMeta.js";
 import { useNotify } from "../lib/toast.js";
 import { darkTheme, lightTheme } from "../theme.js";
+
+const PAGE_META: Record<string, { title: string; description: string }> = {
+    "/solve": {
+        title: "Math Solver with Steps - Kalveriel",
+        description:
+            "Solve equations, systems, calculus and more with step-by-step explanations, completely offline.",
+    },
+    "/graph": {
+        title: "Graphing Calculator - Kalveriel",
+        description:
+            "Plot functions, implicit equations, inequalities, polar and parametric curves with intercepts, extrema and intersections.",
+    },
+    "/practice": {
+        title: "Math Practice - Kalveriel",
+        description:
+            "Practice algebra, arithmetic, trigonometry and calculus with hints, spaced repetition and mistake review.",
+    },
+    "/formulas": {
+        title: "Formulas Reference - Kalveriel",
+        description:
+            "Browse over 1,500 math, physics, chemistry, statistics, finance and engineering formulas with units and conditions.",
+    },
+    "/tools": {
+        title: "Math Tools - Kalveriel",
+        description:
+            "Convert historical and modern units, solve matrices, systems, triangles, geometry, number theory, distributions and finance.",
+    },
+};
 
 function scaleTheme(base: Theme, scale: number): Theme {
     if (scale === 1) return base;
@@ -42,6 +71,13 @@ export function App(): React.ReactElement {
     const [paletteOpen, setPaletteOpen] = useState(false);
     const route = ROUTES.find((item) => item.path === path) ?? ROUTES[0]!;
     const Page = route.Component;
+    const meta = PAGE_META[route.path];
+    useDocumentMeta({
+        title: meta?.title ?? "",
+        description: meta?.description ?? "",
+        path: route.path,
+        enabled: Boolean(meta),
+    });
 
     const scale = fontSize === 14 ? 0.9 : fontSize === 18 ? 1.15 : 1;
     const fluentTheme = useMemo(

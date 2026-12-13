@@ -7,6 +7,8 @@ export interface DocumentMeta {
     /** Route path relative to the site root, used for the canonical and og:url. */
     path?: string;
     type?: "website" | "article";
+    /** Skip the update, for routes that set their own metadata. */
+    enabled?: boolean;
 }
 
 function setMeta(attribute: "name" | "property", key: string, content: string): void {
@@ -39,8 +41,10 @@ export function useDocumentMeta({
     description,
     path = "",
     type = "website",
+    enabled = true,
 }: DocumentMeta): void {
     useEffect(() => {
+        if (!enabled) return;
         const canonical = new URL(path, SITE_URL).href;
         document.title = title;
         setMeta("name", "description", description);
@@ -52,5 +56,5 @@ export function useDocumentMeta({
         setMeta("name", "twitter:title", title);
         setMeta("name", "twitter:description", description);
         setCanonical(canonical);
-    }, [title, description, path, type]);
+    }, [title, description, path, type, enabled]);
 }

@@ -32,6 +32,17 @@ test.describe("app shell", () => {
         await expect(page.locator(".ink-canvas__svg path")).toHaveCount(0);
     });
 
+    test("sets a title and description per page", async ({ page }) => {
+        await page.goto("/solve");
+        await expect(page).toHaveTitle(/Math Solver with Steps/);
+        await page.goto("/tools");
+        await expect(page).toHaveTitle(/Math Tools/);
+        await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+            "content",
+            /matrices/,
+        );
+    });
+
     test("jumps to a page from the command palette", async ({ page }) => {
         await page.goto("/solve");
         await page.getByLabel("Math expression").waitFor();
