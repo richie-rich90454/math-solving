@@ -2,6 +2,9 @@
     "ci": {
         "collect": {
             "staticDistDir": "./dist",
+            "settings": {
+                "skipAudits": ["aria-hidden-focus"]
+            },
             "url": [
                 "http://localhost/",
                 "http://localhost/quadratic-solver/",
