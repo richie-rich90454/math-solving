@@ -1,0 +1,32 @@
+# Kalveriel
+
+> Free, open-source, offline-first math solver that runs entirely in the browser.
+
+Kalveriel is a progressive web app built with React, TypeScript and Fluent UI. It solves math locally using JavaScript and WebAssembly, so there is no server-side solver, no account and no upload of your work.
+
+## Capabilities
+
+- Step-by-step equation solving across algebra, arithmetic, calculus, trigonometry and statistics
+- Derivatives and indefinite integrals
+- Systems of linear equations (2x2 to 4x4) and matrix operations
+- Function graphing with adjustable ranges
+- Triangle solver (including the ambiguous SSA case), unit converter and statistics calculator
+- Practice mode with hints, a timer and locally stored history
+- OCR scanning and ink input
+- Installable PWA that keeps working offline
+
+## Privacy
+
+- All computation happens on the device.
+- History and practice sessions are stored locally in the browser.
+- No accounts, analytics or uploads.
+
+## License
+
+MIT. Copyright (c) 2026 Richard Jiang (richie-rich90454).
+
+## Links
+
+- App: https://richie-rich90454.github.io/math-solving/
+- Sitemap: https://richie-rich90454.github.io/math-solving/sitemap.xml
+- Source: https://github.com/richie-rich90454/math-solving

@@ -1,0 +1,935 @@
+[
+    {
+        "slug": "quadratic-solver",
+        "kind": "solver",
+        "title": "Quadratic Equation Solver with Step-by-Step Working",
+        "description": "Solve any quadratic with Kalveriel. Enter ax^2 + bx + c = 0 and get the discriminant, both real roots and every step, for free, offline in your browser.",
+        "h1": "Quadratic Equation Solver",
+        "intro": "A quadratic equation has the form ax² + bx + c = 0. Kalveriel moves every term to one side, simplifies the result and solves for the real roots, showing the discriminant along the way. The solver runs in your browser, so it behaves the same online or offline.",
+        "examples": [
+            {
+                "title": "Two distinct roots",
+                "problem": "x^2 - 5x + 6 = 0",
+                "steps": [
+                    "Identify a = 1, b = -5 and c = 6.",
+                    "Discriminant: b^2 - 4ac = 25 - 24 = 1.",
+                    "Roots: x = (5 ± 1) / 2.",
+                    "So x = 3 or x = 2."
+                ],
+                "answer": "x = 2 or x = 3"
+            },
+            {
+                "title": "Even coefficients",
+                "problem": "2x^2 + 4x - 6 = 0",
+                "steps": [
+                    "Discriminant: 16 - 4 × 2 × (-6) = 64.",
+                    "Square root of the discriminant: 8.",
+                    "Roots: x = (-4 ± 8) / 4.",
+                    "So x = 1 or x = -3."
+                ],
+                "answer": "x = -3 or x = 1"
+            },
+            {
+                "title": "No linear term",
+                "problem": "3x^2 - 12 = 0",
+                "steps": [
+                    "Add 12 to both sides: 3x^2 = 12.",
+                    "Divide by 3: x^2 = 4.",
+                    "Take the square root: x = ±2."
+                ],
+                "answer": "x = -2 or x = 2"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Does Kalveriel show the steps for a quadratic?",
+                "answer": "Yes. It rewrites the equation in standard form, reports the discriminant and then lists each real root."
+            },
+            {
+                "question": "Can it solve quadratics with complex roots?",
+                "answer": "The solver reports real roots. When the discriminant is negative it says there are no real solutions rather than inventing complex answers."
+            },
+            {
+                "question": "Is the quadratic solver free?",
+                "answer": "Yes. Kalveriel is free and open source under the MIT license, with no account or subscription."
+            },
+            {
+                "question": "Does it work offline?",
+                "answer": "Yes. Once the app has loaded it runs entirely in your browser and keeps working without a connection."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "systems-of-equations-solver",
+        "kind": "solver",
+        "title": "Systems of Equations Solver for 2x2, 3x3 and 4x4 Matrices",
+        "description": "Solve systems of linear equations with Kalveriel. Enter coefficients for 2 to 4 unknowns and get the solution plus elimination steps, computed privately.",
+        "h1": "Systems of Equations Solver",
+        "intro": "A system of linear equations asks for values that satisfy several equations at once. Kalveriel accepts 2, 3 or 4 unknowns, eliminates variables step by step and reports the solution, or tells you when there is no unique one.",
+        "examples": [
+            {
+                "title": "Two equations, two unknowns",
+                "problem": "2x + y = 5 and x + 3y = 10",
+                "steps": [
+                    "From the first equation, y = 5 - 2x.",
+                    "Substitute into the second: x + 3(5 - 2x) = 10.",
+                    "Simplify: -5x + 15 = 10, so x = 1.",
+                    "Then y = 5 - 2 = 3."
+                ],
+                "answer": "x = 1, y = 3"
+            },
+            {
+                "title": "Three equations, three unknowns",
+                "problem": "x + y + z = 6, 2x - y + z = 3 and x + 2y - z = 2",
+                "steps": [
+                    "Use the first equation to write z = 6 - x - y.",
+                    "Substitute into the second: x - 2y = -3.",
+                    "Substitute into the third: 2x + 3y = 8.",
+                    "Solve the pair: x = 1 and y = 2, so z = 3."
+                ],
+                "answer": "x = 1, y = 2, z = 3"
+            }
+        ],
+        "faq": [
+            {
+                "question": "How many unknowns can Kalveriel handle?",
+                "answer": "The system solver accepts 2, 3 or 4 equations with the same number of unknowns."
+            },
+            {
+                "question": "What if the system has no unique solution?",
+                "answer": "It reports that instead of guessing: dependent rows mean infinitely many solutions and contradictory rows mean none."
+            },
+            {
+                "question": "Does it show the elimination steps?",
+                "answer": "Yes. Each row operation is listed so you can follow how the system was reduced."
+            },
+            {
+                "question": "Is my input sent anywhere?",
+                "answer": "No. The calculation happens in your browser; Kalveriel has no server that receives your equations."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "derivative-calculator",
+        "kind": "solver",
+        "title": "Derivative Calculator with Step-by-Step Explanation",
+        "description": "Differentiate polynomials, trigonometric functions and more with Kalveriel. Enter d/dx plus an expression and see the rule applied and the simplified result.",
+        "h1": "Derivative Calculator",
+        "intro": "A derivative measures how fast a function changes. Type d/dx followed by an expression and Kalveriel applies the power, sum and standard function rules, then simplifies the answer. It handles polynomials, sin, cos, tan, e^x and ln x.",
+        "examples": [
+            {
+                "title": "Power rule on a polynomial",
+                "problem": "d/dx(3x^4 - 2x^2 + 7x - 5)",
+                "steps": [
+                    "Differentiate term by term.",
+                    "3x^4 becomes 12x^3 and -2x^2 becomes -4x.",
+                    "7x becomes 7 and the constant -5 becomes 0.",
+                    "Combine: 12x^3 - 4x + 7."
+                ],
+                "answer": "12x^3 - 4x + 7"
+            },
+            {
+                "title": "Trigonometric function",
+                "problem": "d/dx(sin(x))",
+                "steps": [
+                    "The derivative of sin is cos.",
+                    "No chain rule is needed because the inner function is just x."
+                ],
+                "answer": "cos(x)"
+            },
+            {
+                "title": "Constant multiple",
+                "problem": "d/dx(5x^2)",
+                "steps": [
+                    "Keep the constant factor: 5 × d/dx(x^2).",
+                    "d/dx(x^2) = 2x.",
+                    "Multiply: 5 × 2x."
+                ],
+                "answer": "10x"
+            }
+        ],
+        "faq": [
+            {
+                "question": "How do I enter a derivative?",
+                "answer": "Type d/dx before the expression, for example d/dx(x^3 + 2x). The words derivative and differentiate also work."
+            },
+            {
+                "question": "Which functions are supported?",
+                "answer": "Polynomials and sums are handled directly, along with sin, cos, tan, e^x and ln x. Unsupported forms fall back to the bundled computer algebra engine."
+            },
+            {
+                "question": "Is the derivative calculator free?",
+                "answer": "Yes, it is part of Kalveriel, which is free and open source under the MIT license."
+            },
+            {
+                "question": "Can I use it offline?",
+                "answer": "Yes. After the app loads, differentiation runs locally in your browser with no network access."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "integral-calculator",
+        "kind": "solver",
+        "title": "Integral Calculator with Step-by-Step Antiderivatives",
+        "description": "Compute indefinite integrals with Kalveriel. Enter integral plus a function and get the antiderivative with + C, with the rule that produced it shown.",
+        "h1": "Integral Calculator",
+        "intro": "An indefinite integral reverses differentiation. Enter integral followed by a function and Kalveriel returns an antiderivative with + C, showing the rule it used. It covers powers, sums, sin, cos, e^x and 1/x.",
+        "examples": [
+            {
+                "title": "Power rule",
+                "problem": "integral(3x^2)",
+                "steps": [
+                    "Raise the exponent by one: x^3.",
+                    "Divide by the new exponent: 3x^3 / 3 = x^3.",
+                    "Add the constant of integration."
+                ],
+                "answer": "x^3 + C"
+            },
+            {
+                "title": "Trigonometric function",
+                "problem": "integral(sin(x))",
+                "steps": ["The antiderivative of sin is -cos.", "Add the constant of integration."],
+                "answer": "-cos(x) + C"
+            },
+            {
+                "title": "Sum of terms",
+                "problem": "integral(2x + 1)",
+                "steps": [
+                    "Integrate each term separately.",
+                    "2x becomes x^2 and 1 becomes x.",
+                    "Add the constant of integration."
+                ],
+                "answer": "x^2 + x + C"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Why is there a + C?",
+                "answer": "Indefinite integrals are only defined up to a constant, because many functions share the same derivative. Kalveriel always includes it."
+            },
+            {
+                "question": "Can it evaluate definite integrals?",
+                "answer": "The current solver computes indefinite integrals. It does not take limits of integration yet."
+            },
+            {
+                "question": "How do I type an integral?",
+                "answer": "Write integral followed by the function, for example integral(x^2 + 3x), or use the integral symbol."
+            },
+            {
+                "question": "Does it work without internet?",
+                "answer": "Yes. The integration runs in your browser once the app has loaded."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "simplify-expression",
+        "kind": "solver",
+        "title": "Simplify Algebraic Expressions with Step-by-Step Work",
+        "description": "Simplify fractions, expand products and combine like terms with Kalveriel. Type any expression and get a cleaner equivalent form with the steps that got there.",
+        "h1": "Simplify Algebraic Expressions",
+        "intro": "Simplifying rewrites an expression into an equivalent but cleaner form: like terms are combined, products expanded and fractions reduced. Paste an expression into Kalveriel and compare the original with the simplified result.",
+        "examples": [
+            {
+                "title": "Expand a product",
+                "problem": "(x + 2)(x - 3)",
+                "steps": [
+                    "Multiply each term of the first bracket by each term of the second.",
+                    "x·x = x^2, x·(-3) = -3x, 2·x = 2x and 2·(-3) = -6.",
+                    "Combine -3x and 2x."
+                ],
+                "answer": "x^2 - x - 6"
+            },
+            {
+                "title": "Reduce a fraction",
+                "problem": "(2x + 4) / 2",
+                "steps": ["Factor the numerator: 2(x + 2).", "Cancel the common factor 2."],
+                "answer": "x + 2"
+            },
+            {
+                "title": "Combine like terms",
+                "problem": "3x + 2x - 4",
+                "steps": ["Add the x terms: 3x + 2x = 5x.", "Keep the constant term."],
+                "answer": "5x - 4"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Does simplifying change the value?",
+                "answer": "No. A simplified expression is equivalent wherever the original is defined; reducing a fraction can only change it where the cancelled factor was zero."
+            },
+            {
+                "question": "Can it simplify rational expressions?",
+                "answer": "Yes, when the algebra engine can factor and cancel safely. The steps list what was cancelled."
+            },
+            {
+                "question": "Is this the same engine as the solver?",
+                "answer": "Yes. The simplify page uses the same algebra solver that powers the main solve screen."
+            },
+            {
+                "question": "Is it free and offline?",
+                "answer": "Yes. Kalveriel is free, open source and runs locally in your browser."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "factor-polynomial",
+        "kind": "solver",
+        "title": "Factor Polynomials with Clear Step-by-Step Solutions",
+        "description": "Factor quadratics and higher-degree polynomials with Kalveriel. Enter an expression and see common factors, grouping and the factored result with each step.",
+        "h1": "Polynomial Factoring",
+        "intro": "Factoring rewrites a polynomial as a product of simpler pieces. Kalveriel looks for a common factor first, then factors the remaining polynomial, and shows each stage so you can follow the reasoning.",
+        "examples": [
+            {
+                "title": "Monic quadratic",
+                "problem": "x^2 - 5x + 6",
+                "steps": [
+                    "Look for two numbers that multiply to 6 and add to -5.",
+                    "They are -2 and -3.",
+                    "Write the product of the two factors."
+                ],
+                "answer": "(x - 2)(x - 3)"
+            },
+            {
+                "title": "Common factor first",
+                "problem": "2x^2 + 8x",
+                "steps": [
+                    "Both terms contain 2x.",
+                    "Factor it out: 2x(x + 4).",
+                    "The remaining bracket has no further rational factor."
+                ],
+                "answer": "2x(x + 4)"
+            },
+            {
+                "title": "Difference of squares",
+                "problem": "x^2 - 9",
+                "steps": [
+                    "Recognise a^2 - b^2 with a = x and b = 3.",
+                    "Apply a^2 - b^2 = (a - b)(a + b)."
+                ],
+                "answer": "(x - 3)(x + 3)"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Does it always produce a factored form?",
+                "answer": "It factors cleanly when the polynomial factors over the rationals. Otherwise it returns the best form it found and you can solve for the roots instead."
+            },
+            {
+                "question": "Can it factor higher-degree polynomials?",
+                "answer": "It tries common factors, grouping and standard patterns. Exact solving is limited to degree 8; beyond that the numeric solver is used."
+            },
+            {
+                "question": "Is the factor tool free?",
+                "answer": "Yes. Everything in Kalveriel is free and open source under the MIT license."
+            },
+            {
+                "question": "Does it work offline?",
+                "answer": "Yes. Factoring runs entirely in your browser."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "statistics-calculator",
+        "kind": "tool",
+        "title": "Statistics Calculator for Mean, Median and Deviation",
+        "description": "Paste a list of numbers and get the mean, median, mode, range, variance and standard deviation with Kalveriel. Computed locally, with the steps shown.",
+        "h1": "Statistics Calculator",
+        "intro": "Kalveriel turns a list of numbers into the statistics you actually need: mean, median, mode, minimum, maximum, sum, range, population variance and standard deviation. Paste values separated by commas or spaces and pick an operation.",
+        "examples": [
+            {
+                "title": "Summary of a small list",
+                "problem": "3, 8, 8, 12",
+                "steps": [
+                    "Sort the list: 3, 8, 8, 12.",
+                    "Sum = 31 and there are 4 values, so the mean is 7.75.",
+                    "The middle two values are 8 and 8, so the median is 8.",
+                    "8 appears twice, so the mode is 8, and the range is 12 - 3 = 9."
+                ],
+                "answer": "mean 7.75, median 8, mode 8, range 9"
+            },
+            {
+                "title": "Population variance",
+                "problem": "4, 4, 6, 10",
+                "steps": [
+                    "The mean is (4 + 4 + 6 + 10) / 4 = 6.",
+                    "Squared deviations: 4, 4, 0 and 16.",
+                    "Average them: 24 / 4 = 6.",
+                    "Standard deviation is the square root of 6."
+                ],
+                "answer": "variance 6, standard deviation ≈ 2.449"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Is variance population or sample?",
+                "answer": "Kalveriel computes population variance, dividing by n. The steps label it so there is no ambiguity."
+            },
+            {
+                "question": "How do I enter numbers?",
+                "answer": "Separate them with commas or spaces, for example 3, 8, 8, 12."
+            },
+            {
+                "question": "Which operations are available?",
+                "answer": "Mean, median, mode, minimum, maximum, sum, population standard deviation, variance and range."
+            },
+            {
+                "question": "Is my data stored?",
+                "answer": "The calculation is local to the page. Nothing is uploaded, and the statistics tool does not save your list."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "matrix-calculator",
+        "kind": "tool",
+        "title": "Matrix Calculator for Addition, Products and Inverses",
+        "description": "Work with 2x2 and 3x3 matrices in Kalveriel. Add, multiply, find the determinant or invert a matrix and see the resulting grid, all in your browser privately.",
+        "h1": "Matrix Calculator",
+        "intro": "Kalveriel handles 2x2 and 3x3 matrices. Add two matrices, multiply them, compute a determinant or invert a matrix, and the result appears as a grid with every cell labelled. Singular matrices are reported instead of returning a fake inverse.",
+        "examples": [
+            {
+                "title": "Addition",
+                "problem": "[[1, 2], [3, 4]] + [[1, 0], [0, 1]]",
+                "steps": [
+                    "Add corresponding entries.",
+                    "Top row: 1 + 1 = 2 and 2 + 0 = 2.",
+                    "Bottom row: 3 + 0 = 3 and 4 + 1 = 5."
+                ],
+                "answer": "[[2, 2], [3, 5]]"
+            },
+            {
+                "title": "Determinant",
+                "problem": "det([[1, 2], [3, 4]])",
+                "steps": [
+                    "For a 2x2 matrix, det = ad - bc.",
+                    "Here a = 1, b = 2, c = 3 and d = 4.",
+                    "1 × 4 - 2 × 3 = 4 - 6."
+                ],
+                "answer": "-2"
+            },
+            {
+                "title": "Inverse of a diagonal matrix",
+                "problem": "inverse([[2, 0], [0, 4]])",
+                "steps": [
+                    "The determinant is 2 × 4 = 8, which is not zero.",
+                    "For a diagonal matrix, invert each diagonal entry.",
+                    "1/2 = 0.5 and 1/4 = 0.25."
+                ],
+                "answer": "[[0.5, 0], [0, 0.25]]"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Which matrix sizes are supported?",
+                "answer": "The calculator handles 2x2 and 3x3 matrices for addition, multiplication, determinants and inverses."
+            },
+            {
+                "question": "What happens if I invert a singular matrix?",
+                "answer": "Kalveriel reports an error, because a matrix with determinant 0 has no inverse."
+            },
+            {
+                "question": "Is the matrix calculator free?",
+                "answer": "Yes. It is part of Kalveriel, which is free and open source."
+            },
+            {
+                "question": "Does it work offline?",
+                "answer": "Yes. Matrix arithmetic is done in your browser with no network call."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "triangle-solver",
+        "kind": "tool",
+        "title": "Triangle Solver: Sides, Angles, Area and Ambiguous Case",
+        "description": "Enter any three triangle values, including one side, and Kalveriel finds the remaining sides, angles and area, flagging the two-triangle case when it applies.",
+        "h1": "Triangle Solver",
+        "intro": "Give Kalveriel any three triangle values, including at least one side, and it fills in the rest using the law of sines and the law of cosines. When the SSA data fits two different triangles, both are shown with their areas.",
+        "examples": [
+            {
+                "title": "Two sides and the included angle",
+                "problem": "a = 5, b = 7, C = 60°",
+                "steps": [
+                    "Law of cosines: c^2 = 25 + 49 - 2 × 5 × 7 × cos 60°.",
+                    "cos 60° = 0.5, so c^2 = 74 - 35 = 39.",
+                    "c ≈ 6.245, and the area is 0.5 × 5 × 7 × sin 60°."
+                ],
+                "answer": "c ≈ 6.245, area ≈ 15.155"
+            },
+            {
+                "title": "Right triangle",
+                "problem": "a = 3, b = 4, C = 90°",
+                "steps": [
+                    "The side opposite the right angle is c = √(9 + 16).",
+                    "c = 5.",
+                    "The area is 0.5 × 3 × 4 = 6."
+                ],
+                "answer": "c = 5, area = 6"
+            },
+            {
+                "title": "Ambiguous SSA case",
+                "problem": "a = 10, b = 16, A = 30°",
+                "steps": [
+                    "Law of sines: sin B = b sin A / a = 16 × 0.5 / 10 = 0.8.",
+                    "B can be about 53.13° or its supplement 126.87°.",
+                    "Both triangles are valid, so Kalveriel shows both."
+                ],
+                "answer": "two possible triangles"
+            }
+        ],
+        "faq": [
+            {
+                "question": "How many values do I need to enter?",
+                "answer": "At least three, and at least one of them must be a side. Angles alone only determine the shape, not the size."
+            },
+            {
+                "question": "Why are two solutions shown?",
+                "answer": "With two sides and a non-included angle (SSA), the given data can fit two different triangles. The solver lists both rather than hiding one."
+            },
+            {
+                "question": "What formula is used?",
+                "answer": "The law of sines, the law of cosines and the area formula, chosen from whichever values you provide."
+            },
+            {
+                "question": "Is it free and offline?",
+                "answer": "Yes. The triangle solver runs in your browser and needs no connection after the app loads."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "unit-converter",
+        "kind": "tool",
+        "title": "Unit Converter: Length, Mass, Temperature, Speed, Area",
+        "description": "Convert between metric and imperial units with Kalveriel: meters to feet, kilograms to pounds, Celsius to Fahrenheit and more, using standard factors.",
+        "h1": "Unit Converter",
+        "intro": "Kalveriel converts length, mass, temperature, speed and area between metric and imperial units. Pick a category, choose the units and the value updates as you type, using standard conversion factors.",
+        "examples": [
+            {
+                "title": "Kilometers to meters",
+                "problem": "5 km to m",
+                "steps": ["One kilometer is 1000 meters.", "Multiply: 5 × 1000."],
+                "answer": "5000 m"
+            },
+            {
+                "title": "Kilograms to pounds",
+                "problem": "70 kg to lb",
+                "steps": ["One pound is 0.453592 kilograms.", "Divide: 70 / 0.453592."],
+                "answer": "≈ 154.324 lb"
+            },
+            {
+                "title": "Celsius to Fahrenheit",
+                "problem": "100 °C to °F",
+                "steps": ["Use °F = °C × 9/5 + 32.", "100 × 1.8 = 180.", "180 + 32 = 212."],
+                "answer": "212 °F"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Which categories are supported?",
+                "answer": "Length, mass, temperature, speed and area, each with the common metric and imperial units."
+            },
+            {
+                "question": "How precise are the results?",
+                "answer": "Conversions use standard factors and the display rounds to six decimals, so very large or very small values are shown in a compact form."
+            },
+            {
+                "question": "Does the converter need internet?",
+                "answer": "No. All conversion factors are built into the app, so it works offline."
+            },
+            {
+                "question": "Is it free?",
+                "answer": "Yes. Kalveriel is free and open source under the MIT license."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "graphing-calculator",
+        "kind": "tool",
+        "title": "Graphing Calculator for Functions, Roots and Curves",
+        "description": "Plot functions with Kalveriel and explore their shape, intercepts and behaviour. Enter one or more expressions and the graph is drawn instantly in your browser.",
+        "h1": "Graphing Calculator",
+        "intro": "Plot one or more functions by typing comma-separated expressions such as x^2, sin(x). Set the x and y ranges and Kalveriel draws the curves so you can compare their shape, intercepts and behaviour.",
+        "examples": [
+            {
+                "title": "A parabola",
+                "problem": "y = x^2 - 4",
+                "steps": [
+                    "The curve opens upward because the x^2 coefficient is positive.",
+                    "Set y = 0: x^2 = 4, so the roots are x = -2 and x = 2.",
+                    "The vertex is at (0, -4)."
+                ],
+                "answer": "roots at x = -2 and x = 2, vertex (0, -4)"
+            },
+            {
+                "title": "A periodic function",
+                "problem": "y = sin(x)",
+                "steps": [
+                    "The curve repeats every 2π.",
+                    "It crosses zero at multiples of π.",
+                    "Its values stay between -1 and 1."
+                ],
+                "answer": "period 2π, range [-1, 1]"
+            },
+            {
+                "title": "A rational function",
+                "problem": "y = 1 / x",
+                "steps": [
+                    "The function is undefined at x = 0.",
+                    "As x grows large the value approaches 0.",
+                    "The graph has a vertical asymptote at x = 0 and a horizontal one at y = 0."
+                ],
+                "answer": "asymptotes x = 0 and y = 0"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Can I plot more than one function?",
+                "answer": "Yes. Separate expressions with commas, for example x^2, sin(x), and each curve is drawn on the same axes."
+            },
+            {
+                "question": "Can I change the visible range?",
+                "answer": "Yes. Set the minimum and maximum for x and y, then press Plot or Reset."
+            },
+            {
+                "question": "Does graphing work offline?",
+                "answer": "Yes. The plot is rendered in your browser with no server involved."
+            },
+            {
+                "question": "Is it free?",
+                "answer": "Yes. Kalveriel is free and open source under the MIT license."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "math-practice",
+        "kind": "tool",
+        "title": "Math Practice with Hints, a Timer and Score History",
+        "description": "Practice algebra, arithmetic, trigonometry and calculus with Kalveriel. Choose a difficulty and a set size, answer with hints available and review mistakes.",
+        "h1": "Math Practice",
+        "intro": "Kalveriel generates practice problems in algebra, arithmetic, trigonometry and calculus at three difficulty levels. Choose categories, a set size and whether you want hints, then review the mistakes at the end.",
+        "examples": [
+            {
+                "title": "Algebra",
+                "problem": "2x + 5 = 13",
+                "steps": ["Subtract 5 from both sides: 2x = 8.", "Divide by 2."],
+                "answer": "x = 4"
+            },
+            {
+                "title": "Trigonometry",
+                "problem": "sin(30°)",
+                "steps": [
+                    "30° is a special angle.",
+                    "The sine of 30° is the opposite side over the hypotenuse in a 30-60-90 triangle."
+                ],
+                "answer": "0.5"
+            },
+            {
+                "title": "Calculus",
+                "problem": "d/dx(x^3)",
+                "steps": ["Apply the power rule.", "Bring the exponent down and reduce it by one."],
+                "answer": "3x^2"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Does Kalveriel save my progress?",
+                "answer": "Finished sessions are stored locally in your browser's IndexedDB so you can see your history. Nothing leaves your device."
+            },
+            {
+                "question": "Which categories can I practice?",
+                "answer": "Algebra, arithmetic, trigonometry and calculus, at easy, medium or hard difficulty."
+            },
+            {
+                "question": "Are hints available?",
+                "answer": "Yes. Each problem offers a hint, and the summary shows where you made mistakes."
+            },
+            {
+                "question": "Can I practice offline?",
+                "answer": "Yes. Problems are generated in your browser, so practice works without a connection."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "math-formulas",
+        "kind": "tool",
+        "title": "Math Formulas Reference: Algebra, Geometry and Calculus",
+        "description": "A quick reference of common math formulas with plain explanations: quadratic formula, distance, slope, area, volume, derivatives and more, usable offline.",
+        "h1": "Math Formulas Reference",
+        "intro": "A compact reference of formulas that come up again and again in algebra, geometry and calculus. Each entry states the formula and a short example of where it applies. This page is a reference, not a solver.",
+        "examples": [
+            {
+                "title": "Quadratic formula",
+                "problem": "For ax^2 + bx + c = 0: x = (-b ± √(b^2 - 4ac)) / 2a",
+                "steps": [
+                    "Apply it to 2x^2 + 4x - 6 = 0.",
+                    "The discriminant is 16 + 48 = 64, whose square root is 8.",
+                    "x = (-4 ± 8) / 4."
+                ],
+                "answer": "x = 1 or x = -3"
+            },
+            {
+                "title": "Distance between two points",
+                "problem": "d = √((x2 - x1)^2 + (y2 - y1)^2)",
+                "steps": [
+                    "For (1, 2) and (4, 6): differences are 3 and 4.",
+                    "Square and add: 9 + 16 = 25.",
+                    "Take the square root."
+                ],
+                "answer": "d = 5"
+            },
+            {
+                "title": "Power rule",
+                "problem": "d/dx(x^n) = n x^(n-1)",
+                "steps": ["Apply it to x^4.", "Bring the exponent down: 4x^3."],
+                "answer": "4x^3"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Is this page a solver?",
+                "answer": "No. It is a reference. To see a worked solution, open the matching solver from the navigation."
+            },
+            {
+                "question": "Is it free and offline?",
+                "answer": "Yes. Kalveriel is free and open source, and the reference works offline like the rest of the app."
+            },
+            {
+                "question": "How often is it updated?",
+                "answer": "It is reviewed with the rest of the content; the last review date is shown on the page."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "microsoft-math-solver-alternative",
+        "kind": "migration",
+        "title": "The Offline Microsoft Math Solver Alternative: Kalveriel",
+        "description": "Looking for a Microsoft Math Solver alternative? Kalveriel is free, open source and works offline, with step-by-step solving for algebra, calculus and matrices.",
+        "h1": "A Microsoft Math Solver Alternative",
+        "intro": "Microsoft Math Solver is a polished, widely used tool, and Kalveriel is a smaller open-source project, so the comparison is not symmetric. What Kalveriel offers is offline use, local computation and step-by-step explanations for the math most people meet in school.",
+        "examples": [
+            {
+                "title": "Solve an equation",
+                "problem": "x^2 - 5x + 6 = 0",
+                "steps": [
+                    "Kalveriel computes the discriminant: 25 - 24 = 1.",
+                    "It splits the roots: (5 ± 1) / 2.",
+                    "Both steps are shown in the result card."
+                ],
+                "answer": "x = 2 or x = 3"
+            },
+            {
+                "title": "Differentiate a function",
+                "problem": "d/dx(3x^4 - 2x^2 + 7x - 5)",
+                "steps": [
+                    "The power rule is applied term by term.",
+                    "The derivative of each term is listed.",
+                    "The result is simplified."
+                ],
+                "answer": "12x^3 - 4x + 7"
+            },
+            {
+                "title": "Solve a system",
+                "problem": "2x + y = 5 and x + 3y = 10",
+                "steps": [
+                    "Eliminate y using the first equation.",
+                    "Solve the resulting equation for x.",
+                    "Substitute back to get y."
+                ],
+                "answer": "x = 1, y = 3"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Is Kalveriel a drop-in replacement?",
+                "answer": "Not for every feature. It covers common algebra, calculus, matrices, statistics, triangles and unit conversions, but Microsoft Math Solver has broader handwriting and textbook coverage."
+            },
+            {
+                "question": "Does it work offline?",
+                "answer": "Yes. After the first load the app is cached and keeps solving without a connection."
+            },
+            {
+                "question": "Is it really free?",
+                "answer": "Yes. Kalveriel is free and open source under the MIT license, with no account or paywall."
+            },
+            {
+                "question": "Where is my data sent?",
+                "answer": "Nowhere. The solver runs in your browser and history is stored locally on your device."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "what-replaces-microsoft-math-solver",
+        "kind": "migration",
+        "title": "What Replaces Microsoft Math Solver? Try Kalveriel",
+        "description": "Microsoft Math Solver is online-first. For a replacement that runs offline and stays private, Kalveriel solves equations, calculus and matrices locally.",
+        "h1": "What Replaces Microsoft Math Solver?",
+        "intro": "If you are leaving Microsoft Math Solver, the honest answer is that it depends on what you need. Kalveriel is a good replacement for step-by-step algebra, calculus and matrix work that must run offline; it is not a replacement for every feature of a larger product.",
+        "examples": [
+            {
+                "title": "Quadratic equation",
+                "problem": "2x^2 + 4x - 6 = 0",
+                "steps": [
+                    "The discriminant is 64.",
+                    "The roots are (-4 ± 8) / 4.",
+                    "Both roots are listed with the working."
+                ],
+                "answer": "x = 1 or x = -3"
+            },
+            {
+                "title": "Matrix determinant",
+                "problem": "det([[1, 2], [3, 4]])",
+                "steps": ["Use ad - bc.", "1 × 4 - 2 × 3.", "Simplify."],
+                "answer": "-2"
+            },
+            {
+                "title": "Unit conversion",
+                "problem": "5 km to m",
+                "steps": ["One kilometer is 1000 meters.", "Multiply by 1000."],
+                "answer": "5000 m"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Does Kalveriel need internet?",
+                "answer": "Only for the first load. After that it runs offline from the browser cache."
+            },
+            {
+                "question": "Is it open source?",
+                "answer": "Yes. The code is public on GitHub under the MIT license."
+            },
+            {
+                "question": "Can it read handwritten math?",
+                "answer": "It offers ink input and OCR scanning, but a dedicated handwriting product is likely more accurate for messy writing."
+            },
+            {
+                "question": "What does it cost?",
+                "answer": "Nothing. There is no account, subscription or ad-supported paywall."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "offline-math-solver",
+        "kind": "migration",
+        "title": "Offline Math Solver: Solve Without an Internet Connection",
+        "description": "Kalveriel is an offline-first math solver. Install it once and it keeps solving equations, derivatives, matrices and graphs with no connection and no account.",
+        "h1": "Offline Math Solver",
+        "intro": "Kalveriel is built offline-first. After the first load the app is cached by a service worker, so equations, derivatives, matrices and graphs keep working on a plane, in a classroom with no Wi-Fi, or anywhere else with no connection.",
+        "examples": [
+            {
+                "title": "Solve an equation offline",
+                "problem": "3x^2 - 12 = 0",
+                "steps": ["Add 12: 3x^2 = 12.", "Divide by 3: x^2 = 4.", "Take the square root."],
+                "answer": "x = -2 or x = 2"
+            },
+            {
+                "title": "Integrate offline",
+                "problem": "integral(2x + 1)",
+                "steps": [
+                    "Integrate each term.",
+                    "2x becomes x^2 and 1 becomes x.",
+                    "Add the constant."
+                ],
+                "answer": "x^2 + x + C"
+            },
+            {
+                "title": "Convert units offline",
+                "problem": "100 °C to °F",
+                "steps": ["Use °F = °C × 9/5 + 32.", "100 × 1.8 + 32."],
+                "answer": "212 °F"
+            }
+        ],
+        "faq": [
+            {
+                "question": "How does it work offline?",
+                "answer": "A service worker caches the app after the first visit, and every solver runs locally in JavaScript and WebAssembly."
+            },
+            {
+                "question": "Which browsers support it?",
+                "answer": "Any browser with service worker support. Installation works best in Chromium-based browsers on desktop and Android, or via Add to Home Screen in Safari on iOS."
+            },
+            {
+                "question": "Does it send my math anywhere?",
+                "answer": "No. There is no server-side solver, and your history stays in local storage on your device."
+            },
+            {
+                "question": "Is it free?",
+                "answer": "Yes, free and open source under the MIT license."
+            }
+        ],
+        "updated": "2026-12-13"
+    },
+    {
+        "slug": "kalveriel-vs-microsoft-math-solver",
+        "kind": "comparison",
+        "title": "Kalveriel vs Microsoft Math Solver: Honest Comparison",
+        "description": "An honest comparison of Kalveriel and Microsoft Math Solver: offline support, privacy, step-by-step explanations, handwriting input and platform coverage.",
+        "h1": "Kalveriel vs Microsoft Math Solver",
+        "intro": "Kalveriel and Microsoft Math Solver both solve math for free, but they are built differently. Microsoft Math Solver is a mature, online-first product with strong handwriting and textbook scanning. Kalveriel is a smaller open-source project focused on offline use and privacy.",
+        "examples": [
+            {
+                "title": "Solving a quadratic",
+                "problem": "x^2 - 5x + 6 = 0",
+                "steps": [
+                    "Both tools return x = 2 and x = 3.",
+                    "Kalveriel also lists the discriminant and the root split.",
+                    "Microsoft Math Solver offers additional related-topic links."
+                ],
+                "answer": "x = 2 or x = 3"
+            },
+            {
+                "title": "Differentiating",
+                "problem": "d/dx(sin(x))",
+                "steps": [
+                    "Both tools return cos(x).",
+                    "Kalveriel runs this locally once the app is loaded."
+                ],
+                "answer": "cos(x)"
+            },
+            {
+                "title": "Working with no connection",
+                "problem": "Solve 2x + 5 = 13 while offline",
+                "steps": [
+                    "Kalveriel works from the browser cache.",
+                    "Microsoft Math Solver is primarily an online service, so connectivity matters."
+                ],
+                "answer": "Kalveriel: x = 4, offline"
+            }
+        ],
+        "faq": [
+            {
+                "question": "Which one is free?",
+                "answer": "Both are free, but Kalveriel is open source under the MIT license while Microsoft Math Solver is proprietary."
+            },
+            {
+                "question": "Which works offline?",
+                "answer": "Kalveriel is designed to. Microsoft Math Solver is primarily an online product."
+            },
+            {
+                "question": "Which is better for handwriting?",
+                "answer": "Microsoft Math Solver, which has dedicated handwriting and photo input. Kalveriel includes OCR scanning and ink input, but it is less accurate for messy writing."
+            },
+            {
+                "question": "Where does my work go?",
+                "answer": "In Kalveriel everything stays on your device. Microsoft Math Solver is a hosted service subject to Microsoft's terms and privacy policy."
+            },
+            {
+                "question": "Can I use both?",
+                "answer": "Yes. Many people use a large online product for photo input and Kalveriel for quick, private, offline step-by-step work."
+            }
+        ],
+        "updated": "2026-12-13"
+    }
+]
