@@ -278,7 +278,7 @@ export function GraphPage(): React.ReactElement {
         const parts = tableColumns.map(
             (column) => `${column.label}: ${formatNumber(column.evaluate(traceX), 3)}`,
         );
-        return `x = ${formatNumber(traceX, 2)} · ${parts.join(" · ")}`;
+        return `x = ${formatNumber(traceX, 2)}, ${parts.join(", ")}`;
     }, [traceX, tableColumns]);
 
     const regression = useMemo(() => {
@@ -806,7 +806,7 @@ export function GraphPage(): React.ReactElement {
                     ) : null}
                     {regression && !regression.error ? (
                         <p className="graph-csv__fit">
-                            {regression.expression} · R² = {formatNumber(regression.r2, 4)}
+                            {regression.expression}, R² = {formatNumber(regression.r2, 4)}
                         </p>
                     ) : null}
                     {regression?.error ? (

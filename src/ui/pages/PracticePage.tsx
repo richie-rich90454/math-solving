@@ -418,7 +418,7 @@ export function PracticePage(): React.ReactElement {
                                     <li key={set.id} className="practice-sets__item">
                                         <span className="practice-sets__name">{set.name}</span>
                                         <span className="practice-sets__meta">
-                                            {set.count} · {difficultyLabel(set.difficulty)}
+                                            {set.count}, {difficultyLabel(set.difficulty)}
                                         </span>
                                         <Button size="small" onClick={() => loadSet(set)}>
                                             Load

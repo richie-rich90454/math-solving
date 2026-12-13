@@ -105,7 +105,10 @@ describe("formula catalog", () => {
 
     it("has no duplicate equations across files", () => {
         const normalize = (latex: string): string =>
-            latex.replace(/\\left|\\right/g, "").replace(/\s+/g, "").toLowerCase();
+            latex
+                .replace(/\\left|\\right/g, "")
+                .replace(/\s+/g, "")
+                .toLowerCase();
         const seen = new Map<string, string>();
         const duplicates: string[] = [];
         for (const formula of FORMULAS) {

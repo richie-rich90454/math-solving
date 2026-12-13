@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-    Badge,
     Body1,
     Button,
     Caption1,
@@ -276,9 +275,9 @@ export function FormulasPage(): React.ReactElement {
                                         </Subtitle2>
                                         <div className="formula-card__meta">
                                             <Caption1>{formula.category}</Caption1>
-                                            <Badge appearance="tint" color="brand" size="small">
+                                            <Caption1 className="formula-card__subcategory">
                                                 {formula.subcategory}
-                                            </Badge>
+                                            </Caption1>
                                         </div>
                                     </div>
                                     {compact ? null : (

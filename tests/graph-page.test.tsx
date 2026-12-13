@@ -106,7 +106,7 @@ describe("Graph page", () => {
         render(<GraphPage />);
         const rows = screen.getAllByRole("row");
         await user.hover(rows[1]!);
-        expect(screen.getByText(/x = -10 ·/)).toBeInTheDocument();
+        expect(screen.getByText(/x = -10,/)).toBeInTheDocument();
     });
 
     it("lets parameter ranges be edited", async () => {

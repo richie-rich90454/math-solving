@@ -39,7 +39,7 @@ test.describe("app shell", () => {
         await page.getByPlaceholder("Jump to a page").fill("Formulas");
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(/\/formulas$/);
-        await expect(page.getByRole("heading", { name: "Formulas" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Formulas", exact: true })).toBeVisible();
     });
 
     test("changes the text size", async ({ page }) => {
