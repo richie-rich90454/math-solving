@@ -35,7 +35,8 @@ export default defineConfig({
                 dir: "ltr",
                 categories: ["education", "productivity", "utilities"],
                 share_target: {
-                    action: "/",
+                    // Relative to the manifest so it works under /math-solving/ too.
+                    action: ".",
                     method: "GET",
                     params: { title: "title", text: "text", url: "url" },
                 },
