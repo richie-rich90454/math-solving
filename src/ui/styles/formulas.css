@@ -58,6 +58,16 @@
     color: var(--colorNeutralForeground2);
 }
 
+.formulas-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    color: var(--colorNeutralForeground2);
+}
+
 .formula-card {
     min-width: 0;
     gap: 12px;

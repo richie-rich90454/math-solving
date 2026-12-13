@@ -96,4 +96,17 @@ describe("Formulas page", () => {
         expect(within(card).queryByRole("button", { name: /Copy LaTeX/ })).not.toBeInTheDocument();
         expect(window.localStorage.getItem("kalveriel-formula-compact")).toBe("1");
     }, 30000);
+
+    it("renders the first page of cards and reveals more on demand", async () => {
+        const user = userEvent.setup();
+        const { container } = render(<FormulasPage />);
+
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(40);
+        expect(screen.getByText(/Showing 40 of \d+/)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Show more" }));
+
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(80);
+        expect(screen.getByText(/Showing 80 of \d+/)).toBeInTheDocument();
+    }, 30000);
 });
