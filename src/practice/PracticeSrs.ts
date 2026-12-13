@@ -81,11 +81,20 @@ function isSrsCard(value: unknown): value is SrsCard {
     const card = value as Partial<SrsCard>;
     return (
         typeof card.id === "string" &&
-        typeof card.dueAt === "number" &&
-        typeof card.intervalDays === "number" &&
+        Number.isFinite(card.dueAt) &&
+        Number.isFinite(card.intervalDays) &&
+        Number.isFinite(card.ease) &&
+        Number.isFinite(card.reviews) &&
+        Number.isFinite(card.lapses) &&
         !!card.problem &&
         typeof card.problem.question === "string"
     );
+}
+
+function isCategoryStat(value: unknown): value is CategoryStat {
+    if (!value || typeof value !== "object") return false;
+    const stat = value as Partial<CategoryStat>;
+    return Number.isFinite(stat.attempts) && Number.isFinite(stat.correct);
 }
 
 export function loadSrs(): SrsState {
@@ -94,9 +103,13 @@ export function loadSrs(): SrsState {
     for (const [key, card] of Object.entries(raw.cards ?? {})) {
         if (isSrsCard(card)) cards[key] = card;
     }
+    const stats: Partial<Record<SolverCategory, CategoryStat>> = {};
+    for (const [key, stat] of Object.entries(raw.stats ?? {})) {
+        if (isCategoryStat(stat)) stats[key as SolverCategory] = stat;
+    }
     return {
         cards,
-        stats: raw.stats ?? {},
+        stats,
         updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
     };
 }
@@ -183,7 +196,12 @@ export function loadSets(): PracticeSet[] {
             typeof candidate.id === "string" &&
             typeof candidate.name === "string" &&
             Array.isArray(candidate.categories) &&
-            typeof candidate.count === "number"
+            (candidate.difficulty === 1 ||
+                candidate.difficulty === 2 ||
+                candidate.difficulty === 3) &&
+            typeof candidate.count === "number" &&
+            Number.isInteger(candidate.count) &&
+            candidate.count > 0
         );
     });
 }
@@ -207,6 +225,18 @@ function dayKey(now: number): string {
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 }
 
+function dayStart(now: number): number {
+    const date = new Date(now);
+    date.setHours(0, 0, 0, 0);
+    return date.getTime();
+}
+
+function dayKeyTime(key: string): number | null {
+    const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(key);
+    if (!match) return null;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime();
+}
+
 export function loadStreak(): StreakState {
     const raw = readJson<Partial<StreakState>>(STREAK_KEY, {});
     return {
@@ -220,7 +250,13 @@ export function recordSessionDay(now = Date.now()): StreakState {
     const previous = loadStreak();
     const today = dayKey(now);
     if (previous.lastDay === today) return previous;
-    const current = previous.lastDay === dayKey(now - DAY_MS) ? previous.current + 1 : 1;
+    // Clock moved backwards (timezone change, manual reset): keep the streak instead of wiping it.
+    const lastTime = dayKeyTime(previous.lastDay);
+    if (lastTime !== null && lastTime > dayStart(now)) return previous;
+    // setDate rather than now - DAY_MS so a DST shift does not skip a day.
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const current = previous.lastDay === dayKey(yesterday.getTime()) ? previous.current + 1 : 1;
     const next: StreakState = {
         current,
         best: Math.max(previous.best, current),

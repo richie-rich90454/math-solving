@@ -195,11 +195,15 @@ function quadraticProblem(d: Difficulty): GeneratedProblem {
     };
 }
 
+function signedNonZero(min: number, max: number): number {
+    return (Math.random() < 0.5 ? -1 : 1) * randInt(min, max);
+}
+
 function expandProblem(): GeneratedProblem {
     const a = randInt(1, 4);
-    const b = randInt(-6, 6);
+    const b = signedNonZero(1, 6);
     const c = randInt(1, 4);
-    const d = randInt(-6, 6);
+    const d = signedNonZero(1, 6);
     const expr = `(${a}x ${b >= 0 ? "+" : "-"} ${Math.abs(b)})(${c}x ${d >= 0 ? "+" : "-"} ${Math.abs(d)})`;
     const quad = a * c;
     const lin = a * d + b * c;
@@ -435,7 +439,9 @@ export class PracticeGenerator {
             questionLatex: problem.questionLatex,
             answer: problem.answer,
             answerLatex: problem.answerLatex,
-            category,
+            // A category without a template falls back to arithmetic; label it honestly so
+            // SRS stats and explanations stay attached to the content that was generated.
+            category: template.category,
             difficulty,
             hints: problem.hints,
         };

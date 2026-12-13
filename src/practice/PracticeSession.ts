@@ -44,7 +44,11 @@ function splitAnswers(s: string): string[] {
 }
 
 function sameNumber(a: number, b: number): boolean {
-    return Math.abs(a - b) <= 1e-3 * Math.max(1, Math.abs(a), Math.abs(b));
+    const diff = Math.abs(a - b);
+    // Absolute tolerance for hand-rounded input (1.414 for sqrt 2), plus a tiny
+    // relative window for float noise on huge values. Scaling the whole tolerance
+    // by magnitude would accept 1001 for 1000.
+    return diff <= 1e-3 || diff <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 }
 
 export class PracticeSessionManager {
@@ -83,6 +87,11 @@ export class PracticeSessionManager {
 
     get elapsedMs(): number {
         return Date.now() - this.#startTime;
+    }
+
+    /** Marks when the current problem became visible, so feedback time is not counted. */
+    beginProblem(): void {
+        this.#problemStart = Date.now();
     }
 
     get isComplete(): boolean {

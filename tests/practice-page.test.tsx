@@ -36,6 +36,18 @@ describe("Practice page", () => {
         ).toBeGreaterThan(0);
     });
 
+    it("shows the chosen difficulty while auto-tune suggests another", async () => {
+        localStorage.setItem(
+            "kalveriel-srs",
+            JSON.stringify({ stats: { algebra: { attempts: 5, correct: 5 } } }),
+        );
+        const user = userEvent.setup();
+        render(<PracticePage />);
+        await user.click(screen.getByRole("checkbox", { name: /Auto-tune difficulty/ }));
+        expect(screen.getByText("Suggested: Medium")).toBeInTheDocument();
+        expect(screen.getByRole("combobox", { name: "Difficulty" })).toHaveTextContent("Easy");
+    });
+
     it("saves a custom set", async () => {
         const user = userEvent.setup();
         render(<PracticePage />);

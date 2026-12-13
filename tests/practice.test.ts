@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PracticeSessionManager } from "../src/practice/PracticeSession.js";
 import {
     dueCount,
     dueProblems,
     deleteSet,
     loadSets,
+    loadSrs,
     loadStreak,
     recordAnswer,
     recordSessionDay,
@@ -60,6 +61,15 @@ describe("PracticeSessionManager - answer equivalence", () => {
     it("rejects an empty answer", () => expect(check("3", "   ")).toBe(false));
 });
 
+describe("PracticeSessionManager - numeric tolerance", () => {
+    it("rejects an off-by-one answer to a large number", () =>
+        expect(check("1000", "1001")).toBe(false));
+    it("rejects a slightly off answer to a three-digit number", () =>
+        expect(check("100", "100.05")).toBe(false));
+    it("still accepts a rounded irrational", () => expect(check("sqrt(2)", "1.414")).toBe(true));
+    it("accepts a rounded decimal for a fraction", () => expect(check("1/3", "0.333")).toBe(true));
+});
+
 describe("PracticeSessionManager - session flow", () => {
     it("tracks progress, score, and mistakes", () => {
         const m = new PracticeSessionManager(store());
@@ -85,6 +95,25 @@ describe("PracticeSessionManager - session flow", () => {
         const session = await m.finish();
         expect(session.score).toBe(100);
         expect(s.saved).toBe(1);
+    });
+
+    it("excludes feedback time from the next problem's time", async () => {
+        vi.useFakeTimers();
+        try {
+            const m = new PracticeSessionManager(store());
+            vi.setSystemTime(1000);
+            m.start([problem("1", "a"), problem("2", "b")]);
+            vi.setSystemTime(1500);
+            m.submitAnswer("1");
+            vi.setSystemTime(3000);
+            m.beginProblem();
+            vi.setSystemTime(3400);
+            m.submitAnswer("2");
+            const session = await m.finish();
+            expect(session.problems.map((entry) => entry.timeMs)).toEqual([500, 400]);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 
@@ -133,5 +162,58 @@ describe("PracticeSrs", () => {
         expect(sets[0]!.name).toBe("Warm up");
         deleteSet(sets[0]!.id);
         expect(loadSets()).toHaveLength(0);
+    });
+
+    it("survives a corrupt stats value in storage", () => {
+        localStorage.setItem("kalveriel-srs", JSON.stringify({ stats: 5 }));
+        expect(() => recordAnswer(problem("3"), true, 1000)).not.toThrow();
+        expect(dueCount(1000)).toBe(0);
+    });
+
+    it("drops stored cards with missing numeric fields", () => {
+        localStorage.setItem(
+            "kalveriel-srs",
+            JSON.stringify({
+                cards: {
+                    "algebra:q": {
+                        id: "algebra:q",
+                        problem: problem("3"),
+                        intervalDays: 0,
+                        dueAt: 0,
+                        lapses: 1,
+                        reviews: 0,
+                    },
+                },
+            }),
+        );
+        expect(loadSrs().cards["algebra:q"]).toBeUndefined();
+    });
+
+    it("keeps the streak when the clock moves backwards", () => {
+        const day = 86_400_000;
+        const base = new Date(2026, 0, 10, 12).getTime();
+        recordSessionDay(base);
+        recordSessionDay(base + day);
+        const backwards = recordSessionDay(base);
+        expect(backwards.current).toBe(2);
+        expect(backwards.lastDay).toBe("2026-1-11");
+    });
+
+    it("ignores stored sets with an invalid difficulty or count", () => {
+        localStorage.setItem(
+            "kalveriel-practice-sets",
+            JSON.stringify([
+                {
+                    id: "s1",
+                    name: "Bad difficulty",
+                    categories: ["algebra"],
+                    difficulty: 9,
+                    count: 5,
+                },
+                { id: "s2", name: "Bad count", categories: ["algebra"], difficulty: 2, count: -5 },
+                { id: "s3", name: "Good", categories: ["algebra"], difficulty: 2, count: 5 },
+            ]),
+        );
+        expect(loadSets().map((set) => set.name)).toEqual(["Good"]);
     });
 });
