@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { StatisticsSolver } from "../src/engine/solvers/StatisticsSolver.js";
 import { SolverEngine } from "../src/engine/SolverEngine.js";
+import {
+    binomialCdf,
+    binomialPmf,
+    erf,
+    normalCdf,
+    normalPdf,
+    poissonCdf,
+    poissonPmf,
+} from "../src/tools/Distributions.js";
 
 const st = new StatisticsSolver();
 
@@ -26,4 +35,47 @@ describe("SolverEngine - statistics routing", () => {
     it("routes mean to statistics", () => expect(engine.solve("mean(2,4)").raw).toBe("3"));
     it("still routes plain arithmetic", () => expect(engine.solve("2+3").raw).toBe("5"));
     it("returns an error for empty input", () => expect(engine.solve("").error).toBeDefined());
+});
+
+describe("Distributions", () => {
+    it("erf is odd and bounded", () => {
+        expect(erf(0)).toBeCloseTo(0, 8);
+        expect(erf(-1)).toBeCloseTo(-erf(1), 8);
+        expect(erf(1)).toBeCloseTo(0.8427008, 6);
+    });
+
+    it("normal pdf peaks at the mean", () => {
+        expect(normalPdf(0)).toBeCloseTo(1 / Math.sqrt(2 * Math.PI), 8);
+        expect(normalPdf(0, 2, 1)).toBeCloseTo(normalPdf(4, 2, 1), 8);
+    });
+
+    it("normal cdf matches known values", () => {
+        expect(normalCdf(0)).toBeCloseTo(0.5, 8);
+        expect(normalCdf(1.96)).toBeCloseTo(0.975, 3);
+        expect(normalCdf(10, 10, 2)).toBeCloseTo(0.5, 8);
+    });
+
+    it("binomial pmf and cdf", () => {
+        expect(binomialPmf(2, 4, 0.5)).toBeCloseTo(0.375, 8);
+        expect(binomialPmf(5, 4, 0.5)).toBe(0);
+        expect(binomialCdf(1, 4, 0.5)).toBeCloseTo(0.3125, 8);
+        expect(binomialCdf(4, 4, 0.5)).toBeCloseTo(1, 8);
+    });
+
+    it("poisson pmf and cdf", () => {
+        expect(poissonPmf(0, 1)).toBeCloseTo(Math.exp(-1), 8);
+        expect(poissonPmf(2, 3)).toBeCloseTo((Math.exp(-3) * 9) / 2, 8);
+        expect(poissonCdf(0, 1)).toBeCloseTo(Math.exp(-1), 8);
+    });
+
+    it("poisson cdf sums to one over its support", () => {
+        expect(poissonCdf(30, 3)).toBeCloseTo(1, 6);
+    });
+
+    it("rejects invalid parameters", () => {
+        expect(() => normalPdf(0, 0, 0)).toThrow(/Standard deviation/);
+        expect(() => binomialPmf(1, 4, 1.5)).toThrow(/Probability/);
+        expect(() => binomialPmf(-1, 4, 0.5)).toThrow(/non-negative/);
+        expect(() => poissonPmf(1, 0)).toThrow(/Lambda/);
+    });
 });

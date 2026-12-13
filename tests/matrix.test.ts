@@ -125,4 +125,70 @@ describe("MatrixCalculator", () => {
         expect(() => mc.determinant([[1, 2], [3]])).toThrow(/ragged/);
         expect(() => mc.determinant([])).toThrow(/non-empty/);
     });
+
+    it("computes 2x2 eigenvalues", () => {
+        expect(
+            mc.eigenvalues([
+                [4, 1],
+                [2, 3],
+            ]),
+        ).toEqual([2, 5]);
+    });
+
+    it("throws for 2x2 complex eigenvalues", () => {
+        expect(() =>
+            mc.eigenvalues([
+                [0, -1],
+                [1, 0],
+            ]),
+        ).toThrow(/complex/);
+    });
+
+    it("computes 3x3 eigenvalues with three real roots", () => {
+        const values = mc.eigenvalues([
+            [2, 0, 0],
+            [0, 3, 0],
+            [0, 0, 5],
+        ]);
+        expect(values).toHaveLength(3);
+        [2, 3, 5].forEach((expected, index) => expect(values[index]!).toBeCloseTo(expected, 8));
+    });
+
+    it("computes a 3x3 eigenvalue with a repeated root", () => {
+        const values = mc.eigenvalues([
+            [2, 1, 0],
+            [0, 2, 0],
+            [0, 0, 3],
+        ]);
+        expect(values).toHaveLength(3);
+        expect(values[0]!).toBeCloseTo(2, 6);
+        expect(values[1]!).toBeCloseTo(2, 6);
+        expect(values[2]!).toBeCloseTo(3, 6);
+    });
+
+    it("computes 4x4 symmetric eigenvalues with Jacobi", () => {
+        const values = mc.eigenvalues([
+            [2, 1, 0, 0],
+            [1, 2, 0, 0],
+            [0, 0, 3, 1],
+            [0, 0, 1, 3],
+        ]);
+        expect(values).toHaveLength(4);
+        [1, 2, 3, 4].forEach((expected, index) => expect(values[index]!).toBeCloseTo(expected, 6));
+    });
+
+    it("rejects eigenvalues of large non-symmetric matrices", () => {
+        expect(() =>
+            mc.eigenvalues([
+                [1, 1, 0, 0],
+                [0, 1, 0, 0],
+                [0, 0, 1, 0],
+                [0, 0, 0, 1],
+            ]),
+        ).toThrow(/symmetric/);
+    });
+
+    it("rejects eigenvalues of non-square matrices", () => {
+        expect(() => mc.eigenvalues([[1, 2, 3]])).toThrow(/non-square/);
+    });
 });

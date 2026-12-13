@@ -14,6 +14,26 @@ import { SystemSolver } from "../../tools/SystemSolver.js";
 import { MatrixCalculator } from "../../tools/MatrixCalculator.js";
 import { EquationRearranger } from "../../tools/EquationRearranger.js";
 import type { RearrangeResult } from "../../tools/EquationRearranger.js";
+import { GeometryCalculator } from "../../tools/GeometryCalculator.js";
+import type { GeometryResult } from "../../tools/GeometryCalculator.js";
+import {
+    chineseRemainder,
+    gcd,
+    isPrime,
+    lcm,
+    modInverse,
+    modPow,
+    primeFactors,
+} from "../../tools/NumberTheory.js";
+import {
+    binomialCdf,
+    binomialPmf,
+    normalCdf,
+    normalPdf,
+    poissonCdf,
+    poissonPmf,
+} from "../../tools/Distributions.js";
+import { compoundInterest, loanSummary } from "../../tools/Finance.js";
 import { StatisticsSolver } from "../../engine/solvers/StatisticsSolver.js";
 import type {
     SolverResult,
@@ -29,6 +49,7 @@ const systemSolver = new SystemSolver();
 const matrixCalculator = new MatrixCalculator();
 const statisticsSolver = new StatisticsSolver();
 const equationRearranger = new EquationRearranger();
+const geometryCalculator = new GeometryCalculator();
 
 const UNITS_VISIBLE_KEY = "kalveriel-units-visible";
 const UNITS_FILTERS_KEY = "kalveriel-units-filters";
@@ -86,11 +107,272 @@ const MATRIX_OPS = [
     { value: "multiply", label: "Multiply (A × B)" },
     { value: "determinant", label: "Determinant (A)" },
     { value: "inverse", label: "Inverse (A)" },
+    { value: "eigenvalues", label: "Eigenvalues (A)" },
 ] as const;
 
 type MatrixOp = (typeof MATRIX_OPS)[number]["value"];
 
-type MatrixOutput = { kind: "number"; value: number } | { kind: "matrix"; value: number[][] };
+type MatrixOutput =
+    | { kind: "number"; value: number }
+    | { kind: "matrix"; value: number[][] }
+    | { kind: "numbers"; value: number[] };
+
+interface ParameterOperation {
+    value: string;
+    label: string;
+    fields: readonly string[];
+}
+
+const FIELD_LABELS: Record<string, string> = {
+    radius: "Radius",
+    height: "Height",
+    a: "Side a / a",
+    b: "Side b / b",
+    c: "Side c",
+    length: "Length",
+    width: "Width",
+    baseLength: "Base length",
+    baseWidth: "Base width",
+    n: "n",
+    base: "Base",
+    exponent: "Exponent",
+    modulus: "Modulus",
+    residues: "Residues (comma separated)",
+    moduli: "Moduli (comma separated)",
+    x: "x",
+    mean: "Mean",
+    sd: "Standard deviation",
+    k: "k (successes)",
+    p: "p (probability)",
+    lambda: "Lambda",
+    principal: "Principal",
+    rate: "Annual rate (%)",
+    years: "Years",
+    compounds: "Compounds per year",
+};
+
+const GEOMETRY_OPS: ParameterOperation[] = [
+    { value: "circle", label: "Circle", fields: ["radius"] },
+    { value: "triangle", label: "Triangle (Heron)", fields: ["a", "b", "c"] },
+    { value: "sphere", label: "Sphere", fields: ["radius"] },
+    { value: "cylinder", label: "Cylinder", fields: ["radius", "height"] },
+    { value: "cone", label: "Cone", fields: ["radius", "height"] },
+    {
+        value: "prism",
+        label: "Rectangular prism",
+        fields: ["length", "width", "height"],
+    },
+    { value: "pyramid", label: "Pyramid", fields: ["baseLength", "baseWidth", "height"] },
+];
+
+const NUMBER_THEORY_OPS: ParameterOperation[] = [
+    { value: "prime", label: "Primality test", fields: ["n"] },
+    { value: "factor", label: "Prime factorization", fields: ["n"] },
+    { value: "gcdlcm", label: "GCD and LCM", fields: ["a", "b"] },
+    { value: "modpow", label: "Modular power", fields: ["base", "exponent", "modulus"] },
+    { value: "modinv", label: "Modular inverse", fields: ["a", "modulus"] },
+    { value: "crt", label: "Chinese remainder", fields: ["residues", "moduli"] },
+];
+
+const DISTRIBUTION_OPS: ParameterOperation[] = [
+    { value: "normal-pdf", label: "Normal PDF", fields: ["x", "mean", "sd"] },
+    { value: "normal-cdf", label: "Normal CDF", fields: ["x", "mean", "sd"] },
+    { value: "binomial-pmf", label: "Binomial PMF", fields: ["k", "n", "p"] },
+    { value: "binomial-cdf", label: "Binomial CDF", fields: ["k", "n", "p"] },
+    { value: "poisson-pmf", label: "Poisson PMF", fields: ["k", "lambda"] },
+    { value: "poisson-cdf", label: "Poisson CDF", fields: ["k", "lambda"] },
+];
+
+const FINANCE_OPS: ParameterOperation[] = [
+    {
+        value: "compound",
+        label: "Compound interest",
+        fields: ["principal", "rate", "years", "compounds"],
+    },
+    { value: "loan", label: "Loan payment", fields: ["principal", "rate", "years"] },
+];
+
+const TOOL_DEFAULTS: Record<string, string> = {
+    radius: "1",
+    height: "1",
+    a: "3",
+    b: "4",
+    c: "5",
+    length: "2",
+    width: "3",
+    baseLength: "2",
+    baseWidth: "3",
+    n: "12",
+    base: "2",
+    exponent: "10",
+    modulus: "7",
+    residues: "2, 3",
+    moduli: "3, 5",
+    x: "0",
+    mean: "0",
+    sd: "1",
+    k: "2",
+    p: "0.5",
+    lambda: "3",
+    principal: "1000",
+    rate: "5",
+    years: "1",
+    compounds: "12",
+};
+
+function readNumber(raw: Record<string, string>, key: string): number {
+    const text = (raw[key] ?? "").trim();
+    const value = Number(text);
+    if (text === "" || !Number.isFinite(value)) {
+        throw new Error(`Enter a number for ${FIELD_LABELS[key] ?? key}.`);
+    }
+    return value;
+}
+
+function readNumberList(raw: Record<string, string>, key: string): number[] {
+    const parts = (raw[key] ?? "").split(/[,\s]+/).filter(Boolean);
+    if (parts.length === 0) {
+        throw new Error(`Enter at least one number for ${FIELD_LABELS[key] ?? key}.`);
+    }
+    return parts.map((part) => {
+        const value = Number(part);
+        if (!Number.isFinite(value)) {
+            throw new Error(`Use comma separated integers for ${FIELD_LABELS[key] ?? key}.`);
+        }
+        return value;
+    });
+}
+
+function computeGeometry(op: string, raw: Record<string, string>): string {
+    let result: GeometryResult;
+    switch (op) {
+        case "triangle":
+            result = geometryCalculator.triangle(
+                readNumber(raw, "a"),
+                readNumber(raw, "b"),
+                readNumber(raw, "c"),
+            );
+            break;
+        case "sphere":
+            result = geometryCalculator.sphere(readNumber(raw, "radius"));
+            break;
+        case "cylinder":
+            result = geometryCalculator.cylinder(
+                readNumber(raw, "radius"),
+                readNumber(raw, "height"),
+            );
+            break;
+        case "cone":
+            result = geometryCalculator.cone(readNumber(raw, "radius"), readNumber(raw, "height"));
+            break;
+        case "prism":
+            result = geometryCalculator.rectangularPrism(
+                readNumber(raw, "length"),
+                readNumber(raw, "width"),
+                readNumber(raw, "height"),
+            );
+            break;
+        case "pyramid":
+            result = geometryCalculator.pyramid(
+                readNumber(raw, "baseLength"),
+                readNumber(raw, "baseWidth"),
+                readNumber(raw, "height"),
+            );
+            break;
+        default:
+            result = geometryCalculator.circle(readNumber(raw, "radius"));
+    }
+    return [
+        result.area !== undefined ? `Area = ${formatNumber(result.area)}` : "",
+        result.perimeter !== undefined ? `Perimeter = ${formatNumber(result.perimeter)}` : "",
+        result.volume !== undefined ? `Volume = ${formatNumber(result.volume)}` : "",
+        result.surfaceArea !== undefined
+            ? `Surface area = ${formatNumber(result.surfaceArea)}`
+            : "",
+        result.slantHeight !== undefined
+            ? `Slant height = ${formatNumber(result.slantHeight)}`
+            : "",
+    ]
+        .filter(Boolean)
+        .join(", ");
+}
+
+function computeNumberTheory(op: string, raw: Record<string, string>): string {
+    switch (op) {
+        case "prime": {
+            const n = readNumber(raw, "n");
+            return `${n} is ${isPrime(n) ? "prime" : "not prime"}.`;
+        }
+        case "factor": {
+            const n = readNumber(raw, "n");
+            return `${n} = ${primeFactors(n).join(" × ")}`;
+        }
+        case "gcdlcm": {
+            const a = readNumber(raw, "a");
+            const b = readNumber(raw, "b");
+            return `gcd = ${gcd(a, b)}, lcm = ${lcm(a, b)}`;
+        }
+        case "modpow": {
+            const base = readNumber(raw, "base");
+            const exponent = readNumber(raw, "exponent");
+            const modulus = readNumber(raw, "modulus");
+            return `${base}^${exponent} mod ${modulus} = ${modPow(base, exponent, modulus)}`;
+        }
+        case "modinv": {
+            const a = readNumber(raw, "a");
+            const modulus = readNumber(raw, "modulus");
+            return `${a}⁻¹ mod ${modulus} = ${modInverse(a, modulus)}`;
+        }
+        default: {
+            const residues = readNumberList(raw, "residues");
+            const moduli = readNumberList(raw, "moduli");
+            return `x = ${chineseRemainder(residues, moduli)} (smallest non-negative solution)`;
+        }
+    }
+}
+
+function computeDistribution(op: string, raw: Record<string, string>): string {
+    switch (op) {
+        case "normal-pdf":
+            return `f(x) = ${formatNumber(
+                normalPdf(readNumber(raw, "x"), readNumber(raw, "mean"), readNumber(raw, "sd")),
+            )}`;
+        case "normal-cdf":
+            return `P(X ≤ x) = ${formatNumber(
+                normalCdf(readNumber(raw, "x"), readNumber(raw, "mean"), readNumber(raw, "sd")),
+            )}`;
+        case "binomial-pmf":
+            return `P(X = k) = ${formatNumber(
+                binomialPmf(readNumber(raw, "k"), readNumber(raw, "n"), readNumber(raw, "p")),
+            )}`;
+        case "binomial-cdf":
+            return `P(X ≤ k) = ${formatNumber(
+                binomialCdf(readNumber(raw, "k"), readNumber(raw, "n"), readNumber(raw, "p")),
+            )}`;
+        case "poisson-pmf":
+            return `P(X = k) = ${formatNumber(
+                poissonPmf(readNumber(raw, "k"), readNumber(raw, "lambda")),
+            )}`;
+        default:
+            return `P(X ≤ k) = ${formatNumber(
+                poissonCdf(readNumber(raw, "k"), readNumber(raw, "lambda")),
+            )}`;
+    }
+}
+
+function computeFinance(op: string, raw: Record<string, string>): string {
+    const principal = readNumber(raw, "principal");
+    const rate = readNumber(raw, "rate") / 100;
+    const years = readNumber(raw, "years");
+    if (op === "compound") {
+        const result = compoundInterest(principal, rate, years, readNumber(raw, "compounds"));
+        return `Amount = ${formatNumber(result.amount)}, interest = ${formatNumber(result.interest)}`;
+    }
+    const summary = loanSummary(principal, rate, years);
+    return `Monthly payment = ${formatNumber(summary.monthlyPayment)}, total paid = ${formatNumber(
+        summary.totalPaid,
+    )}, total interest = ${formatNumber(summary.totalInterest)}`;
+}
 
 function formatNumber(value: number): string {
     if (!Number.isFinite(value)) return "—";
@@ -154,6 +436,96 @@ function MatrixInputs({
                 )),
             )}
         </div>
+    );
+}
+
+function ParameterToolCard({
+    title,
+    id,
+    operations,
+    compute,
+}: {
+    title: string;
+    id: string;
+    operations: ParameterOperation[];
+    compute: (op: string, raw: Record<string, string>) => string;
+}): React.ReactElement {
+    const [op, setOp] = useState(operations[0]!.value);
+    const [values, setValues] = useState<Record<string, string>>(TOOL_DEFAULTS);
+    const [result, setResult] = useState("");
+    const [error, setError] = useState("");
+    const current = operations.find((operation) => operation.value === op) ?? operations[0]!;
+
+    const run = (): void => {
+        setResult("");
+        setError("");
+        try {
+            setResult(compute(op, values));
+        } catch (caught) {
+            setError(caught instanceof Error ? caught.message : "Could not compute the result.");
+        }
+    };
+
+    return (
+        <section className="tool-card" aria-labelledby={`tool-${id}`}>
+            <h2 className="tool-card__title" id={`tool-${id}`}>
+                {title}
+            </h2>
+            <div className="tool-card__body">
+                <Field label="Operation" className="tool-field">
+                    <Dropdown
+                        selectedOptions={[op]}
+                        value={current.label}
+                        onOptionSelect={(_, data) => {
+                            const next = operations.find(
+                                (operation) => operation.value === data.optionValue,
+                            );
+                            if (next) {
+                                setOp(next.value);
+                                setResult("");
+                                setError("");
+                            }
+                        }}
+                    >
+                        {operations.map((operation) => (
+                            <Option key={operation.value} value={operation.value}>
+                                {operation.label}
+                            </Option>
+                        ))}
+                    </Dropdown>
+                </Field>
+                <div className="tool-input-grid">
+                    {current.fields.map((field) => (
+                        <Field
+                            key={field}
+                            label={FIELD_LABELS[field] ?? field}
+                            className="tool-field"
+                        >
+                            <Input
+                                inputMode="decimal"
+                                value={values[field] ?? ""}
+                                onChange={(_, data) =>
+                                    setValues((prev) => ({ ...prev, [field]: data.value }))
+                                }
+                            />
+                        </Field>
+                    ))}
+                </div>
+                <div className="tool-actions">
+                    <Button appearance="primary" onClick={run}>
+                        Calculate
+                    </Button>
+                </div>
+                <div className="tool-output" aria-live="polite">
+                    {error ? (
+                        <p className="tool-error" role="alert">
+                            {error}
+                        </p>
+                    ) : null}
+                    {result ? <p className="tool-result">{result}</p> : null}
+                </div>
+            </div>
+        </section>
     );
 }
 
@@ -429,6 +801,8 @@ export function ToolsPage(): React.ReactElement {
                 setMatrixOutput({ kind: "number", value: matrixCalculator.determinant(a) });
             } else if (matrixOp === "inverse") {
                 setMatrixOutput({ kind: "matrix", value: matrixCalculator.inverse(a) });
+            } else if (matrixOp === "eigenvalues") {
+                setMatrixOutput({ kind: "numbers", value: matrixCalculator.eigenvalues(a) });
             } else if (matrixOp === "add") {
                 setMatrixOutput({ kind: "matrix", value: matrixCalculator.add(a, b) });
             } else {
@@ -906,6 +1280,10 @@ export function ToolsPage(): React.ReactElement {
                                     <p className="tool-result">
                                         Determinant = {formatNumber(matrixOutput.value)}
                                     </p>
+                                ) : matrixOutput.kind === "numbers" ? (
+                                    <p className="tool-result">
+                                        λ = {matrixOutput.value.map(formatNumber).join(", ")}
+                                    </p>
                                 ) : (
                                     <div
                                         className="tool-result-matrix"
@@ -967,6 +1345,34 @@ export function ToolsPage(): React.ReactElement {
                         </div>
                     </div>
                 </section>
+
+                <ParameterToolCard
+                    title="Geometry calculator"
+                    id="geometry"
+                    operations={GEOMETRY_OPS}
+                    compute={computeGeometry}
+                />
+
+                <ParameterToolCard
+                    title="Number theory"
+                    id="number-theory"
+                    operations={NUMBER_THEORY_OPS}
+                    compute={computeNumberTheory}
+                />
+
+                <ParameterToolCard
+                    title="Distributions"
+                    id="distributions"
+                    operations={DISTRIBUTION_OPS}
+                    compute={computeDistribution}
+                />
+
+                <ParameterToolCard
+                    title="Finance"
+                    id="finance"
+                    operations={FINANCE_OPS}
+                    compute={computeFinance}
+                />
             </div>
         </div>
     );

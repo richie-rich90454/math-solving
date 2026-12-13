@@ -94,6 +94,121 @@ export class MatrixCalculator {
         return aug.map((row) => row.slice(n));
     }
 
+    /**
+     * Real eigenvalues of a square matrix.
+     *
+     * 1x1, 2x2 and 3x3 use closed forms. 2x2 throws when the discriminant is
+     * negative (complex pair); 3x3 returns only the real root when the pair is
+     * complex. Larger sizes are supported only for symmetric matrices, solved
+     * with the Jacobi rotation method.
+     */
+    eigenvalues(m: Matrix): number[] {
+        this.#validate(m, "m");
+        this.#assertSquare(m, "eigenvalues");
+        const n = m.length;
+        if (n === 1) return [m[0]![0]!];
+        if (n === 2) return this.#eigen2(m);
+        if (n === 3) return this.#eigen3(m);
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                if (Math.abs(m[i]![j]! - m[j]![i]!) > EPS) {
+                    throw new Error(
+                        `Eigenvalues of a ${n}x${n} matrix are only supported for symmetric matrices above 3x3.`,
+                    );
+                }
+            }
+        }
+        return this.#jacobi(m);
+    }
+
+    #eigen2(m: Matrix): number[] {
+        const a = m[0]![0]!;
+        const b = m[0]![1]!;
+        const c = m[1]![0]!;
+        const d = m[1]![1]!;
+        const trace = a + d;
+        const det = a * d - b * c;
+        const disc = trace * trace - 4 * det;
+        if (disc < -EPS) {
+            throw new Error("The matrix has complex eigenvalues, which are not supported.");
+        }
+        const root = Math.sqrt(Math.max(0, disc));
+        return [(trace - root) / 2, (trace + root) / 2];
+    }
+
+    #eigen3(m: Matrix): number[] {
+        const a = m[0]![0]!;
+        const b = m[0]![1]!;
+        const c = m[0]![2]!;
+        const d = m[1]![0]!;
+        const e = m[1]![1]!;
+        const f = m[1]![2]!;
+        const g = m[2]![0]!;
+        const h = m[2]![1]!;
+        const i = m[2]![2]!;
+        const p = a + e + i;
+        const q = a * e - b * d + a * i - c * g + e * i - f * h;
+        const r = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+        // Depressed cubic x^3 + px + q = 0 with lambda = x + p0/3.
+        const p2 = q - (p * p) / 3;
+        const q2 = (-2 * p * p * p) / 27 + (p * q) / 3 - r;
+        const disc = (q2 * q2) / 4 + (p2 * p2 * p2) / 27;
+        const shift = p / 3;
+        if (disc > EPS) {
+            const sqrt = Math.sqrt(disc);
+            const u = Math.cbrt(-q2 / 2 + sqrt);
+            const v = Math.cbrt(-q2 / 2 - sqrt);
+            return [u + v + shift];
+        }
+        if (Math.abs(p2) < EPS) {
+            return [Math.cbrt(-q2) + shift];
+        }
+        const radius = 2 * Math.sqrt(-p2 / 3);
+        const arg = Math.max(-1, Math.min(1, ((3 * q2) / (2 * p2)) * Math.sqrt(-3 / p2)));
+        const theta = Math.acos(arg) / 3;
+        return [0, 1, 2]
+            .map((k) => radius * Math.cos(theta - (2 * Math.PI * k) / 3) + shift)
+            .sort((x, y) => x - y);
+    }
+
+    #jacobi(m: Matrix): number[] {
+        const n = m.length;
+        const a = m.map((row) => [...row]);
+        for (let sweep = 0; sweep < 100; sweep++) {
+            let off = 0;
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 1; j < n; j++) off += a[i]![j]! * a[i]![j]!;
+            }
+            if (off < EPS) break;
+            for (let p = 0; p < n; p++) {
+                for (let q = p + 1; q < n; q++) {
+                    const apq = a[p]![q]!;
+                    if (Math.abs(apq) < EPS) continue;
+                    const app = a[p]![p]!;
+                    const aqq = a[q]![q]!;
+                    const angle = (aqq - app) / (2 * apq);
+                    const t =
+                        (angle >= 0 ? 1 : -1) / (Math.abs(angle) + Math.sqrt(angle * angle + 1));
+                    const cos = 1 / Math.sqrt(t * t + 1);
+                    const sin = t * cos;
+                    for (let k = 0; k < n; k++) {
+                        const akp = a[k]![p]!;
+                        const akq = a[k]![q]!;
+                        a[k]![p] = cos * akp - sin * akq;
+                        a[k]![q] = sin * akp + cos * akq;
+                    }
+                    for (let k = 0; k < n; k++) {
+                        const apk = a[p]![k]!;
+                        const aqk = a[q]![k]!;
+                        a[p]![k] = cos * apk - sin * aqk;
+                        a[q]![k] = sin * apk + cos * aqk;
+                    }
+                }
+            }
+        }
+        return a.map((row, i) => row[i]!).sort((x, y) => x - y);
+    }
+
     #validate(m: Matrix, name: string): void {
         if (!Array.isArray(m) || m.length === 0) {
             throw new Error(`Matrix ${name} must be a non-empty array of rows.`);
