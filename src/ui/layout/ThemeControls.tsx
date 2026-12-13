@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     Button,
     Menu,
@@ -9,18 +10,14 @@ import {
 } from "@fluentui/react-components";
 import {
     CheckmarkRegular,
+    SettingsRegular,
     TextFontSizeRegular,
     WeatherMoonRegular,
     WeatherSunnyRegular,
 } from "@fluentui/react-icons";
+import { FONT_SIZES, SettingsDialog } from "../components/SettingsDialog.js";
 import type { FontSize } from "../hooks/usePreferences.js";
 import type { ThemeMode } from "../ThemeManager.js";
-
-const SIZES: { value: FontSize; label: string }[] = [
-    { value: 14, label: "Small" },
-    { value: 16, label: "Medium" },
-    { value: 18, label: "Large" },
-];
 
 export function ThemeControls({
     theme,
@@ -33,6 +30,8 @@ export function ThemeControls({
     fontSize: FontSize;
     onFontSize: (size: FontSize) => void;
 }): React.ReactElement {
+    const [settingsOpen, setSettingsOpen] = useState(false);
+
     return (
         <div className="theme-controls">
             <Menu>
@@ -47,7 +46,7 @@ export function ThemeControls({
                 </MenuTrigger>
                 <MenuPopover>
                     <MenuList>
-                        {SIZES.map((size) => (
+                        {FONT_SIZES.map((size) => (
                             <MenuItem
                                 key={size.value}
                                 icon={
@@ -76,6 +75,22 @@ export function ThemeControls({
                     aria-label="Toggle theme"
                 />
             </Tooltip>
+            <Tooltip content="Settings" relationship="label">
+                <Button
+                    appearance="subtle"
+                    icon={<SettingsRegular />}
+                    onClick={() => setSettingsOpen(true)}
+                    aria-label="Settings"
+                />
+            </Tooltip>
+            <SettingsDialog
+                open={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                theme={theme}
+                onToggleTheme={onToggleTheme}
+                fontSize={fontSize}
+                onFontSize={onFontSize}
+            />
         </div>
     );
 }
