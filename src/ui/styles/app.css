@@ -516,6 +516,146 @@ body {
     cursor: pointer;
 }
 
+/* Tutor, check-work, systems, export -------------------------------------- */
+
+.tutor-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tutor-controls__count {
+    font-size: 12px;
+    color: var(--colorNeutralForeground2);
+}
+
+.tutor-controls__done {
+    font-size: 12px;
+    color: var(--colorNeutralForeground2);
+}
+
+.check-work {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--colorNeutralStroke1);
+    border-radius: var(--app-radius-md);
+    background: var(--colorNeutralBackground2);
+}
+
+.check-work__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.check-work__verdict {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.check-work__verdict.is-ok {
+    color: var(--colorPaletteGreenForeground1);
+}
+
+.check-work__verdict.is-wrong {
+    color: var(--colorPaletteRedForeground1);
+}
+
+.check-work__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.check-work__line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--colorNeutralStroke1);
+    border-radius: var(--app-radius-sm);
+    background: var(--colorNeutralBackground1);
+}
+
+.check-work__line code {
+    font-family: var(--fontFamilyMonospace);
+    font-size: 13px;
+    overflow-x: auto;
+}
+
+.check-work__line.is-ok {
+    border-left-color: var(--colorPaletteGreenForeground1);
+}
+
+.check-work__line.is-wrong {
+    border-left-color: var(--colorPaletteRedForeground1);
+}
+
+.check-work__line.is-first-wrong {
+    outline: 1px solid var(--colorPaletteRedBorder2);
+    background: var(--colorPaletteRedBackground1);
+}
+
+.check-work__icon {
+    color: var(--colorNeutralForeground3);
+}
+
+.check-work__line.is-ok .check-work__icon {
+    color: var(--colorPaletteGreenForeground1);
+}
+
+.check-work__line.is-wrong .check-work__icon {
+    color: var(--colorPaletteRedForeground1);
+}
+
+.check-work__reason {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 12px;
+    color: var(--colorNeutralForeground2);
+}
+
+.system-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: var(--fontFamilyMonospace);
+    font-size: 15px;
+}
+
+.system-value strong {
+    font-weight: 600;
+}
+
+.system-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+}
+
+.system-steps code {
+    font-family: var(--fontFamilyMonospace);
+    overflow-x: auto;
+}
+
+.solution-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .result-card,
     .expression-input,
@@ -531,5 +671,51 @@ body {
     * {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+@media print {
+    html,
+    body,
+    #app,
+    .app-shell,
+    .app-main {
+        height: auto;
+        overflow: visible;
+        background: #ffffff;
+    }
+
+    .sidebar,
+    .top-bar,
+    .bottom-tabs,
+    .solve-input,
+    .history,
+    .solution-actions,
+    .result-card__actions,
+    .state-message {
+        display: none !important;
+    }
+
+    .app-content {
+        max-width: none;
+        padding: 0;
+    }
+
+    .solve-layout {
+        display: block;
+    }
+
+    .solve-results {
+        gap: 16px;
+    }
+
+    .result-card {
+        border: 1px solid #999999;
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .math-block {
+        overflow: visible;
     }
 }

@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { checkWork, decodeShare, encodeShare, shareUrl } from "../src/ui/lib/shareSolution.js";
+
+describe("share links", () => {
+    it("round-trips an expression and category", () => {
+        const query = encodeShare("x^2 + 1 = 0", "algebra");
+        expect(decodeShare(query)).toEqual({ q: "x^2 + 1 = 0", category: "algebra" });
+    });
+
+    it("omits the auto category", () => {
+        expect(encodeShare("2+3")).toBe("q=2%2B3");
+        expect(decodeShare(encodeShare("2+3"))).toEqual({ q: "2+3", category: "auto" });
+    });
+
+    it("ignores unknown categories and missing expressions", () => {
+        expect(decodeShare("?q=2%2B3&category=banana")).toEqual({ q: "2+3", category: "auto" });
+        expect(decodeShare("?category=algebra")).toBeNull();
+        expect(decodeShare("?q=%20")).toBeNull();
+    });
+
+    it("builds an absolute url under the app base path", () => {
+        expect(shareUrl("2+3", "arithmetic", "https://example.com/app/")).toBe(
+            "https://example.com/app/solve?q=2%2B3&category=arithmetic",
+        );
+    });
+});
+
+describe("checkWork", () => {
+    it("accepts a correct chain and flags the first wrong line", () => {
+        const result = checkWork("2x + 3 = 7", ["2x = 4", "x = 2", "x = 3"]);
+        expect(result.checks.map((check) => check.ok)).toEqual([true, true, false]);
+        expect(result.firstWrong).toBe(2);
+        expect(result.valid).toBe(false);
+        expect(result.checks[2]?.reason).toContain("not a solution");
+    });
+
+    it("flags a malformed line", () => {
+        const result = checkWork("2x + 3 = 7", ["2x = 4", "(x = 2"]);
+        expect(result.firstWrong).toBe(1);
+        expect(result.checks[1]?.reason).toBe("Unbalanced parentheses.");
+    });
+
+    it("is valid when every line is correct", () => {
+        const result = checkWork("x + 1 = 3", ["x = 2"]);
+        expect(result.valid).toBe(true);
+        expect(result.firstWrong).toBe(-1);
+    });
+
+    it("flags a line that is not equivalent to the problem", () => {
+        const result = checkWork("2x + 3 = 7", ["2x = 5"]);
+        expect(result.checks[0]?.ok).toBe(false);
+        expect(result.firstWrong).toBe(0);
+    });
+});

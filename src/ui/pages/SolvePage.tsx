@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Dropdown, Option, Tooltip } from "@fluentui/react-components";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Dropdown, Option, Switch, Textarea, Tooltip } from "@fluentui/react-components";
 import {
+    ArrowDownloadRegular,
+    ArrowRightRegular,
     CameraRegular,
+    CheckmarkCircleRegular,
     CopyRegular,
     DeleteRegular,
+    DismissCircleRegular,
     HistoryRegular,
     PenRegular,
+    PrintRegular,
+    ShareRegular,
 } from "@fluentui/react-icons";
 import { PageHeader } from "../components/PageHeader.js";
 import { ExpressionInput } from "../components/ExpressionInput.js";
@@ -19,9 +25,24 @@ import { InkPanel } from "../components/InkPanel.js";
 import { useTesseract } from "../hooks/useTesseract.js";
 import { useHistory } from "../hooks/useHistory.js";
 import { useNotify } from "../lib/toast.js";
+import {
+    checkWork,
+    decodeShare,
+    shareUrl,
+    type CheckResult,
+    type ShareCategory,
+} from "../lib/shareSolution.js";
+import { downloadTex, solutionToTex } from "../lib/exportSolution.js";
+import { toLatex } from "../lib/toLatex.js";
 import { SolverEngine } from "../../engine/SolverEngine.js";
 import { SolverClient } from "../../engine/SolverClient.js";
-import type { SolverCategory, SolverResult } from "../../types/index.js";
+import { SystemSolver } from "../../tools/SystemSolver.js";
+import type {
+    SolverCategory,
+    SolverResult,
+    SystemEquation,
+    SystemSolution,
+} from "../../types/index.js";
 
 const CATEGORIES: { value: "auto" | SolverCategory; label: string }[] = [
     { value: "auto", label: "Auto detect" },
@@ -32,6 +53,102 @@ const CATEGORIES: { value: "auto" | SolverCategory; label: string }[] = [
     { value: "statistics", label: "Statistics" },
 ];
 
+interface LinearSide {
+    coeffs: Map<string, number>;
+    constant: number;
+}
+
+function parseLinearSide(input: string): LinearSide | null {
+    const text = input.replace(/\s+/g, "").replace(/\u2212/g, "-");
+    const coeffs = new Map<string, number>();
+    let constant = 0;
+    if (!text) return { coeffs, constant };
+    const terms = text.match(/[+-]?[^+-]+/g);
+    if (!terms) return null;
+    for (const term of terms) {
+        const sign = term.startsWith("-") ? -1 : 1;
+        const body = term.replace(/^[+-]/, "");
+        if (!body) return null;
+        if (/^\d*\.?\d+$/.test(body)) {
+            constant += sign * Number(body);
+            continue;
+        }
+        const match = body.match(/^(\d*\.?\d*)\*?([a-zA-Z])\*?$/);
+        if (!match) return null;
+        const [, coefficientText, name] = match;
+        const coefficient = coefficientText === "" ? 1 : Number(coefficientText);
+        if (!Number.isFinite(coefficient) || !name) return null;
+        coeffs.set(name, (coeffs.get(name) ?? 0) + sign * coefficient);
+    }
+    return { coeffs, constant };
+}
+
+function parseLinearEquation(
+    equation: string,
+): { coeffs: Map<string, number>; constant: number } | null {
+    const [leftText, rightText] = equation.split("=");
+    if (rightText === undefined) return null;
+    const left = parseLinearSide(leftText ?? "");
+    const right = parseLinearSide(rightText);
+    if (!left || !right) return null;
+    const coeffs = new Map(left.coeffs);
+    for (const [name, value] of right.coeffs) coeffs.set(name, (coeffs.get(name) ?? 0) - value);
+    return { coeffs, constant: right.constant - left.constant };
+}
+
+function detectSystem(text: string): string[] | null {
+    const parts = text
+        .split(/[,\n]/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+    if (parts.length < 2 || !parts.every((part) => part.includes("="))) return null;
+    return parts;
+}
+
+function parseSystem(lines: string[]): SystemEquation | null {
+    const parsed: { coeffs: Map<string, number>; constant: number }[] = [];
+    const variables: string[] = [];
+    for (const line of lines) {
+        const equation = parseLinearEquation(line);
+        if (!equation) return null;
+        for (const name of equation.coeffs.keys()) {
+            if (!variables.includes(name)) variables.push(name);
+        }
+        parsed.push(equation);
+    }
+    if (variables.length !== parsed.length) return null;
+    return {
+        coefficients: parsed.map((equation) =>
+            variables.map((name) => equation.coeffs.get(name) ?? 0),
+        ),
+        constants: parsed.map((equation) => equation.constant),
+        variables,
+    };
+}
+
+function formatValue(value: number): string {
+    return Math.abs(value) < 1e-10 ? "0" : parseFloat(value.toFixed(6)).toString();
+}
+
+function systemToResult(expression: string, solution: SystemSolution): SolverResult {
+    const values = Object.entries(solution.values);
+    const resultLatex = values.length
+        ? values.map(([name, value]) => `${name} = ${formatValue(value)}`).join(" \\quad ")
+        : "\\text{No unique solution}";
+    return {
+        expression,
+        latex: toLatex(expression),
+        resultLatex,
+        raw: values.map(([name, value]) => `${name} = ${formatValue(value)}`).join(", "),
+        steps: solution.steps.map((text, index) => ({
+            index,
+            description: text,
+            expression: text,
+            latex: "",
+        })),
+    };
+}
+
 export function SolvePage(): React.ReactElement {
     const clientRef = useRef<SolverClient | null>(null);
     clientRef.current ??= new SolverClient();
@@ -39,38 +156,92 @@ export function SolvePage(): React.ReactElement {
 
     useEffect(() => () => client.dispose(), [client]);
 
-    const [expression, setExpression] = useState("");
-    const [category, setCategory] = useState<"auto" | SolverCategory>("auto");
+    const sharedRef = useRef(decodeShare(window.location.search));
+    const [expression, setExpression] = useState(sharedRef.current?.q ?? "");
+    const [category, setCategory] = useState<"auto" | SolverCategory>(
+        sharedRef.current?.category ?? "auto",
+    );
     const [result, setResult] = useState<SolverResult | null>(null);
+    const [systemResult, setSystemResult] = useState<SystemSolution | null>(null);
+    const [systemError, setSystemError] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [showScan, setShowScan] = useState(false);
     const [showInk, setShowInk] = useState(false);
+    const [tutorMode, setTutorMode] = useState(false);
+    const [visibleSteps, setVisibleSteps] = useState(1);
+    const [checkMode, setCheckMode] = useState(false);
+    const [workText, setWorkText] = useState("");
+    const [checkResult, setCheckResult] = useState<CheckResult | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const ocr = useTesseract();
     const history = useHistory();
     const notify = useNotify();
 
-    const solve = useCallback(async () => {
-        if (!expression.trim()) return;
-        setBusy(true);
-        setError("");
-        try {
-            const next = await client.solve(expression, category === "auto" ? undefined : category);
-            setResult(next);
-            if (!next.error) history.add(expression.trim(), next.resultLatex);
-        } catch (e) {
+    const solveExpression = useCallback(
+        async (raw: string, cat: "auto" | SolverCategory): Promise<void> => {
+            const input = raw.trim();
+            if (!input) return;
+            setBusy(true);
+            setError("");
+            setSystemError("");
             setResult(null);
-            setError(String(e));
-        } finally {
-            setBusy(false);
-        }
-    }, [client, expression, category, history]);
+            setSystemResult(null);
+            setCheckResult(null);
+            try {
+                const systemLines = detectSystem(input);
+                if (systemLines) {
+                    const system = parseSystem(systemLines);
+                    if (!system) {
+                        setSystemError(
+                            "Could not read that system. Use linear equations such as 2x + 3y = 7, x - y = 1.",
+                        );
+                        return;
+                    }
+                    setSystemResult(new SystemSolver().solve(system));
+                    history.add(input, "");
+                    return;
+                }
+                const next = await client.solve(input, cat === "auto" ? undefined : cat);
+                setResult(next);
+                if (!next.error) history.add(input, next.resultLatex);
+            } catch (e) {
+                setResult(null);
+                setError(String(e));
+            } finally {
+                setBusy(false);
+            }
+        },
+        [client, history],
+    );
+
+    const solve = useCallback((): void => {
+        void solveExpression(expression, category);
+    }, [solveExpression, expression, category]);
+
+    useEffect(() => {
+        const shared = sharedRef.current;
+        if (!shared) return;
+        // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
+        const timer = setTimeout(() => {
+            if (!sharedRef.current) return;
+            sharedRef.current = null;
+            void solveExpression(shared.q, shared.category);
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [solveExpression]);
+
+    useEffect(() => {
+        setVisibleSteps(1);
+    }, [result]);
 
     const clear = (): void => {
         setExpression("");
         setResult(null);
+        setSystemResult(null);
+        setSystemError("");
         setError("");
+        setCheckResult(null);
     };
 
     const insert = (text: string): void => {
@@ -121,7 +292,27 @@ export function SolvePage(): React.ReactElement {
         }
     };
 
+    const runCheck = (): void => {
+        if (!expression.trim()) {
+            setCheckResult(null);
+            return;
+        }
+        setCheckResult(checkWork(expression, workText.split(/\r?\n/)));
+    };
+
+    const exportable = useMemo<SolverResult | null>(() => {
+        if (result && !result.error) return result;
+        if (systemResult) return systemToResult(expression, systemResult);
+        return null;
+    }, [result, systemResult, expression]);
+
     const currentCategory = CATEGORIES.find((c) => c.value === category);
+    const tutorSteps =
+        tutorMode && result ? result.steps.slice(0, visibleSteps) : (result?.steps ?? []);
+    const noSystemValues = systemResult !== null && Object.keys(systemResult.values).length === 0;
+    const systemMessage = systemResult
+        ? (systemResult.steps.find((step) => step.startsWith("The system")) ?? "")
+        : "";
 
     return (
         <div className="page solve-page">
@@ -183,7 +374,71 @@ export function SolvePage(): React.ReactElement {
                                     </Option>
                                 ))}
                             </Dropdown>
+                            <Switch
+                                label="Tutor mode"
+                                checked={tutorMode}
+                                onChange={(_, data) => setTutorMode(data.checked)}
+                            />
+                            <Switch
+                                label="Check my work"
+                                checked={checkMode}
+                                onChange={(_, data) => setCheckMode(data.checked)}
+                            />
                         </div>
+                        {checkMode ? (
+                            <div className="check-work">
+                                <Textarea
+                                    aria-label="Your work"
+                                    rows={4}
+                                    resize="vertical"
+                                    placeholder={
+                                        "Paste each line of your work, one per line.\ne.g. 2x = 4"
+                                    }
+                                    value={workText}
+                                    onChange={(_, data) => setWorkText(data.value)}
+                                />
+                                <div className="check-work__actions">
+                                    <Button appearance="primary" size="small" onClick={runCheck}>
+                                        Check
+                                    </Button>
+                                    {checkResult ? (
+                                        <span
+                                            className={`check-work__verdict ${checkResult.valid ? "is-ok" : "is-wrong"}`}
+                                        >
+                                            {checkResult.valid
+                                                ? "All lines are correct."
+                                                : "Found a mistake."}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                {checkResult ? (
+                                    <ul className="check-work__list">
+                                        {checkResult.checks.map((check, index) => (
+                                            <li
+                                                key={`${index}-${check.line}`}
+                                                className={`check-work__line ${check.ok ? "is-ok" : "is-wrong"} ${
+                                                    index === checkResult.firstWrong
+                                                        ? "is-first-wrong"
+                                                        : ""
+                                                }`}
+                                            >
+                                                <code>{check.line}</code>
+                                                {check.ok ? (
+                                                    <CheckmarkCircleRegular className="check-work__icon" />
+                                                ) : (
+                                                    <DismissCircleRegular className="check-work__icon" />
+                                                )}
+                                                {check.reason ? (
+                                                    <p className="check-work__reason">
+                                                        {check.reason}
+                                                    </p>
+                                                ) : null}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : null}
+                            </div>
+                        ) : null}
                         {showScan ? (
                             <ScanPanel
                                 busy={ocr.busy}
@@ -212,6 +467,13 @@ export function SolvePage(): React.ReactElement {
                     {busy ? <StateMessage kind="loading" title="Solving" /> : null}
                     {!busy && error ? (
                         <StateMessage kind="error" title="Something went wrong" detail={error} />
+                    ) : null}
+                    {!busy && systemError ? (
+                        <StateMessage
+                            kind="error"
+                            title="Could not solve that system"
+                            detail={systemError}
+                        />
                     ) : null}
                     {!busy && result?.error ? (
                         <StateMessage
@@ -269,12 +531,131 @@ export function SolvePage(): React.ReactElement {
                                         </Button>
                                     }
                                 >
-                                    <StepList steps={result.steps} />
+                                    <StepList steps={tutorSteps} />
+                                    {tutorMode ? (
+                                        <div className="tutor-controls">
+                                            <span className="tutor-controls__count">
+                                                {Math.min(visibleSteps, result.steps.length)} of{" "}
+                                                {result.steps.length} steps
+                                            </span>
+                                            {visibleSteps < result.steps.length ? (
+                                                <Button
+                                                    appearance="primary"
+                                                    size="small"
+                                                    icon={<ArrowRightRegular />}
+                                                    onClick={() =>
+                                                        setVisibleSteps((value) => value + 1)
+                                                    }
+                                                >
+                                                    Next step
+                                                </Button>
+                                            ) : (
+                                                <span className="tutor-controls__done">
+                                                    All steps shown.
+                                                </span>
+                                            )}
+                                        </div>
+                                    ) : null}
                                 </ResultCard>
                             ) : null}
                         </>
                     ) : null}
-                    {!busy && !result && !error ? (
+                    {!busy && systemResult ? (
+                        <>
+                            <ResultCard label="System solution">
+                                {noSystemValues ? (
+                                    <p className="system-value">
+                                        {systemMessage || "No solution."}
+                                    </p>
+                                ) : (
+                                    <div className="system-values">
+                                        {Object.entries(systemResult.values).map(
+                                            ([name, value]) => (
+                                                <span key={name} className="system-value">
+                                                    <strong>{name}</strong> = {formatValue(value)}
+                                                </span>
+                                            ),
+                                        )}
+                                    </div>
+                                )}
+                            </ResultCard>
+                            {systemResult.steps.length ? (
+                                <ResultCard label={`Steps (${systemResult.steps.length})`}>
+                                    <ol className="system-steps">
+                                        {systemResult.steps.map((step, index) => (
+                                            <li key={index}>
+                                                <code>{step}</code>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </ResultCard>
+                            ) : null}
+                        </>
+                    ) : null}
+                    {!busy && exportable ? (
+                        <div className="solution-actions">
+                            <Tooltip content="Copy a link to this solution" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    size="small"
+                                    icon={<ShareRegular />}
+                                    aria-label="Share"
+                                    onClick={() =>
+                                        void copy(
+                                            shareUrl(expression, category as ShareCategory),
+                                            "Link copied",
+                                        )
+                                    }
+                                >
+                                    Share
+                                </Button>
+                            </Tooltip>
+                            <Tooltip content="Copy the LaTeX source" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    size="small"
+                                    icon={<CopyRegular />}
+                                    aria-label="Copy LaTeX"
+                                    onClick={() =>
+                                        void copy(
+                                            solutionToTex(expression, exportable),
+                                            "LaTeX copied",
+                                        )
+                                    }
+                                >
+                                    Copy LaTeX
+                                </Button>
+                            </Tooltip>
+                            <Tooltip content="Download a .tex file" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    size="small"
+                                    icon={<ArrowDownloadRegular />}
+                                    aria-label="Download .tex"
+                                    onClick={() =>
+                                        downloadTex(
+                                            "solution.tex",
+                                            solutionToTex(expression, exportable),
+                                        )
+                                    }
+                                >
+                                    .tex
+                                </Button>
+                            </Tooltip>
+                            <Tooltip content="Print this solution" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    size="small"
+                                    icon={<PrintRegular />}
+                                    aria-label="Print"
+                                    onClick={() => window.print()}
+                                >
+                                    Print
+                                </Button>
+                            </Tooltip>
+                        </div>
+                    ) : null}
+                    {!busy && !result && !systemResult && !error && !systemError ? (
                         <StateMessage
                             kind="empty"
                             title="Nothing solved yet"
@@ -308,6 +689,7 @@ export function SolvePage(): React.ReactElement {
                                     onClick={() => {
                                         setExpression(entry.expression);
                                         setResult(null);
+                                        setSystemResult(null);
                                         setError("");
                                     }}
                                 >

@@ -28,4 +28,22 @@ test.describe("solve page", () => {
         await page.getByRole("button", { name: "Solve" }).click();
         await expect(page.locator(".history__entry").first()).toHaveText("7*6");
     });
+
+    test("restores a shared solution from the url", async ({ page }) => {
+        await page.goto("/solve?q=2%2B3&category=arithmetic");
+        await expect(page.getByText("Result")).toBeVisible();
+        await expect(page.locator(".result-card").first()).toContainText("5");
+        await expect(page.getByLabel("Math expression")).toHaveValue("2+3");
+    });
+
+    test("reveals steps one at a time in tutor mode", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").fill("2+3*4");
+        await page.getByRole("switch", { name: "Tutor mode" }).click();
+        await page.getByRole("button", { name: "Solve" }).click();
+        await expect(page.getByText("1 of 2 steps")).toBeVisible();
+        await page.getByRole("button", { name: "Next step" }).click();
+        await expect(page.getByText("2 of 2 steps")).toBeVisible();
+        await expect(page.getByText("All steps shown.")).toBeVisible();
+    });
 });

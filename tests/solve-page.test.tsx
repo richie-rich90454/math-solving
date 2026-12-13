@@ -32,6 +32,28 @@ describe("Solve page", () => {
         await user.click(screen.getByRole("button", { name: "Solve" }));
         expect(screen.getByText("Could not solve that")).toBeInTheDocument();
     });
+
+    it("reveals steps one at a time in tutor mode", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        await user.type(screen.getByLabelText("Math expression"), "2+3*4");
+        await user.click(screen.getByRole("switch", { name: "Tutor mode" }));
+        await user.click(screen.getByRole("button", { name: "Solve" }));
+        expect(screen.getByText("1 of 2 steps")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Next step" }));
+        expect(screen.getByText("2 of 2 steps")).toBeInTheDocument();
+        expect(screen.getByText("All steps shown.")).toBeInTheDocument();
+    });
+
+    it("solves a system of linear equations", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        await user.type(screen.getByLabelText("Math expression"), "x + y = 3, x - y = 1");
+        await user.click(screen.getByRole("button", { name: "Solve" }));
+        const card = screen.getByText("System solution").closest(".result-card");
+        expect(card).toHaveTextContent("x = 2");
+        expect(card).toHaveTextContent("y = 1");
+    });
 });
 
 describe("Navigation", () => {
