@@ -6,7 +6,9 @@ import {
     formulaSubcategories,
     getFormula,
     latexToPlainText,
+    migrateFormulaId,
     searchFormulas,
+    splitCondition,
 } from "../src/formulas/index.js";
 
 const GREEK_LATEX: Record<string, string[]> = {
@@ -76,6 +78,12 @@ describe("formula catalog", () => {
     it("has unique ids", () => {
         const ids = FORMULAS.map((formula) => formula.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("keeps every id in kebab-case", () => {
+        for (const formula of FORMULAS) {
+            expect(formula.id, formula.id).toMatch(/^[a-z0-9]+(?:\.[a-z0-9-]+)+$/);
+        }
     });
 
     it("covers every category", () => {
@@ -256,5 +264,61 @@ describe("formula helpers", () => {
     it("keeps the radiation energy density in energy-density units", () => {
         const formula = getFormula("astro.cosmo.radiation-density");
         expect(formula?.variables.find((variable) => variable.symbol === "ρ")?.unit).toBe("J/m³");
+    });
+
+    it("migrates renamed formula ids", () => {
+        expect(migrateFormulaId("phys.momentum.circular-L")).toBe("phys.momentum.circular-l");
+        expect(migrateFormulaId("math.algebra.quadratic")).toBe("math.algebra.quadratic");
+        expect(getFormula("phys.momentum.circular-l")?.name).toBe("Angular momentum in a circle");
+    });
+
+    it("uses one canonical damping-coefficient unit in physics and engineering", () => {
+        const damping = FORMULAS.filter(
+            (formula) => formula.category === "Physics" || formula.category === "Engineering",
+        ).flatMap((formula) =>
+            formula.variables
+                .filter((variable) => variable.meaning === "Damping coefficient")
+                .map((variable) => ({ id: formula.id, unit: variable.unit })),
+        );
+        expect(damping.length).toBeGreaterThan(0);
+        for (const entry of damping) expect(entry.unit, entry.id).toBe("N·s/m");
+    });
+});
+
+describe("splitCondition", () => {
+    it("keeps a fully mathematical condition as one math segment", () => {
+        expect(splitCondition("a \\neq 0")).toEqual([{ text: "a \\neq 0", math: true }]);
+    });
+
+    it("separates prose from a subscripted symbol", () => {
+        expect(splitCondition("T_2 is the hot reservoir")).toEqual([
+            { text: "T_2", math: true },
+            { text: " is the hot reservoir", math: false },
+        ]);
+    });
+
+    it("handles a mixed condition", () => {
+        const segments = splitCondition("a \\neq 0; real roots when b^2 - 4ac \\geq 0");
+        const math = segments
+            .filter((segment) => segment.math)
+            .map((segment) => segment.text)
+            .join("");
+        const prose = segments
+            .filter((segment) => !segment.math)
+            .map((segment) => segment.text)
+            .join("");
+        expect(math).toContain("\\neq");
+        expect(math).toContain("b^2");
+        expect(math).toContain("\\geq");
+        expect(prose).toContain("real roots when");
+    });
+
+    it("keeps hyphenated prose whole and out of math", () => {
+        expect(splitCondition("Non-relativistic; small amplitude")).toEqual([
+            { text: "Non-relativistic; small amplitude", math: false },
+        ]);
+        expect(splitCondition("Second-order underdamped system")).toEqual([
+            { text: "Second-order underdamped system", math: false },
+        ]);
     });
 });

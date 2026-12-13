@@ -67,6 +67,30 @@ describe("MatrixCalculator", () => {
         ).toBeCloseTo(-306, 8);
     });
 
+    it("keeps a tiny nonzero determinant for a badly scaled matrix", () => {
+        expect(
+            mc.determinant([
+                [1e-11, 0],
+                [0, 1],
+            ]),
+        ).toBeCloseTo(1e-11, 20);
+        expect(
+            mc.determinant([
+                [1e-11, 0],
+                [0, 1e-11],
+            ]),
+        ).toBeCloseTo(1e-22, 30);
+    });
+
+    it("returns zero for a genuinely singular matrix", () => {
+        expect(
+            mc.determinant([
+                [1, 2],
+                [2, 4],
+            ]),
+        ).toBe(0);
+    });
+
     it("determinant rejects non-square matrices", () => {
         expect(() => mc.determinant([[1, 2, 3]])).toThrow(/non-square/);
     });
@@ -108,6 +132,17 @@ describe("MatrixCalculator", () => {
         }
     });
 
+    it("inverts a badly scaled but invertible matrix", () => {
+        const inv = mc.inverse([
+            [1e-11, 0],
+            [0, 1],
+        ]);
+        expect(inv[0]![0]!).toBeCloseTo(1e11, -5);
+        expect(inv[0]![1]!).toBeCloseTo(0, 10);
+        expect(inv[1]![0]!).toBeCloseTo(0, 10);
+        expect(inv[1]![1]!).toBeCloseTo(1, 10);
+    });
+
     it("inverse throws for a singular matrix", () => {
         expect(() =>
             mc.inverse([
@@ -133,6 +168,16 @@ describe("MatrixCalculator", () => {
                 [2, 3],
             ]),
         ).toEqual([2, 5]);
+    });
+
+    it("computes eigenvalues of a badly scaled matrix", () => {
+        const values = mc.eigenvalues([
+            [1e-11, 0],
+            [0, 1],
+        ]);
+        // The small eigenvalue is only accurate to ~eps relative to the largest.
+        expect(values[0]! / 1e-11).toBeCloseTo(1, 6);
+        expect(values[1]!).toBeCloseTo(1, 10);
     });
 
     it("throws for 2x2 complex eigenvalues", () => {

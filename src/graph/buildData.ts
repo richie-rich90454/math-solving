@@ -89,6 +89,27 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
                 });
                 break;
             case "inequality":
+                if (parsed.orientation === "none") {
+                    // General region: the relation L - R is drawn as its zero
+                    // set (boundary) and shaded separately as a 2D region.
+                    data.push({
+                        fn: parsed.primary,
+                        fnType: "implicit",
+                        graphType: "interval",
+                        sampler: "interval",
+                        color,
+                        scope,
+                        skipTip: true,
+                    });
+                    shading.push({
+                        fn: parsed.primary,
+                        orientation: "none",
+                        less: parsed.less ?? true,
+                        color,
+                        scope,
+                    });
+                    break;
+                }
                 data.push({
                     fn: parsed.primary,
                     fnType: "linear",
@@ -98,14 +119,12 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
                     scope,
                     attr: { "stroke-dasharray": "5 4" },
                 });
-                if (parsed.orientation !== "none") {
-                    shading.push({
-                        fn: parsed.primary,
-                        orientation: parsed.orientation,
-                        color,
-                        scope,
-                    });
-                }
+                shading.push({
+                    fn: parsed.primary,
+                    orientation: parsed.orientation,
+                    color,
+                    scope,
+                });
                 break;
             default:
                 break;

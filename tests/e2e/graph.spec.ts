@@ -125,4 +125,14 @@ test.describe("graph page", () => {
         expect(abovePath).toBeTruthy();
         expect(abovePath).not.toBe(belowPath);
     });
+
+    test("shades non-y inequalities as regions", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("x^2 < 4");
+        await page.getByRole("button", { name: "Plot" }).click();
+
+        const region = page.locator('.graph-inequality-layer path[data-orientation="region"]');
+        await expect(region).toBeVisible();
+        expect(await region.getAttribute("d")).toContain("M ");
+    });
 });

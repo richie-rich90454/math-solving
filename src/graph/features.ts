@@ -43,6 +43,7 @@ export function summarizeFeatures(
         evaluate: ReturnType<typeof createEvaluator>;
         color: string;
         source: string;
+        expression: string;
     }[] = [];
     const polarCurves: {
         evaluate: ReturnType<typeof createEvaluator>;
@@ -58,6 +59,7 @@ export function summarizeFeatures(
                 evaluate: createEvaluator(parsed.primary, "x", scope),
                 color: expression.color,
                 source: expression.source,
+                expression: parsed.primary,
             });
         } else if (parsed.kind === "polar" && parsed.primary && polarCurves.length < 3) {
             polarCurves.push({
@@ -81,7 +83,9 @@ export function summarizeFeatures(
 
     curves.forEach((curve, index) => {
         try {
-            const report = analyzeFunction(curve.evaluate, min, max);
+            const report = analyzeFunction(curve.evaluate, min, max, {
+                expression: curve.expression,
+            });
             for (const x of report.xIntercepts) {
                 summary.intercepts.push(`x-intercept (${formatNumber(x, 2)}, 0)`);
                 pushMarker({

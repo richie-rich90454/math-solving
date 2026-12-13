@@ -3,8 +3,8 @@ import functionPlotModule, { Chart as ChartClass } from "function-plot";
 import type { FunctionPlotOptions, FunctionPlotScale } from "function-plot";
 import { buildPlotData } from "../../graph/buildData.js";
 import type { BuiltPlot } from "../../graph/buildData.js";
-import { createEvaluator } from "../../graph/evaluate.js";
-import { shadingPath } from "../../graph/inequality.js";
+import { createEvaluator, createRegionEvaluator } from "../../graph/evaluate.js";
+import { regionPath, shadingPath } from "../../graph/inequality.js";
 import type { PlotConfig, ShadingSpec } from "../../graph/types.js";
 
 const functionPlot =
@@ -86,24 +86,42 @@ function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
     layer.setAttribute("class", "graph-inequality-layer");
 
     for (const spec of specs) {
-        const evaluate = createEvaluator(spec.fn, "x", spec.scope);
-        const d = shadingPath({
-            evaluate,
-            orientation: spec.orientation,
-            xMin,
-            xMax,
-            projectX,
-            projectY,
-            top: projectY(yMax),
-            bottom: projectY(yMin),
-        });
+        let d = "";
+        if (spec.orientation === "none") {
+            d = regionPath({
+                evaluate: createRegionEvaluator(spec.fn, spec.scope),
+                less: spec.less ?? true,
+                xMin,
+                xMax,
+                yMin,
+                yMax,
+                projectX,
+                projectY,
+                top: projectY(yMax),
+                bottom: projectY(yMin),
+            });
+        } else {
+            d = shadingPath({
+                evaluate: createEvaluator(spec.fn, "x", spec.scope),
+                orientation: spec.orientation,
+                xMin,
+                xMax,
+                projectX,
+                projectY,
+                top: projectY(yMax),
+                bottom: projectY(yMin),
+            });
+        }
         if (!d) continue;
         const path = document.createElementNS(SVG_NS, "path");
         path.setAttribute("d", d);
         path.setAttribute("fill", spec.color);
         path.setAttribute("fill-opacity", "0.16");
         path.setAttribute("stroke", "none");
-        path.setAttribute("data-orientation", spec.orientation);
+        path.setAttribute(
+            "data-orientation",
+            spec.orientation === "none" ? "region" : spec.orientation,
+        );
         layer.appendChild(path);
     }
 

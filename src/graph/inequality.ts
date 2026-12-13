@@ -1,5 +1,23 @@
 export type HalfPlane = "above" | "below";
 
+export interface RegionGeometry {
+    /** Signed relation value, e.g. L - R for `L < R`. */
+    evaluate: (x: number, y: number) => number;
+    /** True shades `evaluate < 0`, false shades `evaluate > 0`. */
+    less: boolean;
+    xMin: number;
+    xMax: number;
+    yMin: number;
+    yMax: number;
+    projectX: (x: number) => number;
+    projectY: (y: number) => number;
+    top: number;
+    bottom: number;
+    columns?: number;
+    rows?: number;
+}
+
+/** Shading geometry for a half-plane y > f(x) or y < f(x). */
 export interface ShadingGeometry {
     evaluate: (x: number) => number;
     orientation: HalfPlane;
@@ -78,4 +96,92 @@ export function shadingPath(geometry: ShadingGeometry): string {
             return `M ${points} L ${last.x},${edge} L ${first.x},${edge} Z`;
         })
         .join(" ");
+}
+
+/**
+ * For a fixed x, returns the y intervals (data coordinates) where the
+ * inequality holds. The column is scanned top to bottom and each sign change
+ * is narrowed with bisection, so the boundary is sub-sample accurate even when
+ * the region is not a simple half-plane (e.g. x^2 < 4 between its bounds).
+ */
+export function regionIntervals(
+    evaluate: (x: number, y: number) => number,
+    less: boolean,
+    x: number,
+    yMin: number,
+    yMax: number,
+    rows = 120,
+): [number, number][] {
+    if (!(yMax > yMin)) return [];
+    const holds = (y: number): boolean => {
+        const value = evaluate(x, y);
+        return Number.isFinite(value) && (less ? value < 0 : value > 0);
+    };
+    const steps = Math.max(2, rows);
+    const intervals: [number, number][] = [];
+    let previousY = yMin;
+    let previousHolds = holds(yMin);
+    let start: number | null = previousHolds ? yMin : null;
+    for (let index = 1; index <= steps; index += 1) {
+        const y = yMin + ((yMax - yMin) * index) / steps;
+        const current = holds(y);
+        if (current !== previousHolds) {
+            let a = previousY;
+            let b = y;
+            for (let iteration = 0; iteration < 40; iteration += 1) {
+                const middle = (a + b) / 2;
+                if (holds(middle) === previousHolds) a = middle;
+                else b = middle;
+            }
+            const boundary = (a + b) / 2;
+            if (current) start = boundary;
+            else if (start !== null) {
+                intervals.push([start, boundary]);
+                start = null;
+            }
+        }
+        previousY = y;
+        previousHolds = current;
+    }
+    if (start !== null) intervals.push([start, yMax]);
+    return intervals.filter(([from, to]) => to - from > (yMax - yMin) / 1e6);
+}
+
+/**
+ * Builds the SVG path of a general inequality region by shading the holding
+ * y intervals of each pixel column as rectangles, clipped to the plot bounds.
+ * Works for vertical half-planes (x < 2), bands (x^2 < 4) and slanted regions
+ * (2y < x), unlike the y = f(x) half-plane path above.
+ */
+export function regionPath(geometry: RegionGeometry): string {
+    const { evaluate, less, projectX, projectY } = geometry;
+    // Scale domains may be stored in either order (SVG y grows downwards), so
+    // work with the sorted bounds instead of trusting the caller's order.
+    const xMin = Math.min(geometry.xMin, geometry.xMax);
+    const xMax = Math.max(geometry.xMin, geometry.xMax);
+    const yMin = Math.min(geometry.yMin, geometry.yMax);
+    const yMax = Math.max(geometry.yMin, geometry.yMax);
+    if (!(xMax > xMin) || !(yMax > yMin)) return "";
+    const columns = Math.max(2, geometry.columns ?? 120);
+    const rows = Math.max(2, geometry.rows ?? 120);
+    const upper = Math.min(geometry.top, geometry.bottom);
+    const lower = Math.max(geometry.top, geometry.bottom);
+    const clamp = (y: number): number => Math.min(lower, Math.max(upper, y));
+    const parts: string[] = [];
+    for (let column = 0; column < columns; column += 1) {
+        const x0 = xMin + ((xMax - xMin) * column) / columns;
+        const x1 = xMin + ((xMax - xMin) * (column + 1)) / columns;
+        const middle = (x0 + x1) / 2;
+        const left = projectX(x0);
+        const right = projectX(x1);
+        for (const [from, to] of regionIntervals(evaluate, less, middle, yMin, yMax, rows)) {
+            const top = clamp(projectY(to));
+            const bottom = clamp(projectY(from));
+            if (!(Math.abs(bottom - top) > 0.01)) continue;
+            parts.push(
+                `M ${left},${top} L ${right},${top} L ${right},${bottom} L ${left},${bottom} Z`,
+            );
+        }
+    }
+    return parts.join(" ");
 }

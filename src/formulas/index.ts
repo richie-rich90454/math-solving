@@ -64,6 +64,76 @@ export function getFormula(id: string): Formula | undefined {
     return FORMULAS.find((formula) => formula.id === id);
 }
 
+/**
+ * Ids renamed after their first release. Persisted references (for example
+ * favorites in localStorage) must be migrated through {@link migrateFormulaId}.
+ */
+export const LEGACY_FORMULA_IDS: Readonly<Record<string, string>> = {
+    "phys.momentum.circular-L": "phys.momentum.circular-l",
+};
+
+export function migrateFormulaId(id: string): string {
+    return LEGACY_FORMULA_IDS[id] ?? id;
+}
+
+export interface ConditionSegment {
+    text: string;
+    math: boolean;
+}
+
+const MATH_MARKER = /[\\^_]/;
+const WHITESPACE = /^\s+$/;
+const SINGLE_LETTER = /^\p{L}$/u;
+const OPERATOR_RUN = /^[+\-−=<>≤≥≠±·×÷/().,|'′″°%²³⁴⁵⁶⁷⁸⁹⁰¹⁻⁺√]+$/u;
+
+function isMathToken(token: string): boolean {
+    if (MATH_MARKER.test(token)) return true;
+    if (SINGLE_LETTER.test(token)) return true;
+    if (/\d/.test(token)) return true;
+    return OPERATOR_RUN.test(token);
+}
+
+/**
+ * Splits a condition into prose and math runs. A token containing LaTeX
+ * (`\`), a superscript (`^`) or a subscript (`_`) starts a math run, which
+ * grows over adjacent symbol-like tokens. Hyphenated prose such as
+ * "Non-relativistic" never counts as math.
+ */
+export function splitCondition(condition: string): ConditionSegment[] {
+    const tokens = condition.match(/\s+|\S+/g) ?? [];
+    const math = tokens.map((token) => !WHITESPACE.test(token) && MATH_MARKER.test(token));
+
+    const absorb = (from: number, step: 1 | -1): void => {
+        let index = from;
+        for (;;) {
+            let next = index + step;
+            while (next >= 0 && next < tokens.length && WHITESPACE.test(tokens[next]!))
+                next += step;
+            if (next < 0 || next >= tokens.length || math[next] || !isMathToken(tokens[next]!)) {
+                return;
+            }
+            for (let i = Math.min(index, next); i <= Math.max(index, next); i++) math[i] = true;
+            index = next;
+        }
+    };
+
+    for (let i = 0; i < tokens.length; i++) {
+        if (!math[i]) continue;
+        absorb(i, -1);
+        absorb(i, 1);
+    }
+
+    const segments: ConditionSegment[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i]!;
+        const isMath = math[i] === true;
+        const last = segments[segments.length - 1];
+        if (last && last.math === isMath) last.text += token;
+        else segments.push({ text: token, math: isMath });
+    }
+    return segments;
+}
+
 const LATEX_SYMBOLS: Record<string, string> = {
     alpha: "α",
     beta: "β",

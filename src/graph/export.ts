@@ -9,11 +9,52 @@ function download(blob: Blob, filename: string): void {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** CSS properties that carry the visible theme colors of the plot. */
+const INLINE_STYLE_PROPERTIES = [
+    "fill",
+    "fill-opacity",
+    "stroke",
+    "stroke-width",
+    "stroke-opacity",
+    "stroke-dasharray",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "opacity",
+    "color",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "text-anchor",
+    "visibility",
+    "display",
+] as const;
+
+/**
+ * Copies the resolved style of every source element onto its clone. function-plot's
+ * colors come from the page stylesheet (CSS variables, theme classes), which the
+ * standalone SVG does not carry, so without this the export loses every color.
+ */
+function inlineComputedStyles(source: Element, target: Element): void {
+    const view = source.ownerDocument.defaultView;
+    if (!view) return;
+    const computed = view.getComputedStyle(source);
+    for (const property of INLINE_STYLE_PROPERTIES) {
+        const value = computed.getPropertyValue(property);
+        if (value) target.setAttribute(property, value);
+    }
+}
+
 /** Serializes the first svg inside the container as a standalone document. */
 export function serializeSvg(container: HTMLElement): string | null {
     const svg = container.querySelector("svg");
     if (!svg) return null;
     const clone = svg.cloneNode(true) as SVGSVGElement;
+    const sources = [svg, ...Array.from(svg.querySelectorAll("*"))];
+    const targets = [clone, ...Array.from(clone.querySelectorAll("*"))];
+    sources.forEach((source, index) => {
+        const target = targets[index];
+        if (target) inlineComputedStyles(source, target);
+    });
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
     return new XMLSerializer().serializeToString(clone);

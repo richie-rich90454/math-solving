@@ -13,6 +13,8 @@ export interface ParsedExpression {
     secondary: string;
     closed: boolean;
     orientation: "above" | "below" | "none";
+    /** For a general inequality `L < R` (or `L > R`): true when the region is `L - R < 0`. */
+    less?: boolean;
     parameters: string[];
     error: string;
 }
@@ -204,24 +206,15 @@ function parseInequality(
             orientation: below ? "above" : "below",
         };
     }
-    if (leftSide === "x") {
-        return {
-            ...base(parameters),
-            kind: "implicit",
-            primary: `x-(${normalizeExpression(right)})`,
-        };
-    }
-    if (rightSide === "x") {
-        return {
-            ...base(parameters),
-            kind: "implicit",
-            primary: `x-(${normalizeExpression(left)})`,
-        };
-    }
+    // Any other form (x < 2, x^2 < 4, 2y < x, ...) is a general region:
+    // shade where L - R is negative (or positive for >) instead of a half-plane.
     return {
         ...base(parameters),
-        kind: "implicit",
+        kind: "inequality",
         primary: `(${normalizeExpression(left)})-(${normalizeExpression(right)})`,
+        closed: true,
+        orientation: "none",
+        less: below,
     };
 }
 
@@ -281,8 +274,18 @@ export function parseExpression(raw: string): ParsedExpression {
         }
     }
 
+    // Polar only for `r = ...` (handled above) or an expression that starts
+    // with the radius token `r`, e.g. `r*cos(theta)`. Otherwise `theta` is just
+    // another variable name and is plotted as x (sin(theta) is a sine wave).
     if (/\btheta\b/.test(normalized)) {
-        return { ...base(parameters), kind: "polar", primary: normalizeExpression(normalized) };
+        if (/^\s*r\b/i.test(normalized)) {
+            return { ...base(parameters), kind: "polar", primary: normalizeExpression(normalized) };
+        }
+        return {
+            ...base(parameters),
+            kind: "explicit",
+            primary: normalizeExpression(normalized).replace(/\btheta\b/g, "x"),
+        };
     }
 
     return { ...base(parameters), kind: "explicit", primary: normalizeExpression(normalized) };

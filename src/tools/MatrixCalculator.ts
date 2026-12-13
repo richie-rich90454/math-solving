@@ -41,13 +41,23 @@ export class MatrixCalculator {
         this.#assertSquare(m, "determinant");
         const n = m.length;
         const a = m.map((row) => [...row]);
+        // Scaled partial pivoting keeps the determinant exact while making the
+        // singularity test relative to each row, so a badly scaled but
+        // invertible matrix keeps its (tiny) nonzero determinant.
+        const rowScale = a.map((row) =>
+            row.reduce((max, value) => Math.max(max, Math.abs(value)), 0),
+        );
         let det = 1;
         for (let col = 0; col < n; col++) {
             let pivot = col;
             for (let r = col + 1; r < n; r++) {
-                if (Math.abs(a[r]![col]!) > Math.abs(a[pivot]![col]!)) pivot = r;
+                const current =
+                    rowScale[pivot]! > 0 ? Math.abs(a[pivot]![col]!) / rowScale[pivot]! : 0;
+                const candidate = rowScale[r]! > 0 ? Math.abs(a[r]![col]!) / rowScale[r]! : 0;
+                if (candidate > current) pivot = r;
             }
-            if (Math.abs(a[pivot]![col]!) < EPS) return 0;
+            if (rowScale[pivot] === 0 || Math.abs(a[pivot]![col]!) <= EPS * rowScale[pivot]!)
+                return 0;
             if (pivot !== col) {
                 [a[col], a[pivot]] = [a[pivot]!, a[col]!];
                 det = -det;
@@ -66,19 +76,23 @@ export class MatrixCalculator {
         this.#validate(m, "m");
         this.#assertSquare(m, "inverse");
         const n = m.length;
-        if (Math.abs(this.determinant(m)) < EPS) {
-            throw new Error("Cannot invert a singular matrix (determinant is zero).");
-        }
+        // Equilibrate rows first. With B = D A (D = diag(1/rowMax)) the solve
+        // [B | D] -> [I | B^-1 D] yields A^-1 = B^-1 D directly, and every row
+        // of B has max magnitude 1 so the pivot epsilon is relative.
+        const rowMax = m.map((row) =>
+            row.reduce((max, value) => Math.max(max, Math.abs(value)), 0),
+        );
+        const inverseScale = rowMax.map((scale) => (scale > 0 ? 1 / scale : 0));
         const aug: number[][] = m.map((row, i) => [
-            ...row,
-            ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+            ...row.map((value) => value * inverseScale[i]!),
+            ...Array.from({ length: n }, (_, j) => (i === j ? inverseScale[i]! : 0)),
         ]);
         for (let col = 0; col < n; col++) {
             let pivot = col;
             for (let r = col + 1; r < n; r++) {
                 if (Math.abs(aug[r]![col]!) > Math.abs(aug[pivot]![col]!)) pivot = r;
             }
-            if (Math.abs(aug[pivot]![col]!) < EPS) {
+            if (Math.abs(aug[pivot]![col]!) <= EPS) {
                 throw new Error("Cannot invert a singular matrix (determinant is zero).");
             }
             if (pivot !== col) [aug[col], aug[pivot]] = [aug[pivot]!, aug[col]!];
@@ -106,19 +120,30 @@ export class MatrixCalculator {
         this.#validate(m, "m");
         this.#assertSquare(m, "eigenvalues");
         const n = m.length;
-        if (n === 1) return [m[0]![0]!];
-        if (n === 2) return this.#eigen2(m);
-        if (n === 3) return this.#eigen3(m);
-        for (let i = 0; i < n; i++) {
-            for (let j = i + 1; j < n; j++) {
-                if (Math.abs(m[i]![j]! - m[j]![i]!) > EPS) {
-                    throw new Error(
-                        `Eigenvalues of a ${n}x${n} matrix are only supported for symmetric matrices above 3x3.`,
-                    );
+        // Eigenvalues scale linearly, so normalize by the largest entry: every
+        // epsilon test below becomes relative and badly scaled matrices behave
+        // like well scaled ones.
+        let scale = 0;
+        for (const row of m) for (const value of row) scale = Math.max(scale, Math.abs(value));
+        if (scale === 0) return new Array<number>(n).fill(0);
+        const normalized: Matrix = m.map((row) => row.map((value) => value / scale));
+        let values: number[];
+        if (n === 1) values = [normalized[0]![0]!];
+        else if (n === 2) values = this.#eigen2(normalized);
+        else if (n === 3) values = this.#eigen3(normalized);
+        else {
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 1; j < n; j++) {
+                    if (Math.abs(normalized[i]![j]! - normalized[j]![i]!) > EPS) {
+                        throw new Error(
+                            `Eigenvalues of a ${n}x${n} matrix are only supported for symmetric matrices above 3x3.`,
+                        );
+                    }
                 }
             }
+            values = this.#jacobi(normalized);
         }
-        return this.#jacobi(m);
+        return values.map((value) => value * scale);
     }
 
     #eigen2(m: Matrix): number[] {

@@ -77,6 +77,34 @@ describe("SystemSolver", () => {
         expect(Object.keys(r.values)).toHaveLength(0);
     });
 
+    it("solves a badly scaled but invertible system", () => {
+        const r = ss.solve({
+            coefficients: [
+                [1e-11, 0],
+                [0, 1],
+            ],
+            constants: [1, 1],
+            variables: ["x", "y"],
+        });
+        expect(r.values.x).toBeCloseTo(1e11, -5);
+        expect(r.values.y).toBeCloseTo(1, 10);
+        expect(r.determinant).toBeCloseTo(1e-11, 20);
+    });
+
+    it("still detects a badly scaled singular system", () => {
+        const r = ss.solve({
+            coefficients: [
+                [1e-11, 2e-11],
+                [2e-11, 4e-11],
+            ],
+            constants: [1, 2],
+            variables: ["x", "y"],
+        });
+        expect(r.determinant).toBe(0);
+        expect(Object.keys(r.values)).toHaveLength(0);
+        expect(r.steps.join(" ")).toMatch(/infinitely many/i);
+    });
+
     it("rejects a non-square matrix", () => {
         const r = ss.solve({
             coefficients: [

@@ -31,13 +31,14 @@ vi.mock("../src/graph/export.js", async (importOriginal) => {
 
 import { GraphPage } from "../src/ui/pages/GraphPage.js";
 import { summarizeFeatures } from "../src/graph/features.js";
-import { shadingPath } from "../src/graph/inequality.js";
+import { regionIntervals, regionPath, shadingPath } from "../src/graph/inequality.js";
 import { parseCsv, toCsv } from "../src/graph/csv.js";
 import { findParameters, normalizeExpression, parseExpression } from "../src/graph/expression.js";
-import { analyzeFunction } from "../src/graph/analysis.js";
-import { createEvaluator } from "../src/graph/evaluate.js";
+import { analyzeFunction, findIntersections } from "../src/graph/analysis.js";
+import { createEvaluator, createRegionEvaluator } from "../src/graph/evaluate.js";
 import { regress } from "../src/graph/regression.js";
 import { formatNumber } from "../src/graph/format.js";
+import { serializeSvg } from "../src/graph/export.js";
 
 const lastPlotConfig = () => {
     const calls = plotSpy.mock.calls;
@@ -342,6 +343,14 @@ describe("graph expression parsing", () => {
         expect(parseExpression("y = x^2").kind).toBe("explicit");
     });
 
+    it("only treats r-based expressions as polar", () => {
+        const sine = parseExpression("sin(theta)");
+        expect(sine.kind).toBe("explicit");
+        expect(createEvaluator(sine.primary, "x")(Math.PI / 2)).toBeCloseTo(1);
+        expect(parseExpression("theta^2").kind).toBe("explicit");
+        expect(parseExpression("r*cos(theta)").kind).toBe("polar");
+    });
+
     it("orients inequalities toward the shaded half-plane", () => {
         expect(parseExpression("y < x").orientation).toBe("below");
         expect(parseExpression("y > x").orientation).toBe("above");
@@ -394,6 +403,46 @@ describe("graph analysis", () => {
         for (const point of [...report.minima, ...report.maxima]) {
             expect(Math.abs(Math.abs(point.y) - 1)).toBeLessThan(0.01);
         }
+    });
+
+    it("finds tangential roots where the curve only touches the axis", () => {
+        const parabola = analyzeFunction(createEvaluator("x^2", "x"), -10, 10);
+        expect(parabola.xIntercepts.some((x) => Math.abs(x) < 1e-3)).toBe(true);
+
+        const shifted = analyzeFunction(createEvaluator("(x-2)^2", "x"), -10, 10);
+        expect(shifted.xIntercepts.some((x) => Math.abs(x - 2) < 1e-2)).toBe(true);
+    });
+
+    it("finds tangential intersections between touching curves", () => {
+        const points = findIntersections(
+            createEvaluator("x^2", "x"),
+            createEvaluator("0", "x"),
+            -10,
+            10,
+        );
+        expect(points.some((point) => Math.abs(point.x) < 1e-3)).toBe(true);
+    });
+
+    it("uses symbolic limits for slow-converging horizontal asymptotes", () => {
+        const reciprocal = analyzeFunction(createEvaluator("1/x", "x"), -10, 10, {
+            expression: "1/x",
+        });
+        expect(reciprocal.horizontalAsymptotes).toContain(0);
+
+        const rational = analyzeFunction(createEvaluator("x/(x+1)", "x"), -10, 10, {
+            expression: "x/(x+1)",
+        });
+        expect(rational.horizontalAsymptotes).toContain(1);
+
+        const tangent = analyzeFunction(createEvaluator("tan(x)", "x"), -10, 10, {
+            expression: "tan(x)",
+        });
+        expect(tangent.horizontalAsymptotes).toHaveLength(0);
+
+        const line = analyzeFunction(createEvaluator("0.001*x", "x"), -10, 10, {
+            expression: "0.001*x",
+        });
+        expect(line.horizontalAsymptotes).toHaveLength(0);
     });
 });
 
@@ -489,6 +538,13 @@ describe("graph csv", () => {
     it("escapes cells that contain separators or quotes", () => {
         expect(toCsv(["a", "b"], [["x,y", 'say "hi"']])).toBe('a,b\n"x,y","say ""hi"""');
     });
+
+    it("keeps quoted cells together, including escaped quotes", () => {
+        // A naive split would read this as x=1, y=5; the quoted cell is "1,5".
+        expect(parseCsv('"1,5",2').points).toEqual([]);
+        expect(parseCsv('"3",4').points).toEqual([{ x: 3, y: 4 }]);
+        expect(parseCsv('1,2\n"say ""hi""",3').points).toEqual([{ x: 1, y: 2 }]);
+    });
 });
 
 describe("graph shading", () => {
@@ -517,6 +573,80 @@ describe("graph shading", () => {
     it("keeps a steep continuous curve in one piece", () => {
         const path = shadingPath(geometry((x: number): number => 100 * x, 99));
         expect((path.match(/M /g) ?? []).length).toBe(1);
+    });
+});
+
+describe("graph region shading", () => {
+    it("shades a vertical half-plane for x < 2", () => {
+        expect(regionIntervals((x) => x - 2, true, 0, -10, 10, 200)).toEqual([[-10, 10]]);
+        expect(regionIntervals((x) => x - 2, true, 5, -10, 10, 200)).toEqual([]);
+    });
+
+    it("shades between the bounds for x^2 < 4", () => {
+        const inside = regionIntervals((x) => x * x - 4, true, 0, -10, 10, 200);
+        expect(inside).toHaveLength(1);
+        expect(inside[0]![0]).toBeCloseTo(-10);
+        expect(inside[0]![1]).toBeCloseTo(10);
+        expect(regionIntervals((x) => x * x - 4, true, 3, -10, 10, 200)).toEqual([]);
+    });
+
+    it("shades 2y < x like y < x/2", () => {
+        const region = regionIntervals((x, y) => 2 * y - x, true, -4, -10, 10, 200);
+        const halfPlane = regionIntervals((x, y) => y - x / 2, true, -4, -10, 10, 200);
+        expect(region).toHaveLength(1);
+        expect(halfPlane).toHaveLength(1);
+        expect(region[0]![1]).toBeCloseTo(-2, 1);
+        expect(halfPlane[0]![1]).toBeCloseTo(region[0]![1], 1);
+    });
+
+    it("builds a region path clipped to the plot", () => {
+        const path = regionPath({
+            evaluate: (x) => x * x - 4,
+            less: true,
+            xMin: -10,
+            xMax: 10,
+            yMin: -10,
+            yMax: 10,
+            projectX: (x) => x * 10 + 100,
+            projectY: (y) => 200 - y * 20,
+            top: 0,
+            bottom: 400,
+            columns: 40,
+            rows: 40,
+        });
+        expect(path).not.toBe("");
+        const xs = [...path.matchAll(/[ML] (-?[\d.]+),/g)].map((match) => Number(match[1]));
+        expect(Math.min(...xs)).toBeGreaterThanOrEqual(80 - 1);
+        expect(Math.max(...xs)).toBeLessThanOrEqual(120 + 1);
+        expect(path).toContain(",0");
+        expect(path).toContain(",400");
+    });
+
+    it("evaluates a two-variable relation", () => {
+        expect(createRegionEvaluator("2*y - x", {})(1, 3)).toBe(5);
+    });
+});
+
+describe("graph export", () => {
+    it("inlines computed colors into the exported svg", () => {
+        const container = document.createElement("div");
+        container.innerHTML = `<style>
+            .curve { stroke: #00A6A6; fill: none; }
+            text { fill: #123456; }
+        </style>
+        <svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">
+            <path class="curve" d="M0,0 L1,1"></path>
+            <text x="0" y="10">hi</text>
+        </svg>`;
+        document.body.appendChild(container);
+
+        const exported = serializeSvg(container);
+        expect(exported).not.toBeNull();
+        const parsed = new DOMParser().parseFromString(exported ?? "", "image/svg+xml");
+        expect(parsed.querySelector("path")?.getAttribute("stroke")).toBe("rgb(0, 166, 166)");
+        expect(parsed.querySelector("text")?.getAttribute("fill")).toBe("rgb(18, 52, 86)");
+
+        container.remove();
     });
 });
 

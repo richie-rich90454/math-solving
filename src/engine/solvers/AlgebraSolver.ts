@@ -7,6 +7,7 @@ import {
     parseNumber,
     polynomialCoefficients,
     realPolynomialRoots,
+    verifyPolynomialRoot,
 } from "../numeric.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
@@ -653,31 +654,26 @@ export class AlgebraSolver {
     }
 
     #residualIsSmall(coefficients: number[], root: number): boolean {
-        let value = 0;
-        let scale = 0;
-        const magnitude = Math.abs(root);
-        for (let i = coefficients.length - 1; i >= 0; i--) {
-            value = value * root + (coefficients[i] ?? 0);
-            scale = scale * magnitude + Math.abs(coefficients[i] ?? 0);
-        }
-        return Math.abs(value) <= 1e-6 * Math.max(1, scale);
+        return verifyPolynomialRoot(coefficients, root, 0, 1e-6);
     }
 
     #multiplicity(coefficients: number[], root: number): number {
+        // Deflate with synthetic division by (x - root) instead of taking
+        // derivatives: derivative coefficients grow like factorials and
+        // overflow to Infinity for high multiplicities.
         let polynomial = coefficients.slice();
-        for (let order = 0; order < coefficients.length; order++) {
-            let value = 0;
-            let scale = 0;
-            const magnitude = Math.abs(root);
-            for (let i = polynomial.length - 1; i >= 0; i--) {
-                value = value * root + (polynomial[i] ?? 0);
-                scale = scale * magnitude + Math.abs(polynomial[i] ?? 0);
+        let order = 0;
+        while (polynomial.length > 1 && verifyPolynomialRoot(polynomial, root, 0, 1e-6)) {
+            const degree = polynomial.length - 1;
+            const quotient = new Array<number>(degree);
+            quotient[degree - 1] = polynomial[degree] ?? 0;
+            for (let i = degree - 1; i >= 1; i--) {
+                quotient[i - 1] = (polynomial[i] ?? 0) + root * (quotient[i] ?? 0);
             }
-            if (Math.abs(value) > 1e-6 * Math.max(1, scale)) return order;
-            if (polynomial.length <= 1) return order + 1;
-            polynomial = polynomial.slice(1).map((c, i) => c * (i + 1));
+            polynomial = quotient;
+            order++;
         }
-        return coefficients.length - 1;
+        return order;
     }
 
     #numericTranscendental(expr: string, steps: SolutionStep[]): string | null {

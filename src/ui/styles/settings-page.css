@@ -1,0 +1,65 @@
+/* Settings page ----------------------------------------------------------- */
+
+.settings-page__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+}
+
+.settings-page__groups .settings__section {
+    padding: 20px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: 8px;
+    background: var(--colorNeutralBackground1);
+}
+
+.settings-page__groups .settings__section + .settings__section {
+    margin-top: 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--colorNeutralStroke2);
+}
+
+/* About page -------------------------------------------------------------- */
+
+.about-page {
+    max-width: 720px;
+}
+
+.about-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.about-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.about-heading {
+    margin: 0;
+}
+
+.about-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 16px;
+    margin: 0;
+}
+
+.about-facts dt {
+    color: var(--colorNeutralForeground2);
+}
+
+.about-facts dd {
+    margin: 0;
+}
+
+.about-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}

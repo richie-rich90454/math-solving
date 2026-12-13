@@ -13,6 +13,7 @@ test.describe("practice page", () => {
         await expect(page.locator(".practice-hints__list li")).toHaveCount(1);
 
         for (let i = 0; i < 5; i++) {
+            await expect(page.getByLabel("Your answer")).toBeEnabled({ timeout: 15_000 });
             await page.getByLabel("Your answer").fill("0");
             await page.getByRole("button", { name: "Check" }).click();
             await expect(page.locator("#practice-feedback")).not.toHaveText("");
@@ -38,6 +39,7 @@ test.describe("practice page", () => {
         await page.getByRole("button", { name: "Start" }).click();
 
         for (let i = 0; i < 5; i++) {
+            await expect(page.getByLabel("Your answer")).toBeEnabled({ timeout: 15_000 });
             await page.getByLabel("Your answer").fill("zzz");
             await page.getByRole("button", { name: "Check" }).click();
             await expect(page.locator("#practice-feedback")).not.toHaveText("");

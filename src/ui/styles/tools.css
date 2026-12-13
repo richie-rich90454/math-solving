@@ -1,3 +1,17 @@
+.tools-nav {
+    display: flex;
+    min-width: 0;
+}
+
+.tools-nav__tabs {
+    flex-wrap: wrap;
+}
+
+.tools-nav__dropdown {
+    max-width: 320px;
+    width: 100%;
+}
+
 .tools-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

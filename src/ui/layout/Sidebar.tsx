@@ -1,5 +1,5 @@
 import { Tab, TabList } from "@fluentui/react-components";
-import type { AppRoute } from "../routes.js";
+import { splitRoutes, type AppRoute } from "../routes.js";
 import { BrandMark } from "./Brand.js";
 import { ThemeControls } from "./ThemeControls.js";
 import type { FontSize } from "../hooks/usePreferences.js";
@@ -22,6 +22,8 @@ export function Sidebar({
     fontSize: FontSize;
     onFontSize: (size: FontSize) => void;
 }): React.ReactElement {
+    const { primary, secondary } = splitRoutes(routes);
+
     return (
         <aside className="sidebar">
             <div className="sidebar__brand">
@@ -33,12 +35,29 @@ export function Sidebar({
                 selectedValue={path}
                 onTabSelect={(_, data) => onNavigate(String(data.value))}
             >
-                {routes.map((route) => (
+                {primary.map((route) => (
                     <Tab key={route.path} value={route.path} icon={route.icon}>
                         {route.title}
                     </Tab>
                 ))}
             </TabList>
+            {secondary.length ? (
+                <>
+                    <div className="sidebar__divider" role="separator" />
+                    <TabList
+                        vertical
+                        className="sidebar__nav"
+                        selectedValue={path}
+                        onTabSelect={(_, data) => onNavigate(String(data.value))}
+                    >
+                        {secondary.map((route) => (
+                            <Tab key={route.path} value={route.path} icon={route.icon}>
+                                {route.title}
+                            </Tab>
+                        ))}
+                    </TabList>
+                </>
+            ) : null}
             <div className="sidebar__footer">
                 <ThemeControls
                     theme={theme}

@@ -1,18 +1,37 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("tools page", () => {
-    test("shows all six tools", async ({ page }) => {
+    test("shows tools grouped by category", async ({ page }) => {
         await page.goto("/tools");
-        for (const name of [
-            "Unit converter",
-            "Triangle solver",
-            "System solver",
-            "Statistics calculator",
-            "Matrix calculator",
-            "Equation rearranger",
-        ]) {
-            await expect(page.getByRole("heading", { name })).toBeVisible();
+        const groups: [string, string[]][] = [
+            ["Units", ["Unit converter"]],
+            [
+                "Algebra tools",
+                [
+                    "Triangle solver",
+                    "System solver",
+                    "Statistics calculator",
+                    "Equation rearranger",
+                ],
+            ],
+            ["Matrix", ["Matrix calculator"]],
+            ["Geometry", ["Geometry calculator"]],
+            ["Number theory", ["Number theory"]],
+            ["Distributions", ["Distributions"]],
+            ["Finance", ["Finance"]],
+        ];
+        for (const [tab, names] of groups) {
+            await page.getByRole("tab", { name: tab }).click();
+            for (const name of names) {
+                await expect(page.getByRole("heading", { name })).toBeVisible();
+            }
         }
+    });
+
+    test("opens the section requested by the url hash", async ({ page }) => {
+        await page.goto("/tools#matrix");
+        await expect(page.getByRole("heading", { name: "Matrix calculator" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Unit converter" })).toHaveCount(0);
     });
 
     test("converts units live", async ({ page }) => {
@@ -22,7 +41,7 @@ test.describe("tools page", () => {
     });
 
     test("solves a triangle", async ({ page }) => {
-        await page.goto("/tools");
+        await page.goto("/tools#algebra");
         const triangle = page.locator("section[aria-labelledby='tool-triangle']");
         await triangle.getByLabel("Side a").fill("3");
         await triangle.getByLabel("Side b").fill("4");
@@ -32,7 +51,7 @@ test.describe("tools page", () => {
     });
 
     test("rearranges an equation", async ({ page }) => {
-        await page.goto("/tools");
+        await page.goto("/tools#algebra");
         const rearranger = page.locator("section[aria-labelledby='tool-rearrange']");
         await rearranger.getByLabel("Equation").fill("2x + 3y = 6");
         await rearranger.getByLabel("Variable").fill("y");
@@ -41,7 +60,7 @@ test.describe("tools page", () => {
     });
 
     test("solves a linear system", async ({ page }) => {
-        await page.goto("/tools");
+        await page.goto("/tools#algebra");
         const system = page.locator("section[aria-labelledby='tool-system']");
         await system.getByRole("button", { name: "Solve" }).click();
         await expect(system.locator(".tool-result").first()).toContainText("x = 1");
@@ -65,7 +84,7 @@ test.describe("tools page", () => {
     });
 
     test("calculates statistics", async ({ page }) => {
-        await page.goto("/tools");
+        await page.goto("/tools#algebra");
         const stats = page.locator("section[aria-labelledby='tool-stats']");
         await stats.getByLabel("Numbers").fill("2, 4, 6");
         await stats.getByRole("button", { name: "Calculate" }).click();
@@ -73,7 +92,7 @@ test.describe("tools page", () => {
     });
 
     test("keeps triangle inputs inside the card", async ({ page }) => {
-        await page.goto("/tools");
+        await page.goto("/tools#algebra");
         const section = page.locator("section[aria-labelledby='tool-triangle']");
         const card = (await section.boundingBox())!;
         const fields = section.locator(".tool-input-grid > *");
@@ -85,7 +104,7 @@ test.describe("tools page", () => {
     });
 
     test("adds matrices", async ({ page }) => {
-        await page.goto("/tools");
+        await page.goto("/tools#matrix");
         const matrix = page.locator("section[aria-labelledby='tool-matrix']");
         await matrix.getByRole("button", { name: "Calculate" }).click();
         await expect(matrix.locator(".tool-result-matrix")).toBeVisible();

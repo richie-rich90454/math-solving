@@ -1,5 +1,11 @@
+import nerdamer from "nerdamer";
 import { findRoots } from "../engine/numeric.js";
 import type { Evaluator } from "./evaluate.js";
+
+export interface AnalysisOptions {
+    /** Normalized expression for the symbolic limit attempt (explicit curves only). */
+    expression?: string;
+}
 
 export interface PointFeature {
     x: number;
@@ -58,18 +64,144 @@ function dedupePoints(points: PointFeature[]): PointFeature[] {
     return result;
 }
 
+/** Golden-section search for the minimum of a unimodal function on [left, right]. */
+function goldenMinimize(
+    fn: (x: number) => number,
+    left: number,
+    right: number,
+): { x: number; value: number } | null {
+    if (!(right > left)) return null;
+    const ratio = (Math.sqrt(5) - 1) / 2;
+    let a = left;
+    let b = right;
+    let c = b - ratio * (b - a);
+    let d = a + ratio * (b - a);
+    let fc = fn(c);
+    let fd = fn(d);
+    if (!Number.isFinite(fc) || !Number.isFinite(fd)) return null;
+    for (
+        let iteration = 0;
+        iteration < 80 && b - a > 1e-12 * (1 + Math.abs(a) + Math.abs(b));
+        iteration += 1
+    ) {
+        if (fc < fd) {
+            b = d;
+            d = c;
+            fd = fc;
+            c = b - ratio * (b - a);
+            fc = fn(c);
+            if (!Number.isFinite(fc)) return null;
+        } else {
+            a = c;
+            c = d;
+            fc = fd;
+            d = a + ratio * (b - a);
+            fd = fn(d);
+            if (!Number.isFinite(fd)) return null;
+        }
+    }
+    const x = (a + b) / 2;
+    return { x, value: fn(x) };
+}
+
+/**
+ * Finds roots where the curve only touches the axis (x^2 at 0) or two curves
+ * touch without crossing. findRoots only sees sign changes, so this scan looks
+ * for local minima of |fn| and refines them; a candidate counts as a root when
+ * the refined |fn| is below a tolerance scaled by the sampled magnitude.
+ */
+function touchingRoots(
+    fn: (x: number) => number,
+    min: number,
+    max: number,
+    samples = 400,
+): number[] {
+    const step = (max - min) / samples;
+    const magnitudes: number[] = [];
+    let scale = 0;
+    for (let index = 0; index <= samples; index += 1) {
+        const value = fn(min + index * step);
+        const magnitude = Number.isFinite(value) ? Math.abs(value) : Number.POSITIVE_INFINITY;
+        magnitudes.push(magnitude);
+        if (Number.isFinite(magnitude) && magnitude > scale) scale = magnitude;
+    }
+    const tolerance = 1e-9 * Math.max(1, scale);
+    const roots: number[] = [];
+    for (let index = 1; index < samples; index += 1) {
+        const value = magnitudes[index]!;
+        if (!(value <= magnitudes[index - 1]! && value <= magnitudes[index + 1]!)) continue;
+        if (!Number.isFinite(value)) continue;
+        // Skip candidates that are nowhere near zero: a touching root has a
+        // sampled magnitude of O(step^2 * curvature), not a visible offset.
+        if (value > 1e-2 * Math.max(1, scale)) continue;
+        const refined = goldenMinimize(
+            (x: number): number => Math.abs(fn(x)),
+            min + (index - 1) * step,
+            min + (index + 1) * step,
+        );
+        if (!refined || !Number.isFinite(refined.value)) continue;
+        if (refined.value <= tolerance) roots.push(refined.x);
+    }
+    return roots;
+}
+
+const nerdamerLimit = (
+    nerdamer as unknown as {
+        limit?: (expression: string, variable: string, value: number) => unknown;
+    }
+).limit;
+
+function symbolicLimit(expression: string, infinity: number): number | null {
+    if (!nerdamerLimit) return null;
+    try {
+        const result = Number(String(nerdamerLimit(expression, "x", infinity)));
+        return Number.isFinite(result) ? result : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Guards the symbolic limit against a wrong closed form: the distance to the
+ * claimed limit must shrink as x moves further out on that side. Slow
+ * convergence (1/x) still passes because it only asks for a shrinking error,
+ * while an oscillating function (tan, sin) fails.
+ */
+function approaches(
+    evaluate: Evaluator,
+    edge: number,
+    direction: 1 | -1,
+    limit: number,
+    span: number,
+): boolean {
+    const deviations = [0.1, 0.01, 0.001].map((fraction) => {
+        const value = safeEvaluate(evaluate, edge + direction * fraction * span);
+        return value === null ? null : Math.abs(value - limit);
+    });
+    const [near, middle, far] = deviations;
+    if (near == null || middle == null || far == null) return false;
+    if (far > middle || middle > near) return false;
+    return far <= middle * 0.99 || far <= 1e-12;
+}
+
 /**
  * Numerically inspects y = f(x) on [min, max]: roots, y-intercept, local
  * extrema (via sign of the numeric second derivative), poles (roots of 1/f that
  * blow up nearby) and end behavior. Everything is best-effort and bounded.
  */
-export function analyzeFunction(evaluate: Evaluator, min: number, max: number): FeatureReport {
+export function analyzeFunction(
+    evaluate: Evaluator,
+    min: number,
+    max: number,
+    options: AnalysisOptions = {},
+): FeatureReport {
     const report = emptyReport();
     if (!(max > min)) return report;
 
     const span = max - min;
+    const safe = (x: number): number => safeEvaluate(evaluate, x) ?? NaN;
 
-    const roots = findRoots((x: number): number => safeEvaluate(evaluate, x) ?? NaN, min, max, 800);
+    const roots = [...findRoots(safe, min, max, 800), ...touchingRoots(safe, min, max)];
     report.xIntercepts = unique(
         roots.filter((root) => {
             const y = safeEvaluate(evaluate, root);
@@ -131,6 +263,13 @@ export function analyzeFunction(evaluate: Evaluator, min: number, max: number): 
     ).slice(0, 12);
 
     const endLimit = (edge: number, direction: 1 | -1): number | null => {
+        // Exact limit first when the expression is available and symbolic: slow
+        // tails like 1/x or x/(x+1) never look flat enough to the numeric test.
+        if (options.expression) {
+            const infinity = edge === min ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+            const exact = symbolicLimit(options.expression, infinity);
+            if (exact !== null && approaches(evaluate, edge, direction, exact, span)) return exact;
+        }
         const offsets = [0.1, 0.01, 0.001].map((fraction) => fraction * span);
         const [d1, d2, d3] = offsets as [number, number, number];
         const values = offsets.map((offset) => safeEvaluate(evaluate, edge + direction * offset));
@@ -168,6 +307,6 @@ export function findIntersections(
         if (a === null || b === null) return NaN;
         return a - b;
     };
-    const roots = findRoots(difference, min, max, 800);
+    const roots = [...findRoots(difference, min, max, 800), ...touchingRoots(difference, min, max)];
     return dedupePoints(roots.map((x) => ({ x, y: safeEvaluate(first, x) ?? 0 }))).slice(0, 10);
 }

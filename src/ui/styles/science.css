@@ -1,0 +1,335 @@
+.science-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.science-tabs {
+    flex-wrap: wrap;
+}
+
+.science-panel {
+    min-width: 0;
+}
+
+.science-field {
+    max-width: 480px;
+    width: 100%;
+}
+
+.science-count {
+    margin: 0;
+    color: var(--colorNeutralForeground2);
+}
+
+.science-hint,
+.science-note {
+    margin: 0;
+    color: var(--colorNeutralForeground2);
+}
+
+.science-note {
+    font-size: 13px;
+}
+
+/* Elements */
+
+.science-elements {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.science-table-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.science-table {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(44px, 1fr));
+    grid-template-rows: repeat(9, auto);
+    gap: 6px 4px;
+    min-width: 880px;
+}
+
+.element-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 58px;
+    padding: 4px 2px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-top: 3px solid var(--element-accent, var(--colorNeutralStroke2));
+    border-radius: 6px;
+    background: var(--colorNeutralBackground1);
+    color: var(--colorNeutralForeground1);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.element-tile:hover {
+    border-color: var(--colorBrandStroke1);
+}
+
+.element-tile:focus-visible {
+    outline: 2px solid var(--colorBrandStroke1);
+    outline-offset: 2px;
+}
+
+.element-tile[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--colorBrandStroke1);
+}
+
+.element-tile__number {
+    font-size: 10px;
+    line-height: 1;
+    color: var(--colorNeutralForeground3);
+}
+
+.element-tile__symbol {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.element-tile__name {
+    max-width: 100%;
+    font-size: 9px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.element-tile--placeholder {
+    border-style: dashed;
+    border-top-style: dashed;
+    background: transparent;
+    color: var(--colorNeutralForeground3);
+    font-size: 10px;
+    cursor: default;
+}
+
+.element-tile--alkali-metal {
+    --element-accent: #e45756;
+}
+
+.element-tile--alkaline-earth-metal {
+    --element-accent: #f2a541;
+}
+
+.element-tile--transition-metal {
+    --element-accent: #b388eb;
+}
+
+.element-tile--post-transition-metal {
+    --element-accent: #4c9be8;
+}
+
+.element-tile--metalloid {
+    --element-accent: #3fb98a;
+}
+
+.element-tile--nonmetal {
+    --element-accent: #7bc96f;
+}
+
+.element-tile--halogen {
+    --element-accent: #f2d43c;
+}
+
+.element-tile--noble-gas {
+    --element-accent: #d16bd1;
+}
+
+.element-tile--lanthanide {
+    --element-accent: #f28cb1;
+}
+
+.element-tile--actinide {
+    --element-accent: #b07aa1;
+}
+
+.element-detail {
+    max-width: 720px;
+}
+
+.element-detail__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.element-detail__symbol {
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.element-detail__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px 16px;
+    margin: 12px 0 0;
+}
+
+.element-detail__facts div {
+    min-width: 0;
+}
+
+.element-detail__facts dt {
+    font-size: 12px;
+    color: var(--colorNeutralForeground3);
+}
+
+.element-detail__facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Shared cards and output */
+
+.science-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: 8px;
+    background: var(--colorNeutralBackground1);
+}
+
+.science-chemistry {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.science-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px 12px;
+}
+
+.science-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.science-output {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.science-result {
+    margin: 0;
+    font-weight: 600;
+}
+
+.science-error {
+    margin: 0;
+    color: var(--colorPaletteRedForeground1);
+}
+
+.science-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.science-breakdown li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--colorNeutralStroke3);
+}
+
+.science-subcard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--colorNeutralStroke3);
+}
+
+.science-subcard:first-of-type {
+    padding-top: 0;
+    border-top: none;
+}
+
+.science-subtitle {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* Constants */
+
+.science-constants {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.constants-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.constant-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--colorNeutralStroke3);
+    border-radius: 6px;
+}
+
+.constant-item__head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.constant-item__symbol {
+    color: var(--colorBrandForeground1);
+}
+
+.constant-item__value {
+    font-family: monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .science-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .science-table {
+        min-width: 720px;
+    }
+
+    .element-tile__name {
+        display: none;
+    }
+
+    .element-detail__symbol {
+        font-size: 32px;
+    }
+}

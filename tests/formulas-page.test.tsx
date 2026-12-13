@@ -82,6 +82,13 @@ describe("Formulas page", () => {
         expect(within(card).getByText(/Conditions:/)).toBeInTheDocument();
     });
 
+    it("renders conditions as prose with inline math", () => {
+        render(<FormulasPage />);
+        const card = cardFor("Quadratic formula");
+        expect(within(card).getByText(/real roots when/)).toBeInTheDocument();
+        expect(card.querySelector(".formula-condition__math")).not.toBeNull();
+    });
+
     it("filters the cards by search", () => {
         render(<FormulasPage />);
         fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
@@ -247,6 +254,20 @@ describe("Formulas page", () => {
             }),
         ).toHaveAttribute("aria-pressed", "true");
     }, 30000);
+
+    it("migrates legacy favorite ids when reading storage", () => {
+        window.localStorage.setItem(
+            "kalveriel-formula-favorites",
+            JSON.stringify(["phys.momentum.circular-L", "math.algebra.quadratic"]),
+        );
+
+        render(<FormulasPage />);
+
+        const stored = window.localStorage.getItem("kalveriel-formula-favorites") ?? "";
+        expect(stored).toContain("phys.momentum.circular-l");
+        expect(stored).not.toContain("circular-L");
+        expect(stored).toContain("math.algebra.quadratic");
+    });
 
     it("filters to favorites only and shows an empty state without favorites", async () => {
         const user = userEvent.setup();

@@ -4,6 +4,7 @@ import {
     findRoots,
     polynomialCoefficients,
     realPolynomialRoots,
+    verifyPolynomialRoot,
 } from "../src/engine/numeric.js";
 
 describe("polynomialCoefficients", () => {
@@ -103,6 +104,51 @@ function evaluate(coefficients: number[], x: number): number {
     return value;
 }
 
+function convolve(a: number[], b: number[]): number[] {
+    const out = new Array<number>(a.length + b.length - 1).fill(0);
+    for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < b.length; j++)
+            out[i + j] = (out[i + j] ?? 0) + (a[i] ?? 0) * (b[j] ?? 0);
+    }
+    return out;
+}
+
+function power(base: number[], exponent: number): number[] {
+    let result = [1];
+    for (let i = 0; i < exponent; i++) result = convolve(result, base);
+    return result;
+}
+
+describe("verifyPolynomialRoot", () => {
+    it("accepts a true root and rejects a nearby point", () => {
+        const coefficients = power([1, 0, 1], 20);
+        expect(verifyPolynomialRoot(coefficients, 0, 1)).toBe(true);
+        expect(verifyPolynomialRoot(coefficients, 0, -1)).toBe(true);
+        expect(verifyPolynomialRoot(coefficients, 0.5, 0.5)).toBe(false);
+    });
+
+    it("is invariant under coefficient magnitude", () => {
+        const base = power([1, 0, 1], 20);
+        const scaled = base.map((value) => value * 1e100);
+        expect(verifyPolynomialRoot(scaled, 0, 1)).toBe(true);
+        expect(verifyPolynomialRoot(scaled, 0.5, 0.5)).toBe(false);
+    });
+
+    it("judges a monomial root relative to its magnitude", () => {
+        const coefficients = new Array<number>(1001).fill(0);
+        coefficients[1000] = 1;
+        expect(verifyPolynomialRoot(coefficients, 0, 0)).toBe(true);
+        // z^1000 at a nonzero z has relative backward error 1, not a root.
+        expect(verifyPolynomialRoot(coefficients, 1e-50, 0)).toBe(false);
+        expect(verifyPolynomialRoot(coefficients, 2, 0)).toBe(false);
+    });
+
+    it("rejects non-finite candidates", () => {
+        expect(verifyPolynomialRoot([1, 0, 1], Number.NaN, 0)).toBe(false);
+        expect(verifyPolynomialRoot([1, 0, 1], 0, Number.POSITIVE_INFINITY)).toBe(false);
+    });
+});
+
 describe("complexPolynomialRoots", () => {
     function complexResidual(
         coefficients: number[],
@@ -167,6 +213,29 @@ describe("complexPolynomialRoots", () => {
         expect(roots.length).toBeLessThanOrEqual(100);
         for (const root of roots) {
             expect(Number.isFinite(root.re) && Number.isFinite(root.im)).toBe(true);
+        }
+    });
+
+    it("does not erase repeated roots of (x^2+1)^20", () => {
+        const coefficients = power([1, 0, 1], 20);
+        const roots = complexPolynomialRoots(coefficients);
+        expect(roots.length).toBeGreaterThan(0);
+        expect(roots.length).toBeLessThanOrEqual(40);
+        for (const root of roots) {
+            expect(Math.abs(root.re)).toBeLessThan(1e-3);
+            expect(Math.abs(Math.abs(root.im) - 1)).toBeLessThan(1e-3);
+        }
+        expect(hasRoot(roots, 0, 1)).toBe(true);
+        expect(hasRoot(roots, 0, -1)).toBe(true);
+    });
+
+    it("reports no far spurious roots for x^1000", () => {
+        const coefficients = new Array<number>(1001).fill(0);
+        coefficients[1000] = 1;
+        const roots = complexPolynomialRoots(coefficients);
+        expect(roots.length).toBeLessThanOrEqual(1000);
+        for (const root of roots) {
+            expect(Math.hypot(root.re, root.im)).toBeLessThan(1e-3);
         }
     });
 

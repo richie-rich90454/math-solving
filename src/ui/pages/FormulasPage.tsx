@@ -30,6 +30,8 @@ import {
     formulaSubcategories,
     latexToPlainText,
     matchesFormulaQuery,
+    migrateFormulaId,
+    splitCondition,
 } from "../../formulas/index.js";
 import type { Formula, FormulaCategory } from "../../formulas/index.js";
 import "../styles/formulas.css";
@@ -48,7 +50,17 @@ type View = typeof CARDS_VIEW | typeof SHEET_VIEW;
 function readFavorites(): Set<string> {
     try {
         const raw = window.localStorage.getItem(FAVORITES_KEY);
-        return new Set(raw === null ? [] : (JSON.parse(raw) as string[]));
+        const stored = raw === null ? [] : (JSON.parse(raw) as string[]);
+        const ids = new Set<string>();
+        let migrated = false;
+        for (const id of stored) {
+            const next = migrateFormulaId(id);
+            if (next !== id) migrated = true;
+            ids.add(next);
+        }
+        // Persist renamed ids so the migration only runs once.
+        if (migrated) writeFavorites(ids);
+        return ids;
     } catch {
         return new Set();
     }
@@ -95,6 +107,25 @@ function groupBySubcategory(formulas: Formula[]): Array<[string, Formula[]]> {
         else groups.set(formula.subcategory, [formula]);
     }
     return [...groups.entries()];
+}
+
+function ConditionText({ condition }: { condition: string }): React.ReactElement {
+    return (
+        <div className="formula-condition">
+            {splitCondition(condition).map((segment, index) =>
+                segment.math ? (
+                    <MathBlock
+                        key={index}
+                        latex={segment.text}
+                        display={false}
+                        className="formula-condition__math"
+                    />
+                ) : (
+                    <span key={index}>{segment.text}</span>
+                ),
+            )}
+        </div>
+    );
 }
 
 type FormulaCardsProps = {
@@ -204,9 +235,10 @@ function FormulaCards({
                                             ))}
                                         </TableBody>
                                     </Table>
-                                    <Caption1 as="p" className="formula-card__conditions">
-                                        <strong>Conditions:</strong> {formula.conditions}
-                                    </Caption1>
+                                    <div className="formula-card__conditions">
+                                        <strong>Conditions:</strong>{" "}
+                                        <ConditionText condition={formula.conditions} />
+                                    </div>
                                     {(formula.variants ?? []).map((variant) => (
                                         <div className="formula-variant" key={variant.name}>
                                             <Subtitle2 as="h3" className="formula-variant__name">
@@ -364,8 +396,6 @@ export function FormulasPage(): React.ReactElement {
                     checked={favoritesOnly}
                     onChange={() => setFavoritesOnly((prev) => !prev)}
                 />
-            </div>
-            <div className="formula-view-bar">
                 <TabList
                     className="formula-view-tabs"
                     selectedValue={view}
@@ -412,7 +442,7 @@ export function FormulasPage(): React.ReactElement {
                                                 <code>{latexToPlainText(formula.latex)}</code>
                                             </TableCell>
                                             <TableCell className="formula-sheet__conditions">
-                                                <Caption1>{formula.conditions}</Caption1>
+                                                <ConditionText condition={formula.conditions} />
                                             </TableCell>
                                         </TableRow>
                                     ))}

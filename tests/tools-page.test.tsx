@@ -4,22 +4,33 @@ import userEvent from "@testing-library/user-event";
 import { ToolsPage } from "../src/ui/pages/ToolsPage.js";
 
 describe("Tools page", () => {
-    it("renders every tool section", () => {
+    it("renders every tool section inside its group", async () => {
+        const user = userEvent.setup();
         render(<ToolsPage />);
-        for (const name of [
-            "Unit converter",
-            "Triangle solver",
-            "System solver",
-            "Statistics calculator",
-            "Matrix calculator",
-            "Equation rearranger",
-            "Geometry calculator",
-            "Number theory",
-            "Distributions",
-            "Finance",
-        ]) {
-            expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+        const groups: [string, string[]][] = [
+            ["Units", ["Unit converter"]],
+            [
+                "Algebra tools",
+                [
+                    "Triangle solver",
+                    "System solver",
+                    "Statistics calculator",
+                    "Equation rearranger",
+                ],
+            ],
+            ["Matrix", ["Matrix calculator"]],
+            ["Geometry", ["Geometry calculator"]],
+            ["Number theory", ["Number theory"]],
+            ["Distributions", ["Distributions"]],
+            ["Finance", ["Finance"]],
+        ];
+        for (const [tab, names] of groups) {
+            await user.click(screen.getByRole("tab", { name: tab }));
+            for (const name of names) {
+                expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+            }
         }
+        expect(screen.queryByRole("heading", { name: "Unit converter" })).not.toBeInTheDocument();
     });
 
     it("converts units live", async () => {
@@ -34,6 +45,7 @@ describe("Tools page", () => {
     it("computes a geometry result", async () => {
         const user = userEvent.setup();
         render(<ToolsPage />);
+        await user.click(screen.getByRole("tab", { name: "Geometry" }));
         const card = screen
             .getByRole("heading", { name: "Geometry calculator" })
             .closest("section")!;
@@ -44,6 +56,7 @@ describe("Tools page", () => {
     it("shows a validation message for bad geometry input", async () => {
         const user = userEvent.setup();
         render(<ToolsPage />);
+        await user.click(screen.getByRole("tab", { name: "Geometry" }));
         const card = screen
             .getByRole("heading", { name: "Geometry calculator" })
             .closest("section")!;
@@ -57,6 +70,7 @@ describe("Tools page", () => {
     it("runs a number-theory operation", async () => {
         const user = userEvent.setup();
         render(<ToolsPage />);
+        await user.click(screen.getByRole("tab", { name: "Number theory" }));
         const card = screen.getByRole("heading", { name: "Number theory" }).closest("section")!;
         await user.click(within(card).getByRole("button", { name: "Calculate" }));
         expect(within(card).getByText("12 is not prime.")).toBeInTheDocument();
@@ -65,6 +79,7 @@ describe("Tools page", () => {
     it("clears a triangle result after the input changes", async () => {
         const user = userEvent.setup();
         render(<ToolsPage />);
+        await user.click(screen.getByRole("tab", { name: "Algebra tools" }));
         const card = screen.getByRole("heading", { name: "Triangle solver" }).closest("section")!;
         await user.type(within(card).getByLabelText("Side a"), "3");
         await user.type(within(card).getByLabelText("Side b"), "4");

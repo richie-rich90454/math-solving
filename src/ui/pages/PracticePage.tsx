@@ -307,8 +307,21 @@ export function PracticePage(): React.ReactElement {
                 subtitle="Work through generated problems and review your mistakes."
             />
 
+            <ol className="practice-flow" aria-label="Practice flow">
+                {(["setup", "session", "summary"] as const).map((step) => (
+                    <li
+                        key={step}
+                        className={`practice-flow__step${phase === step ? " is-active" : ""}`}
+                        aria-current={phase === step ? "step" : undefined}
+                    >
+                        {capitalize(step)}
+                    </li>
+                ))}
+            </ol>
+
             {phase === "setup" ? (
-                <section className="practice-setup">
+                <section className="practice-setup practice-card">
+                    <h2 className="section-heading">Set up your session</h2>
                     <div className="practice-streak" aria-label="Practice streak">
                         <span className="practice-streak__current">
                             {streak.current}-day streak
@@ -394,8 +407,8 @@ export function PracticePage(): React.ReactElement {
                             ) : null}
                         </div>
                     </div>
-                    <div className="practice-sets">
-                        <span className="practice-field__label">Custom sets</span>
+                    <details className="practice-sets" open>
+                        <summary className="practice-subheading">Custom sets</summary>
                         <div className="practice-sets__row">
                             <Input
                                 value={setName}
@@ -435,7 +448,7 @@ export function PracticePage(): React.ReactElement {
                                 ))}
                             </ul>
                         ) : null}
-                    </div>
+                    </details>
                     {startError ? <StateMessage kind="error" title={startError} /> : null}
                     <div className="practice-setup__actions">
                         <Button
@@ -450,7 +463,8 @@ export function PracticePage(): React.ReactElement {
             ) : null}
 
             {phase === "session" && problem ? (
-                <section className="practice-session">
+                <section className="practice-session practice-card">
+                    <h2 className="section-heading">Session</h2>
                     <div className="practice-session__meta">
                         <span>
                             Problem {progress.current} of {progress.total}
@@ -544,7 +558,8 @@ export function PracticePage(): React.ReactElement {
             ) : null}
 
             {phase === "summary" && summary ? (
-                <section className="practice-summary">
+                <section className="practice-summary practice-card">
+                    <h2 className="section-heading">Session summary</h2>
                     <div className="practice-score">
                         <span className="practice-score__value">{Math.round(summary.score)}%</span>
                         <span className="practice-score__label">

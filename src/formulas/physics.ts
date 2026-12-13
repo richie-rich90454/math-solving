@@ -1816,7 +1816,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "Halliday, Resnick & Walker",
     ),
     p(
-        "phys.momentum.circular-L",
+        "phys.momentum.circular-l",
         "Angular momentum in a circle",
         "Momentum",
         "L = mvr",
@@ -3008,7 +3008,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "Oscillation frequency with damping.",
         [
             v("ω", "Damped frequency", "rad/s"),
-            v("b", "Damping coefficient", "kg/s"),
+            v("b", "Damping coefficient", "N·s/m"),
             v("m", "Mass", "kg"),
         ],
         "Underdamped; ω_0 is the natural frequency",
@@ -3023,7 +3023,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("x", "Amplitude envelope", "m"),
             v("A", "Initial amplitude", "m"),
-            v("b", "Damping coefficient", "kg/s"),
+            v("b", "Damping coefficient", "N·s/m"),
             v("m", "Mass", "kg"),
             v("t", "Time", "s"),
         ],

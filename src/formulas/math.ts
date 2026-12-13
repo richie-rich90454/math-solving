@@ -4804,7 +4804,7 @@ export const MATH_FORMULAS: Formula[] = [
         [
             v("m", "Mass", "kg"),
             v("x", "Displacement", "m"),
-            v("c", "Damping coefficient", "kg s⁻¹"),
+            v("c", "Damping coefficient", "N·s/m"),
             v("k", "Spring constant", "N m⁻¹"),
         ],
         "m > 0; primes denote time derivatives",

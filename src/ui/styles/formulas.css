@@ -1,6 +1,6 @@
 .formulas-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: end;
     gap: 12px;
     margin-bottom: 8px;
@@ -13,29 +13,34 @@
     width: 100%;
 }
 
+.formulas-toolbar .tool-field:first-child {
+    flex: 1 1 240px;
+}
+
+.formulas-toolbar .tool-field:not(:first-child) {
+    flex: 0 1 180px;
+}
+
 .formulas-favorites-toggle {
     padding-bottom: 6px;
 }
 
-@media (max-width: 900px) {
-    .formulas-toolbar {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
+.formula-view-tabs {
+    margin-left: auto;
+}
+
+.formula-compact-toggle {
+    padding-bottom: 6px;
 }
 
 @media (max-width: 560px) {
-    .formulas-toolbar {
-        grid-template-columns: minmax(0, 1fr);
+    .formulas-toolbar .tool-field {
+        flex: 1 1 100%;
     }
-}
 
-.formula-view-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
+    .formula-view-tabs {
+        margin-left: 0;
+    }
 }
 
 .formula-view-tabs {
@@ -118,6 +123,24 @@
 .formula-card__conditions,
 .formula-card__source {
     margin: 0;
+}
+
+.formula-card__conditions,
+.formula-sheet__conditions {
+    font-size: var(--fontSizeBase200);
+    line-height: var(--lineHeightBase200);
+}
+
+.math-block.formula-condition__math {
+    display: inline;
+    padding: 0;
+    overflow: visible;
+    font-size: inherit;
+    vertical-align: baseline;
+}
+
+.math-block.formula-condition__math .katex {
+    font-size: 1em;
 }
 
 .formula-card__description,

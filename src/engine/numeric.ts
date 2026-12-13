@@ -355,24 +355,87 @@ function complexPolynomialValue(coefficients: number[], re: number, im: number):
     return [valueRe, valueIm];
 }
 
-function complexScale(coefficients: number[], magnitude: number): number {
-    let scale = 0;
-    for (let i = coefficients.length - 1; i >= 0; i--) {
-        scale = scale * magnitude + Math.abs(coefficients[i] ?? 0);
+function logAddExp(a: number, b: number): number {
+    if (a === -Infinity) return b;
+    if (b === -Infinity) return a;
+    const max = Math.max(a, b);
+    return max + Math.log(Math.exp(a - max) + Math.exp(b - max));
+}
+
+/**
+ * Verifies that z is a root of the polynomial through its relative backward
+ * error |p(z)| / sum |c_i| |z|^i.
+ *
+ * It is computed with a normalized Horner recurrence that cannot overflow or
+ * underflow to a vacuous pass. With T_i = sum_{j>=i} |c_j| |z|^{j-i} (the
+ * magnitude bound of the Horner partial b_i) the normalized value u_i = b_i /
+ * T_i satisfies u_i = u_{i+1} (T_{i+1}/T_i) z + c_i/T_i, whose two factors are
+ * both bounded by 1. So |u_i| stays O(degree) for any input, and the final
+ * |u_0| is exactly the relative residual.
+ */
+export function verifyPolynomialRoot(
+    coefficients: number[],
+    re: number,
+    im: number,
+    tolerance = 1e-8,
+): boolean {
+    if (!Number.isFinite(re) || !Number.isFinite(im)) return false;
+    const degree = coefficients.length - 1;
+    if (degree < 1) return (coefficients[0] ?? 0) === 0;
+    const leading = coefficients[degree] ?? 0;
+    if (leading === 0) return false;
+    const magnitude = Math.hypot(re, im);
+    if (!Number.isFinite(magnitude)) return false;
+    if (magnitude === 0) return (coefficients[0] ?? 0) === 0;
+
+    const logR = Math.log(magnitude);
+    const logBound = new Array<number>(degree + 1);
+    logBound[degree] = Math.log(Math.abs(leading));
+    for (let i = degree; i >= 1; i--) {
+        const constant = Math.abs(coefficients[i - 1] ?? 0);
+        logBound[i - 1] = logAddExp(
+            logBound[i]! + logR,
+            constant > 0 ? Math.log(constant) : -Infinity,
+        );
     }
-    return scale;
+
+    let valueRe = leading > 0 ? 1 : -1;
+    let valueIm = 0;
+    for (let i = degree - 1; i >= 0; i--) {
+        const alpha = Math.exp(logBound[i + 1]! - logBound[i]!);
+        const alphaRe = alpha * re;
+        const alphaIm = alpha * im;
+        const constant = coefficients[i] ?? 0;
+        const add =
+            constant === 0
+                ? 0
+                : Math.sign(constant) * Math.exp(Math.log(Math.abs(constant)) - logBound[i]!);
+        const nextRe = valueRe * alphaRe - valueIm * alphaIm + add;
+        valueIm = valueRe * alphaIm + valueIm * alphaRe;
+        valueRe = nextRe;
+    }
+
+    const residual = Math.hypot(valueRe, valueIm);
+    return residual === 0 || Math.log(residual) <= Math.log(tolerance);
 }
 
 /**
  * Finds all roots (real and complex) of a polynomial given ascending
  * coefficients with a Durand-Kerner iteration.
  *
+ * Repeated roots are removed first via the square-free part p / gcd(p, p'):
+ * simultaneous iteration cannot separate a root of multiplicity m because its
+ * correction grows like delta^(m - degree + 1), so it stalls or overshoots on a
+ * cluster. The square-free part has only simple roots, which Durand-Kerner
+ * converges on.
+ *
  * The polynomial is made monic and the variable is scaled by the Cauchy bound
  * so every root lies inside the unit disk; q(w) = p(bound * w) / bound^degree
  * has the same roots divided by `bound`. Seeds start on a ring whose radius is
  * the geometric mean of the root moduli. The iteration stops on convergence or
- * a fixed cap, and each root is verified with the residual |q(w)| against a
- * relative scale before being returned (in the original variable).
+ * a fixed cap, and each root is verified against the original polynomial with
+ * the relative backward error |p(z)| / sum |c_i| |z|^i, evaluated in log space
+ * so huge magnitudes cannot underflow into a false pass.
  */
 export function complexPolynomialRoots(coefficients: number[]): { re: number; im: number }[] {
     const polynomial = polyTrim(coefficients.slice());
@@ -381,40 +444,46 @@ export function complexPolynomialRoots(coefficients: number[]): { re: number; im
     const leading = polynomial[degree] ?? 0;
     if (leading === 0) return [];
 
-    const monic = new Array<number>(degree + 1);
-    for (let i = 0; i <= degree; i++) monic[i] = (polynomial[i] ?? 0) / leading;
+    const common = polyGcd(polynomial, polyDerivative(polynomial));
+    const squarefree = polyTrim(common.length > 1 ? polyDivide(polynomial, common) : polynomial);
+    const workingDegree = squarefree.length - 1;
+    if (workingDegree < 1) return [];
+
+    const monic = new Array<number>(workingDegree + 1);
+    for (let i = 0; i <= workingDegree; i++)
+        monic[i] = (squarefree[i] ?? 0) / (squarefree[workingDegree] ?? 1);
 
     let maxRatio = 0;
-    for (let i = 0; i < degree; i++) maxRatio = Math.max(maxRatio, Math.abs(monic[i] ?? 0));
+    for (let i = 0; i < workingDegree; i++) maxRatio = Math.max(maxRatio, Math.abs(monic[i] ?? 0));
     const bound = Math.max(1, 1 + maxRatio);
 
-    const scaled = new Array<number>(degree + 1);
-    for (let i = 0; i < degree; i++) {
-        scaled[i] = (monic[i] ?? 0) * Math.pow(bound, i - degree);
+    const scaled = new Array<number>(workingDegree + 1);
+    for (let i = 0; i < workingDegree; i++) {
+        scaled[i] = (monic[i] ?? 0) * Math.pow(bound, i - workingDegree);
     }
-    scaled[degree] = 1;
+    scaled[workingDegree] = 1;
 
     const constant = Math.abs(scaled[0] ?? 0);
     const seedRadius =
-        constant > 0 ? Math.min(0.9, Math.max(1e-3, Math.pow(constant, 1 / degree))) : 0.4;
+        constant > 0 ? Math.min(0.9, Math.max(1e-3, Math.pow(constant, 1 / workingDegree))) : 0.4;
 
-    const rootRe = new Array<number>(degree);
-    const rootIm = new Array<number>(degree);
-    for (let k = 0; k < degree; k++) {
-        const angle = Math.PI / degree + (TWO_PI * k) / degree;
+    const rootRe = new Array<number>(workingDegree);
+    const rootIm = new Array<number>(workingDegree);
+    for (let k = 0; k < workingDegree; k++) {
+        const angle = Math.PI / workingDegree + (TWO_PI * k) / workingDegree;
         rootRe[k] = seedRadius * Math.cos(angle);
         rootIm[k] = seedRadius * Math.sin(angle);
     }
 
     for (let iteration = 0; iteration < COMPLEX_MAX_ITERATIONS; iteration++) {
         let maxDelta = 0;
-        for (let k = 0; k < degree; k++) {
+        for (let k = 0; k < workingDegree; k++) {
             const zkRe = rootRe[k] ?? 0;
             const zkIm = rootIm[k] ?? 0;
             const [valueRe, valueIm] = complexPolynomialValue(scaled, zkRe, zkIm);
             let productRe = 1;
             let productIm = 0;
-            for (let j = 0; j < degree; j++) {
+            for (let j = 0; j < workingDegree; j++) {
                 if (j === k) continue;
                 let diffRe = zkRe - (rootRe[j] ?? 0);
                 let diffIm = zkIm - (rootIm[j] ?? 0);
@@ -438,13 +507,11 @@ export function complexPolynomialRoots(coefficients: number[]): { re: number; im
     }
 
     const roots: { re: number; im: number }[] = [];
-    for (let k = 0; k < degree; k++) {
-        const re = rootRe[k] ?? 0;
-        const im = rootIm[k] ?? 0;
-        const [valueRe, valueIm] = complexPolynomialValue(scaled, re, im);
-        const scale = complexScale(scaled, Math.hypot(re, im));
-        if (Math.hypot(valueRe, valueIm) <= COMPLEX_RESIDUAL_TOLERANCE * Math.max(1, scale)) {
-            roots.push({ re: bound * re, im: bound * im });
+    for (let k = 0; k < workingDegree; k++) {
+        const re = bound * (rootRe[k] ?? 0);
+        const im = bound * (rootIm[k] ?? 0);
+        if (verifyPolynomialRoot(polynomial, re, im, COMPLEX_RESIDUAL_TOLERANCE)) {
+            roots.push({ re, im });
         }
     }
     return roots;

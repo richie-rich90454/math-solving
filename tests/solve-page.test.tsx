@@ -94,7 +94,7 @@ describe("Solve page", () => {
         const user = userEvent.setup();
         render(<App />);
         expect(document.querySelector("math-field")).toBeNull();
-        await user.click(screen.getByRole("button", { name: "Visual equation editor" }));
+        await user.click(screen.getByRole("tab", { name: "Editor" }));
         expect(document.querySelector("math-field")).not.toBeNull();
         await user.click(screen.getByRole("button", { name: "Close" }));
         expect(document.querySelector("math-field")).toBeNull();

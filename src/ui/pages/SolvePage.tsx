@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Dropdown, Option, Switch, Textarea, Tooltip } from "@fluentui/react-components";
+import {
+    Button,
+    Dropdown,
+    Option,
+    Switch,
+    Tab,
+    TabList,
+    Textarea,
+    Tooltip,
+} from "@fluentui/react-components";
 import {
     ArrowDownloadRegular,
     ArrowRightRegular,
-    CameraRegular,
     CheckmarkCircleRegular,
     CopyRegular,
     DeleteRegular,
     DismissCircleRegular,
     HistoryRegular,
-    MathFormulaRegular,
-    PenRegular,
     PrintRegular,
     ShareRegular,
 } from "@fluentui/react-icons";
@@ -38,6 +44,16 @@ import type {
     SystemEquation,
     SystemSolution,
 } from "../../types/index.js";
+
+type InputMode = "text" | "keyboard" | "scan" | "ink" | "editor";
+
+const INPUT_MODES: { value: InputMode; label: string }[] = [
+    { value: "text", label: "Text" },
+    { value: "keyboard", label: "Keyboard" },
+    { value: "scan", label: "Scan" },
+    { value: "ink", label: "Handwrite" },
+    { value: "editor", label: "Editor" },
+];
 
 const CATEGORIES: { value: "auto" | SolverCategory; label: string }[] = [
     { value: "auto", label: "Auto detect" },
@@ -157,9 +173,7 @@ export function SolvePage(): React.ReactElement {
     const [systemError, setSystemError] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const [showScan, setShowScan] = useState(false);
-    const [showInk, setShowInk] = useState(false);
-    const [showEquationEditor, setShowEquationEditor] = useState(false);
+    const [inputMode, setInputMode] = useState<InputMode>("text");
     const [tutorMode, setTutorMode] = useState(false);
     const [visibleSteps, setVisibleSteps] = useState(1);
     const [checkMode, setCheckMode] = useState(false);
@@ -291,8 +305,7 @@ export function SolvePage(): React.ReactElement {
     const applyOcr = (text: string | null): void => {
         if (!text) return;
         setExpression(text);
-        setShowScan(false);
-        setShowInk(false);
+        setInputMode("text");
         notify("Text recognized", text);
         textareaRef.current?.focus();
     };
@@ -345,44 +358,6 @@ export function SolvePage(): React.ReactElement {
                         textareaRef={textareaRef}
                         onSolve={solve}
                         onClear={clear}
-                        toolbar={
-                            <>
-                                <Tooltip content="Visual equation editor" relationship="label">
-                                    <Button
-                                        appearance={showEquationEditor ? "primary" : "subtle"}
-                                        size="small"
-                                        icon={<MathFormulaRegular />}
-                                        aria-label="Visual equation editor"
-                                        aria-pressed={showEquationEditor}
-                                        onClick={() => setShowEquationEditor((value) => !value)}
-                                    />
-                                </Tooltip>
-                                <Tooltip content="Scan from photo" relationship="label">
-                                    <Button
-                                        appearance="subtle"
-                                        size="small"
-                                        icon={<CameraRegular />}
-                                        aria-label="Scan from photo"
-                                        onClick={() => {
-                                            setShowScan((value) => !value);
-                                            setShowInk(false);
-                                        }}
-                                    />
-                                </Tooltip>
-                                <Tooltip content="Write by hand" relationship="label">
-                                    <Button
-                                        appearance="subtle"
-                                        size="small"
-                                        icon={<PenRegular />}
-                                        aria-label="Write by hand"
-                                        onClick={() => {
-                                            setShowInk((value) => !value);
-                                            setShowScan(false);
-                                        }}
-                                    />
-                                </Tooltip>
-                            </>
-                        }
                     >
                         <div className="solve-options">
                             <Dropdown
@@ -474,32 +449,46 @@ export function SolvePage(): React.ReactElement {
                                 ) : null}
                             </div>
                         ) : null}
-                        {showScan ? (
+                        <TabList
+                            className="solve-modes"
+                            aria-label="Input mode"
+                            selectedValue={inputMode}
+                            onTabSelect={(_, data) => setInputMode(data.value as InputMode)}
+                        >
+                            {INPUT_MODES.map((mode) => (
+                                <Tab key={mode.value} value={mode.value}>
+                                    {mode.label}
+                                </Tab>
+                            ))}
+                        </TabList>
+                        {inputMode === "keyboard" ? (
+                            <MathKeyboard onInsert={insert} onDelete={backspace} />
+                        ) : null}
+                        {inputMode === "scan" ? (
                             <ScanPanel
                                 busy={ocr.busy}
                                 progress={ocr.progress}
                                 onFile={(file) => {
                                     void ocr.recognizeFile(file).then(applyOcr);
                                 }}
-                                onClose={() => setShowScan(false)}
+                                onClose={() => setInputMode("text")}
                             />
                         ) : null}
-                        {showInk ? (
+                        {inputMode === "ink" ? (
                             <InkPanel
                                 busy={ocr.busy}
                                 onRecognize={(dataUrl) => {
                                     void ocr.recognizeDataUrl(dataUrl, true).then(applyOcr);
                                 }}
-                                onClose={() => setShowInk(false)}
+                                onClose={() => setInputMode("text")}
                             />
                         ) : null}
                         {ocr.error ? <StateMessage kind="error" title={ocr.error} /> : null}
-                        <MathKeyboard onInsert={insert} onDelete={backspace} />
-                        {showEquationEditor ? (
+                        {inputMode === "editor" ? (
                             <EquationEditor
                                 onChange={setExpression}
                                 onSolve={solve}
-                                onClose={() => setShowEquationEditor(false)}
+                                onClose={() => setInputMode("text")}
                             />
                         ) : null}
                     </ExpressionInput>
@@ -526,24 +515,7 @@ export function SolvePage(): React.ReactElement {
                     ) : null}
                     {!busy && result && !result.error ? (
                         <>
-                            <ResultCard
-                                label="Result"
-                                actions={
-                                    <Button
-                                        appearance="subtle"
-                                        size="small"
-                                        icon={<CopyRegular />}
-                                        onClick={() =>
-                                            void copy(
-                                                result.raw || result.resultLatex,
-                                                "Result copied",
-                                            )
-                                        }
-                                    >
-                                        Copy
-                                    </Button>
-                                }
-                            >
+                            <ResultCard label="Result">
                                 <MathBlock latex={result.resultLatex || result.latex} />
                             </ResultCard>
                             {result.alternate ? (
@@ -635,7 +607,23 @@ export function SolvePage(): React.ReactElement {
                         </>
                     ) : null}
                     {!busy && exportable ? (
-                        <div className="solution-actions">
+                        <div className="solution-actions" role="group" aria-label="Result actions">
+                            <Tooltip content="Copy the result" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    size="small"
+                                    icon={<CopyRegular />}
+                                    aria-label="Copy result"
+                                    onClick={() =>
+                                        void copy(
+                                            exportable.raw || exportable.resultLatex,
+                                            "Result copied",
+                                        )
+                                    }
+                                >
+                                    Copy
+                                </Button>
+                            </Tooltip>
                             <Tooltip content="Copy a link to this solution" relationship="label">
                                 <Button
                                     appearance="subtle"
@@ -728,51 +716,56 @@ export function SolvePage(): React.ReactElement {
                 </section>
             </div>
 
-            <section className="history">
-                <div className="history__head">
+            <details className="history-panel">
+                <summary className="history__head">
                     <h2 className="history__title">
                         <HistoryRegular /> History
                     </h2>
+                    <span className="history__count">{history.entries.length} saved</span>
+                </summary>
+                <section className="history">
                     {history.entries.length ? (
-                        <Button appearance="subtle" size="small" onClick={history.clear}>
-                            Clear
-                        </Button>
+                        <div className="history__head">
+                            <Button appearance="subtle" size="small" onClick={history.clear}>
+                                Clear
+                            </Button>
+                        </div>
                     ) : null}
-                </div>
-                {history.error ? <StateMessage kind="error" title={history.error} /> : null}
-                {history.entries.length === 0 ? (
-                    <p className="history__empty">Solved problems will be listed here.</p>
-                ) : (
-                    <ul className="history__list">
-                        {history.entries.slice(0, 8).map((entry) => (
-                            <li key={entry.id} className="history__item">
-                                <button
-                                    type="button"
-                                    className="history__entry"
-                                    onClick={() => {
-                                        setExpression(entry.expression);
-                                        setResult(null);
-                                        setSystemResult(null);
-                                        setSystemError("");
-                                        setError("");
-                                        setCheckResult(null);
-                                        textareaRef.current?.focus();
-                                    }}
-                                >
-                                    {entry.expression}
-                                </button>
-                                <Button
-                                    appearance="subtle"
-                                    size="small"
-                                    icon={<DeleteRegular />}
-                                    aria-label={`Remove ${entry.expression}`}
-                                    onClick={() => history.remove(entry.id)}
-                                />
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+                    {history.error ? <StateMessage kind="error" title={history.error} /> : null}
+                    {history.entries.length === 0 ? (
+                        <p className="history__empty">Solved problems will be listed here.</p>
+                    ) : (
+                        <ul className="history__list">
+                            {history.entries.slice(0, 8).map((entry) => (
+                                <li key={entry.id} className="history__item">
+                                    <button
+                                        type="button"
+                                        className="history__entry"
+                                        onClick={() => {
+                                            setExpression(entry.expression);
+                                            setResult(null);
+                                            setSystemResult(null);
+                                            setSystemError("");
+                                            setError("");
+                                            setCheckResult(null);
+                                            textareaRef.current?.focus();
+                                        }}
+                                    >
+                                        {entry.expression}
+                                    </button>
+                                    <Button
+                                        appearance="subtle"
+                                        size="small"
+                                        icon={<DeleteRegular />}
+                                        aria-label={`Remove ${entry.expression}`}
+                                        onClick={() => history.remove(entry.id)}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            </details>
         </div>
     );
 }

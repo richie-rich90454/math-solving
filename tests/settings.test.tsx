@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SettingsDialog } from "../src/ui/components/SettingsDialog.js";
+import { DATA_CLEARED_EVENT, SettingsDialog } from "../src/ui/components/SettingsDialog.js";
+import { SettingsPage } from "../src/ui/pages/SettingsPage.js";
 import { ThemeControls } from "../src/ui/layout/ThemeControls.js";
 import { usePreferences } from "../src/ui/hooks/usePreferences.js";
 import type { StorageBackend } from "../src/storage/IndexedDBManager.js";
@@ -175,6 +176,70 @@ describe("Settings dialog", () => {
         expect(await screen.findByText("Local data cleared.")).toBeInTheDocument();
         expect(db.data.get("history")?.size).toBe(0);
         expect(db.data.get("preferences")?.size).toBe(0);
+    });
+
+    it("announces a data clear and resets the preference controls", async () => {
+        const user = userEvent.setup();
+        const onFontSize = vi.fn();
+        const onToggleTheme = vi.fn();
+        const onCleared = vi.fn();
+        window.addEventListener(DATA_CLEARED_EVENT, onCleared);
+        try {
+            render(
+                <SettingsDialog
+                    open
+                    onClose={vi.fn()}
+                    theme="dark"
+                    onToggleTheme={onToggleTheme}
+                    fontSize={18}
+                    onFontSize={onFontSize}
+                    db={new MemoryBackend()}
+                />,
+            );
+
+            await user.click(screen.getByRole("button", { name: "Clear local data" }));
+            await user.click(screen.getByRole("button", { name: "Clear data" }));
+
+            await waitFor(() => expect(onCleared).toHaveBeenCalledTimes(1));
+            expect(onFontSize).toHaveBeenCalledWith(16);
+            expect(onToggleTheme).toHaveBeenCalledTimes(1);
+        } finally {
+            window.removeEventListener(DATA_CLEARED_EVENT, onCleared);
+        }
+    });
+});
+
+describe("Settings page", () => {
+    it("shows the same controls as the dialog", () => {
+        render(<SettingsPage db={new MemoryBackend()} />);
+
+        expect(screen.getByRole("switch", { name: "Dark theme" })).toBeInTheDocument();
+        expect(screen.getByRole("radiogroup", { name: "Text size" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Export snapshot" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Import snapshot" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Clear local data" })).toBeInTheDocument();
+    });
+
+    it("changes the text size", async () => {
+        const user = userEvent.setup();
+        render(<SettingsPage />);
+
+        await user.click(screen.getByRole("radio", { name: "Large" }));
+
+        expect(screen.getByRole("radio", { name: "Large" })).toBeChecked();
+    });
+
+    it("clears local data after confirmation", async () => {
+        const user = userEvent.setup();
+        const db = new MemoryBackend();
+        await db.put("history", { id: "h1", expression: "1+1", resultLatex: "2", createdAt: 1 });
+
+        render(<SettingsPage db={db} />);
+        await user.click(screen.getByRole("button", { name: "Clear local data" }));
+        await user.click(screen.getByRole("button", { name: "Clear data" }));
+
+        expect(await screen.findByText("Local data cleared.")).toBeInTheDocument();
+        expect(db.data.get("history")?.size).toBe(0);
     });
 });
 

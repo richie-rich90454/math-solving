@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { ArrowSwapRegular } from "@fluentui/react-icons";
-import { Button, Checkbox, Dropdown, Field, Input, Option } from "@fluentui/react-components";
+import {
+    Button,
+    Checkbox,
+    Dropdown,
+    Field,
+    Input,
+    Option,
+    Tab,
+    TabList,
+} from "@fluentui/react-components";
+import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { PageHeader } from "../components/PageHeader.js";
 import { StepList } from "../components/StepList.js";
 import {
@@ -53,6 +63,27 @@ const geometryCalculator = new GeometryCalculator();
 
 const UNITS_VISIBLE_KEY = "kalveriel-units-visible";
 const UNITS_FILTERS_KEY = "kalveriel-units-filters";
+
+const TOOL_SECTIONS = [
+    { id: "units", label: "Units" },
+    { id: "algebra", label: "Algebra tools" },
+    { id: "matrix", label: "Matrix" },
+    { id: "geometry", label: "Geometry" },
+    { id: "number-theory", label: "Number theory" },
+    { id: "distributions", label: "Distributions" },
+    { id: "finance", label: "Finance" },
+] as const;
+
+type ToolSection = (typeof TOOL_SECTIONS)[number]["id"];
+
+function isToolSection(value: string | undefined): value is ToolSection {
+    return TOOL_SECTIONS.some((section) => section.id === value);
+}
+
+function initialToolSection(): ToolSection {
+    const hash = window.location.hash.replace(/^#/, "");
+    return isToolSection(hash) ? hash : "units";
+}
 
 interface RarityFilters {
     archaic: boolean;
@@ -532,6 +563,8 @@ function ParameterToolCard({
 }
 
 export function ToolsPage(): React.ReactElement {
+    const isMobile = useMediaQuery("(max-width: 899px)");
+    const [section, setSection] = useState<ToolSection>(initialToolSection);
     const [unitCategoryName, setUnitCategoryName] = useState(UNIT_CATEGORIES[0]!.name);
     const [fromUnit, setFromUnit] = useState(UNIT_CATEGORIES[0]!.units[0]!.id);
     const [toUnit, setToUnit] = useState(UNIT_CATEGORIES[0]!.units[1]!.id);
@@ -843,566 +876,642 @@ export function ToolsPage(): React.ReactElement {
     return (
         <div className="page">
             <PageHeader title="Tools" subtitle="Converters and calculators." />
+            <nav className="tools-nav" aria-label="Tool categories">
+                {isMobile ? (
+                    <Dropdown
+                        className="tools-nav__dropdown"
+                        aria-label="Tool category"
+                        selectedOptions={[section]}
+                        value={TOOL_SECTIONS.find((item) => item.id === section)?.label ?? "Units"}
+                        onOptionSelect={(_, data) => {
+                            const value =
+                                typeof data.optionValue === "string" ? data.optionValue : undefined;
+                            if (isToolSection(value)) setSection(value);
+                        }}
+                    >
+                        {TOOL_SECTIONS.map((item) => (
+                            <Option key={item.id} value={item.id}>
+                                {item.label}
+                            </Option>
+                        ))}
+                    </Dropdown>
+                ) : (
+                    <TabList
+                        className="tools-nav__tabs"
+                        selectedValue={section}
+                        onTabSelect={(_, data) => {
+                            const value = typeof data.value === "string" ? data.value : undefined;
+                            if (isToolSection(value)) setSection(value);
+                        }}
+                    >
+                        {TOOL_SECTIONS.map((item) => (
+                            <Tab key={item.id} value={item.id}>
+                                {item.label}
+                            </Tab>
+                        ))}
+                    </TabList>
+                )}
+            </nav>
             <div className="tools-grid">
-                <section className="tool-card" aria-labelledby="tool-units">
-                    <h2 className="tool-card__title" id="tool-units">
-                        Unit converter
-                    </h2>
-                    <div className="tool-card__body">
-                        <Field label="Category" className="tool-field">
-                            <Dropdown
-                                selectedOptions={[unitCategory.name]}
-                                value={unitCategory.name}
-                                onOptionSelect={(_, data) => {
-                                    const next =
-                                        UNIT_CATEGORIES.find(
-                                            (category) => category.name === data.optionValue,
-                                        ) ?? UNIT_CATEGORIES[0]!;
-                                    setUnitCategoryName(next.name);
-                                    setFromUnit(next.units[0]!.id);
-                                    setToUnit(next.units[1]?.id ?? next.units[0]!.id);
-                                }}
-                            >
-                                {UNIT_CATEGORIES.map((category) => (
-                                    <Option key={category.name} value={category.name}>
-                                        {category.name}
-                                    </Option>
-                                ))}
-                            </Dropdown>
-                        </Field>
-                        <Field label="Search units" className="tool-field">
-                            <Input
-                                placeholder="Name, alias or symbol"
-                                value={unitQuery}
-                                onChange={(_, data) => setUnitQuery(data.value)}
-                            />
-                        </Field>
-                        <div className="unit-filters" role="group" aria-label="Rarity filters">
-                            <Checkbox
-                                label="Archaic"
-                                checked={rarityFilters.archaic}
-                                onChange={() => toggleRarity("archaic")}
-                            />
-                            <Checkbox
-                                label="Exotic"
-                                checked={rarityFilters.exotic}
-                                onChange={() => toggleRarity("exotic")}
-                            />
-                            <span className="tool-note">
-                                {listedUnits.length} of {unitCategory.units.length} units
-                            </span>
-                        </div>
-                        <div className="tool-row">
-                            <Field label="From" className="tool-field">
+                {section === "units" ? (
+                    <section className="tool-card" aria-labelledby="tool-units">
+                        <h2 className="tool-card__title" id="tool-units">
+                            Unit converter
+                        </h2>
+                        <div className="tool-card__body">
+                            <Field label="Category" className="tool-field">
                                 <Dropdown
-                                    selectedOptions={[fromUnit]}
-                                    value={`${fromUnitName} (${fromUnitSymbol})`}
-                                    onOptionSelect={(_, data) =>
-                                        setFromUnit(data.optionValue ?? fromUnit)
-                                    }
+                                    selectedOptions={[unitCategory.name]}
+                                    value={unitCategory.name}
+                                    onOptionSelect={(_, data) => {
+                                        const next =
+                                            UNIT_CATEGORIES.find(
+                                                (category) => category.name === data.optionValue,
+                                            ) ?? UNIT_CATEGORIES[0]!;
+                                        setUnitCategoryName(next.name);
+                                        setFromUnit(next.units[0]!.id);
+                                        setToUnit(next.units[1]?.id ?? next.units[0]!.id);
+                                    }}
                                 >
-                                    {unitCategory.units.map((unit) => (
-                                        <Option key={unit.id} value={unit.id}>
-                                            {`${unit.name} (${unit.symbol})`}
+                                    {UNIT_CATEGORIES.map((category) => (
+                                        <Option key={category.name} value={category.name}>
+                                            {category.name}
                                         </Option>
                                     ))}
                                 </Dropdown>
                             </Field>
-                            <Button
-                                appearance="subtle"
-                                className="tool-swap"
-                                icon={<ArrowSwapRegular />}
-                                aria-label="Swap units"
-                                onClick={swapUnits}
-                            />
-                            <Field label="To" className="tool-field">
-                                <Dropdown
-                                    selectedOptions={[toUnit]}
-                                    value={`${toUnitName} (${toUnitSymbol})`}
-                                    onOptionSelect={(_, data) =>
-                                        setToUnit(data.optionValue ?? toUnit)
-                                    }
-                                >
-                                    {unitCategory.units.map((unit) => (
-                                        <Option key={unit.id} value={unit.id}>
-                                            {`${unit.name} (${unit.symbol})`}
-                                        </Option>
-                                    ))}
-                                </Dropdown>
+                            <Field label="Search units" className="tool-field">
+                                <Input
+                                    placeholder="Name, alias or symbol"
+                                    value={unitQuery}
+                                    onChange={(_, data) => setUnitQuery(data.value)}
+                                />
                             </Field>
-                        </div>
-                        <Field label="Value" className="tool-field">
-                            <Input
-                                inputMode="decimal"
-                                value={unitValue}
-                                onChange={(_, data) => setUnitValue(data.value)}
-                            />
-                        </Field>
-                        <p className="tool-result" aria-live="polite">
-                            {unitNumber !== null && !Number.isFinite(unitNumber)
-                                ? "Enter a number."
-                                : unitConverted !== null && unitNumber !== null
-                                  ? `${formatNumber(unitNumber)} ${fromUnitSymbol} = ${formatNumber(unitConverted)} ${toUnitSymbol}`
-                                  : "Enter a value to convert."}
-                        </p>
-                        <div className="unit-table-wrap">
-                            <table className="unit-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Unit</th>
-                                        <th scope="col">Value</th>
-                                        <th scope="col">System</th>
-                                        <th scope="col">Era</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {listedUnits.map((unit) => {
-                                        const visible = !hiddenUnits.has(unit.id);
-                                        const converted = unitConversionMap.get(unit.id);
-                                        return (
-                                            <tr
-                                                key={unit.id}
-                                                className={
-                                                    visible
-                                                        ? "unit-table__row"
-                                                        : "unit-table__row is-hidden"
-                                                }
-                                            >
-                                                <td>
-                                                    <Checkbox
-                                                        checked={visible}
-                                                        onChange={() =>
-                                                            toggleUnitVisibility(unit.id)
-                                                        }
-                                                        label={`${unit.name} (${unit.symbol})`}
-                                                    />
-                                                </td>
-                                                <td className="unit-table__value">
-                                                    {visible && converted !== undefined
-                                                        ? formatNumber(converted)
-                                                        : "—"}
-                                                </td>
-                                                <td>{unit.system}</td>
-                                                <td>
-                                                    <span
-                                                        className={`unit-rarity unit-rarity--${unit.rarity}`}
-                                                    >
-                                                        {unit.rarity}
-                                                    </span>{" "}
-                                                    {unit.era}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="tool-card" aria-labelledby="tool-triangle">
-                    <h2 className="tool-card__title" id="tool-triangle">
-                        Triangle solver
-                    </h2>
-                    <div className="tool-card__body">
-                        <div className="tool-input-grid tool-input-grid--3">
-                            {TRIANGLE_FIELDS.map((field) => (
-                                <Field key={field.key} label={field.label} className="tool-field">
-                                    <Input
-                                        inputMode="decimal"
-                                        value={triangleValues[field.key]}
-                                        onChange={(_, data) =>
-                                            setTriangleValue(field.key, data.value)
+                            <div className="unit-filters" role="group" aria-label="Rarity filters">
+                                <Checkbox
+                                    label="Archaic"
+                                    checked={rarityFilters.archaic}
+                                    onChange={() => toggleRarity("archaic")}
+                                />
+                                <Checkbox
+                                    label="Exotic"
+                                    checked={rarityFilters.exotic}
+                                    onChange={() => toggleRarity("exotic")}
+                                />
+                                <span className="tool-note">
+                                    {listedUnits.length} of {unitCategory.units.length} units
+                                </span>
+                            </div>
+                            <div className="tool-row">
+                                <Field label="From" className="tool-field">
+                                    <Dropdown
+                                        selectedOptions={[fromUnit]}
+                                        value={`${fromUnitName} (${fromUnitSymbol})`}
+                                        onOptionSelect={(_, data) =>
+                                            setFromUnit(data.optionValue ?? fromUnit)
                                         }
-                                    />
+                                    >
+                                        {unitCategory.units.map((unit) => (
+                                            <Option key={unit.id} value={unit.id}>
+                                                {`${unit.name} (${unit.symbol})`}
+                                            </Option>
+                                        ))}
+                                    </Dropdown>
                                 </Field>
-                            ))}
+                                <Button
+                                    appearance="subtle"
+                                    className="tool-swap"
+                                    icon={<ArrowSwapRegular />}
+                                    aria-label="Swap units"
+                                    onClick={swapUnits}
+                                />
+                                <Field label="To" className="tool-field">
+                                    <Dropdown
+                                        selectedOptions={[toUnit]}
+                                        value={`${toUnitName} (${toUnitSymbol})`}
+                                        onOptionSelect={(_, data) =>
+                                            setToUnit(data.optionValue ?? toUnit)
+                                        }
+                                    >
+                                        {unitCategory.units.map((unit) => (
+                                            <Option key={unit.id} value={unit.id}>
+                                                {`${unit.name} (${unit.symbol})`}
+                                            </Option>
+                                        ))}
+                                    </Dropdown>
+                                </Field>
+                            </div>
+                            <Field label="Value" className="tool-field">
+                                <Input
+                                    inputMode="decimal"
+                                    value={unitValue}
+                                    onChange={(_, data) => setUnitValue(data.value)}
+                                />
+                            </Field>
+                            <p className="tool-result" aria-live="polite">
+                                {unitNumber !== null && !Number.isFinite(unitNumber)
+                                    ? "Enter a number."
+                                    : unitConverted !== null && unitNumber !== null
+                                      ? `${formatNumber(unitNumber)} ${fromUnitSymbol} = ${formatNumber(unitConverted)} ${toUnitSymbol}`
+                                      : "Enter a value to convert."}
+                            </p>
+                            <div className="unit-table-wrap">
+                                <table className="unit-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Unit</th>
+                                            <th scope="col">Value</th>
+                                            <th scope="col">System</th>
+                                            <th scope="col">Era</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {listedUnits.map((unit) => {
+                                            const visible = !hiddenUnits.has(unit.id);
+                                            const converted = unitConversionMap.get(unit.id);
+                                            return (
+                                                <tr
+                                                    key={unit.id}
+                                                    className={
+                                                        visible
+                                                            ? "unit-table__row"
+                                                            : "unit-table__row is-hidden"
+                                                    }
+                                                >
+                                                    <td>
+                                                        <Checkbox
+                                                            checked={visible}
+                                                            onChange={() =>
+                                                                toggleUnitVisibility(unit.id)
+                                                            }
+                                                            label={`${unit.name} (${unit.symbol})`}
+                                                        />
+                                                    </td>
+                                                    <td className="unit-table__value">
+                                                        {visible && converted !== undefined
+                                                            ? formatNumber(converted)
+                                                            : "—"}
+                                                    </td>
+                                                    <td>{unit.system}</td>
+                                                    <td>
+                                                        <span
+                                                            className={`unit-rarity unit-rarity--${unit.rarity}`}
+                                                        >
+                                                            {unit.rarity}
+                                                        </span>{" "}
+                                                        {unit.era}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                        <div className="tool-actions">
-                            <Button appearance="primary" onClick={solveTriangle}>
-                                Solve
-                            </Button>
-                        </div>
-                        <div className="tool-output" aria-live="polite">
-                            {triangleError ? (
-                                <p className="tool-error" role="alert">
-                                    {triangleError}
-                                </p>
-                            ) : null}
-                            {triangleSolution ? (
-                                <>
-                                    <p className="tool-result">
-                                        <span>
-                                            a = {formatNumber(triangleSolution.sideA)}, b ={" "}
-                                            {formatNumber(triangleSolution.sideB)}, c ={" "}
-                                            {formatNumber(triangleSolution.sideC)}
-                                        </span>
-                                        <span>
-                                            A = {formatNumber(triangleSolution.angleA)}°, B ={" "}
-                                            {formatNumber(triangleSolution.angleB)}°, C ={" "}
-                                            {formatNumber(triangleSolution.angleC)}°
-                                        </span>
-                                        <span>Area = {formatNumber(triangleSolution.area)}</span>
-                                    </p>
-                                    {triangleSolution.alternate ? (
-                                        <div className="tool-alternate">
+                    </section>
+                ) : null}
+
+                {section === "algebra" ? (
+                    <>
+                        <section className="tool-card" aria-labelledby="tool-triangle">
+                            <h2 className="tool-card__title" id="tool-triangle">
+                                Triangle solver
+                            </h2>
+                            <div className="tool-card__body">
+                                <div className="tool-input-grid tool-input-grid--3">
+                                    {TRIANGLE_FIELDS.map((field) => (
+                                        <Field
+                                            key={field.key}
+                                            label={field.label}
+                                            className="tool-field"
+                                        >
+                                            <Input
+                                                inputMode="decimal"
+                                                value={triangleValues[field.key]}
+                                                onChange={(_, data) =>
+                                                    setTriangleValue(field.key, data.value)
+                                                }
+                                            />
+                                        </Field>
+                                    ))}
+                                </div>
+                                <div className="tool-actions">
+                                    <Button appearance="primary" onClick={solveTriangle}>
+                                        Solve
+                                    </Button>
+                                </div>
+                                <div className="tool-output" aria-live="polite">
+                                    {triangleError ? (
+                                        <p className="tool-error" role="alert">
+                                            {triangleError}
+                                        </p>
+                                    ) : null}
+                                    {triangleSolution ? (
+                                        <>
                                             <p className="tool-result">
                                                 <span>
-                                                    a ={" "}
-                                                    {formatNumber(triangleSolution.alternate.sideA)}
-                                                    , b ={" "}
-                                                    {formatNumber(triangleSolution.alternate.sideB)}
-                                                    , c ={" "}
-                                                    {formatNumber(triangleSolution.alternate.sideC)}
+                                                    a = {formatNumber(triangleSolution.sideA)}, b ={" "}
+                                                    {formatNumber(triangleSolution.sideB)}, c ={" "}
+                                                    {formatNumber(triangleSolution.sideC)}
                                                 </span>
                                                 <span>
-                                                    A ={" "}
-                                                    {formatNumber(
-                                                        triangleSolution.alternate.angleA,
-                                                    )}
-                                                    °, B ={" "}
-                                                    {formatNumber(
-                                                        triangleSolution.alternate.angleB,
-                                                    )}
-                                                    °, C ={" "}
-                                                    {formatNumber(
-                                                        triangleSolution.alternate.angleC,
-                                                    )}
-                                                    °
+                                                    A = {formatNumber(triangleSolution.angleA)}°, B
+                                                    = {formatNumber(triangleSolution.angleB)}°, C ={" "}
+                                                    {formatNumber(triangleSolution.angleC)}°
                                                 </span>
                                                 <span>
-                                                    Area ={" "}
-                                                    {formatNumber(triangleSolution.alternate.area)}
+                                                    Area = {formatNumber(triangleSolution.area)}
                                                 </span>
                                             </p>
-                                            <Steps steps={triangleSolution.alternate.steps} />
-                                        </div>
+                                            {triangleSolution.alternate ? (
+                                                <div className="tool-alternate">
+                                                    <p className="tool-result">
+                                                        <span>
+                                                            a ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.sideA,
+                                                            )}
+                                                            , b ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.sideB,
+                                                            )}
+                                                            , c ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.sideC,
+                                                            )}
+                                                        </span>
+                                                        <span>
+                                                            A ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.angleA,
+                                                            )}
+                                                            °, B ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.angleB,
+                                                            )}
+                                                            °, C ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.angleC,
+                                                            )}
+                                                            °
+                                                        </span>
+                                                        <span>
+                                                            Area ={" "}
+                                                            {formatNumber(
+                                                                triangleSolution.alternate.area,
+                                                            )}
+                                                        </span>
+                                                    </p>
+                                                    <Steps
+                                                        steps={triangleSolution.alternate.steps}
+                                                    />
+                                                </div>
+                                            ) : null}
+                                            <Steps steps={triangleSolution.steps} />
+                                        </>
                                     ) : null}
-                                    <Steps steps={triangleSolution.steps} />
-                                </>
-                            ) : null}
-                        </div>
-                    </div>
-                </section>
-
-                <section className="tool-card" aria-labelledby="tool-system">
-                    <h2 className="tool-card__title" id="tool-system">
-                        System solver
-                    </h2>
-                    <div className="tool-card__body">
-                        <Field label="Size" className="tool-field">
-                            <Dropdown
-                                selectedOptions={[String(systemSize)]}
-                                value={`${systemSize}x${systemSize}`}
-                                onOptionSelect={(_, data) => {
-                                    const size = Number(data.optionValue);
-                                    if (size === 2 || size === 3 || size === 4)
-                                        changeSystemSize(size);
-                                }}
-                            >
-                                {SYSTEM_SIZES.map((size) => (
-                                    <Option key={size} value={String(size)}>
-                                        {`${size}x${size}`}
-                                    </Option>
-                                ))}
-                            </Dropdown>
-                        </Field>
-                        <div className="tool-system">
-                            {systemCoeffs.map((row, r) => (
-                                <div
-                                    key={r}
-                                    className="tool-system-row"
-                                    style={{
-                                        gridTemplateColumns: `repeat(${systemSize}, minmax(0, 1fr)) auto minmax(0, 1fr)`,
-                                    }}
-                                >
-                                    {row.map((cell, c) => (
-                                        <Input
-                                            key={c}
-                                            aria-label={`Coefficient row ${r + 1} column ${c + 1}`}
-                                            inputMode="decimal"
-                                            value={cell}
-                                            onChange={(_, data) =>
-                                                updateSystemCoeff(r, c, data.value)
-                                            }
-                                        />
-                                    ))}
-                                    <span className="tool-system-row__equals">=</span>
-                                    <Input
-                                        aria-label={`Constant ${r + 1}`}
-                                        inputMode="decimal"
-                                        value={systemConstants[r] ?? ""}
-                                        onChange={(_, data) => updateSystemConstant(r, data.value)}
-                                    />
                                 </div>
-                            ))}
-                        </div>
-                        <div className="tool-actions">
-                            <Button appearance="primary" onClick={solveSystem}>
-                                Solve
-                            </Button>
-                        </div>
-                        <div className="tool-output" aria-live="polite">
-                            {systemError ? (
-                                <p className="tool-error" role="alert">
-                                    {systemError}
-                                </p>
-                            ) : null}
-                            {systemSolution ? (
-                                <>
-                                    {noSystemValues ? (
-                                        <p className="tool-note">{systemMessage}</p>
-                                    ) : (
-                                        <p className="tool-result">
-                                            {Object.entries(systemSolution.values)
-                                                .map(
-                                                    ([name, value]) =>
-                                                        `${name} = ${formatNumber(value)}`,
-                                                )
-                                                .join(", ")}
-                                        </p>
-                                    )}
-                                    <Steps steps={systemSolution.steps} />
-                                </>
-                            ) : null}
-                        </div>
-                    </div>
-                </section>
+                            </div>
+                        </section>
 
-                <section className="tool-card" aria-labelledby="tool-stats">
-                    <h2 className="tool-card__title" id="tool-stats">
-                        Statistics calculator
-                    </h2>
-                    <div className="tool-card__body">
-                        <Field label="Numbers" className="tool-field">
-                            <Input
-                                placeholder="e.g. 3, 8, 8, 12"
-                                value={statsList}
-                                onChange={(_, data) => {
-                                    setStatsList(data.value);
-                                    setStatsResult(null);
-                                    setStatsError("");
-                                }}
-                            />
-                        </Field>
-                        <Field label="Operation" className="tool-field">
-                            <Dropdown
-                                selectedOptions={[statsOp]}
-                                value={statLabel(statsOp)}
-                                onOptionSelect={(_, data) => {
-                                    const next = STAT_OPS.find((op) => op === data.optionValue);
-                                    if (next) {
-                                        setStatsOp(next);
-                                        setStatsResult(null);
-                                        setStatsError("");
-                                    }
-                                }}
-                            >
-                                {STAT_OPS.map((op) => (
-                                    <Option key={op} value={op}>
-                                        {statLabel(op)}
-                                    </Option>
-                                ))}
-                            </Dropdown>
-                        </Field>
-                        <div className="tool-actions">
-                            <Button appearance="primary" onClick={solveStats}>
-                                Calculate
-                            </Button>
-                        </div>
-                        <div className="tool-output" aria-live="polite">
-                            {statsError ? (
-                                <p className="tool-error" role="alert">
-                                    {statsError}
-                                </p>
-                            ) : null}
-                            {statsResult ? (
-                                <>
-                                    <p className="tool-result">{statsResult.resultLatex}</p>
-                                    <StepList steps={statsResult.steps} />
-                                </>
-                            ) : null}
-                        </div>
-                    </div>
-                </section>
-
-                <section className="tool-card" aria-labelledby="tool-matrix">
-                    <h2 className="tool-card__title" id="tool-matrix">
-                        Matrix calculator
-                    </h2>
-                    <div className="tool-card__body">
-                        <div className="tool-row">
-                            <Field label="Size" className="tool-field">
-                                <Dropdown
-                                    selectedOptions={[String(matrixSize)]}
-                                    value={`${matrixSize}x${matrixSize}`}
-                                    onOptionSelect={(_, data) => {
-                                        const size = Number(data.optionValue);
-                                        if (size === 2 || size === 3) changeMatrixSize(size);
-                                    }}
-                                >
-                                    <Option value="2">2x2</Option>
-                                    <Option value="3">3x3</Option>
-                                </Dropdown>
-                            </Field>
-                            <Field label="Operation" className="tool-field">
-                                <Dropdown
-                                    selectedOptions={[matrixOp]}
-                                    value={matrixOperation.label}
-                                    onOptionSelect={(_, data) => {
-                                        const next = MATRIX_OPS.find(
-                                            (op) => op.value === data.optionValue,
-                                        );
-                                        if (next) {
-                                            setMatrixOp(next.value);
-                                            setMatrixOutput(null);
-                                            setMatrixError("");
-                                        }
-                                    }}
-                                >
-                                    {MATRIX_OPS.map((op) => (
-                                        <Option key={op.value} value={op.value}>
-                                            {op.label}
-                                        </Option>
-                                    ))}
-                                </Dropdown>
-                            </Field>
-                        </div>
-                        <p className="tool-label">Matrix A</p>
-                        <MatrixInputs
-                            name="A"
-                            size={matrixSize}
-                            values={matrixA}
-                            onChange={(row, col, value) => updateMatrixCell("a", row, col, value)}
-                        />
-                        {usesMatrixB ? (
-                            <>
-                                <p className="tool-label">Matrix B</p>
-                                <MatrixInputs
-                                    name="B"
-                                    size={matrixSize}
-                                    values={matrixB}
-                                    onChange={(row, col, value) =>
-                                        updateMatrixCell("b", row, col, value)
-                                    }
-                                />
-                            </>
-                        ) : null}
-                        <div className="tool-actions">
-                            <Button appearance="primary" onClick={calculateMatrix}>
-                                Calculate
-                            </Button>
-                        </div>
-                        <div className="tool-output" aria-live="polite">
-                            {matrixError ? (
-                                <p className="tool-error" role="alert">
-                                    {matrixError}
-                                </p>
-                            ) : null}
-                            {matrixOutput ? (
-                                matrixOutput.kind === "number" ? (
-                                    <p className="tool-result">
-                                        Determinant = {formatNumber(matrixOutput.value)}
-                                    </p>
-                                ) : matrixOutput.kind === "numbers" ? (
-                                    <p className="tool-result">
-                                        λ = {matrixOutput.value.map(formatNumber).join(", ")}
-                                    </p>
-                                ) : (
-                                    <div
-                                        className="tool-result-matrix"
-                                        style={{
-                                            gridTemplateColumns: `repeat(${matrixOutput.value.length}, minmax(0, 1fr))`,
+                        <section className="tool-card" aria-labelledby="tool-system">
+                            <h2 className="tool-card__title" id="tool-system">
+                                System solver
+                            </h2>
+                            <div className="tool-card__body">
+                                <Field label="Size" className="tool-field">
+                                    <Dropdown
+                                        selectedOptions={[String(systemSize)]}
+                                        value={`${systemSize}x${systemSize}`}
+                                        onOptionSelect={(_, data) => {
+                                            const size = Number(data.optionValue);
+                                            if (size === 2 || size === 3 || size === 4)
+                                                changeSystemSize(size);
                                         }}
                                     >
-                                        {matrixOutput.value.flatMap((row, r) =>
-                                            row.map((cell, c) => (
-                                                <span
-                                                    key={`${r}-${c}`}
-                                                    className="tool-result-matrix__cell"
-                                                >
-                                                    {formatNumber(cell)}
-                                                </span>
-                                            )),
-                                        )}
-                                    </div>
-                                )
-                            ) : null}
-                        </div>
-                    </div>
-                </section>
+                                        {SYSTEM_SIZES.map((size) => (
+                                            <Option key={size} value={String(size)}>
+                                                {`${size}x${size}`}
+                                            </Option>
+                                        ))}
+                                    </Dropdown>
+                                </Field>
+                                <div className="tool-system">
+                                    {systemCoeffs.map((row, r) => (
+                                        <div
+                                            key={r}
+                                            className="tool-system-row"
+                                            style={{
+                                                gridTemplateColumns: `repeat(${systemSize}, minmax(0, 1fr)) auto minmax(0, 1fr)`,
+                                            }}
+                                        >
+                                            {row.map((cell, c) => (
+                                                <Input
+                                                    key={c}
+                                                    aria-label={`Coefficient row ${r + 1} column ${c + 1}`}
+                                                    inputMode="decimal"
+                                                    value={cell}
+                                                    onChange={(_, data) =>
+                                                        updateSystemCoeff(r, c, data.value)
+                                                    }
+                                                />
+                                            ))}
+                                            <span className="tool-system-row__equals">=</span>
+                                            <Input
+                                                aria-label={`Constant ${r + 1}`}
+                                                inputMode="decimal"
+                                                value={systemConstants[r] ?? ""}
+                                                onChange={(_, data) =>
+                                                    updateSystemConstant(r, data.value)
+                                                }
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="tool-actions">
+                                    <Button appearance="primary" onClick={solveSystem}>
+                                        Solve
+                                    </Button>
+                                </div>
+                                <div className="tool-output" aria-live="polite">
+                                    {systemError ? (
+                                        <p className="tool-error" role="alert">
+                                            {systemError}
+                                        </p>
+                                    ) : null}
+                                    {systemSolution ? (
+                                        <>
+                                            {noSystemValues ? (
+                                                <p className="tool-note">{systemMessage}</p>
+                                            ) : (
+                                                <p className="tool-result">
+                                                    {Object.entries(systemSolution.values)
+                                                        .map(
+                                                            ([name, value]) =>
+                                                                `${name} = ${formatNumber(value)}`,
+                                                        )
+                                                        .join(", ")}
+                                                </p>
+                                            )}
+                                            <Steps steps={systemSolution.steps} />
+                                        </>
+                                    ) : null}
+                                </div>
+                            </div>
+                        </section>
 
-                <section className="tool-card" aria-labelledby="tool-rearrange">
-                    <h2 className="tool-card__title" id="tool-rearrange">
-                        Equation rearranger
-                    </h2>
-                    <div className="tool-card__body">
-                        <Field label="Equation" className="tool-field">
-                            <Input
-                                placeholder="e.g. 2x + 3y = 6"
-                                value={equation}
-                                onChange={(_, data) => {
-                                    setEquation(data.value);
-                                    setRearranged(null);
-                                }}
+                        <section className="tool-card" aria-labelledby="tool-stats">
+                            <h2 className="tool-card__title" id="tool-stats">
+                                Statistics calculator
+                            </h2>
+                            <div className="tool-card__body">
+                                <Field label="Numbers" className="tool-field">
+                                    <Input
+                                        placeholder="e.g. 3, 8, 8, 12"
+                                        value={statsList}
+                                        onChange={(_, data) => {
+                                            setStatsList(data.value);
+                                            setStatsResult(null);
+                                            setStatsError("");
+                                        }}
+                                    />
+                                </Field>
+                                <Field label="Operation" className="tool-field">
+                                    <Dropdown
+                                        selectedOptions={[statsOp]}
+                                        value={statLabel(statsOp)}
+                                        onOptionSelect={(_, data) => {
+                                            const next = STAT_OPS.find(
+                                                (op) => op === data.optionValue,
+                                            );
+                                            if (next) {
+                                                setStatsOp(next);
+                                                setStatsResult(null);
+                                                setStatsError("");
+                                            }
+                                        }}
+                                    >
+                                        {STAT_OPS.map((op) => (
+                                            <Option key={op} value={op}>
+                                                {statLabel(op)}
+                                            </Option>
+                                        ))}
+                                    </Dropdown>
+                                </Field>
+                                <div className="tool-actions">
+                                    <Button appearance="primary" onClick={solveStats}>
+                                        Calculate
+                                    </Button>
+                                </div>
+                                <div className="tool-output" aria-live="polite">
+                                    {statsError ? (
+                                        <p className="tool-error" role="alert">
+                                            {statsError}
+                                        </p>
+                                    ) : null}
+                                    {statsResult ? (
+                                        <>
+                                            <p className="tool-result">{statsResult.resultLatex}</p>
+                                            <StepList steps={statsResult.steps} />
+                                        </>
+                                    ) : null}
+                                </div>
+                            </div>
+                        </section>
+                    </>
+                ) : null}
+
+                {section === "matrix" ? (
+                    <section className="tool-card" aria-labelledby="tool-matrix">
+                        <h2 className="tool-card__title" id="tool-matrix">
+                            Matrix calculator
+                        </h2>
+                        <div className="tool-card__body">
+                            <div className="tool-row">
+                                <Field label="Size" className="tool-field">
+                                    <Dropdown
+                                        selectedOptions={[String(matrixSize)]}
+                                        value={`${matrixSize}x${matrixSize}`}
+                                        onOptionSelect={(_, data) => {
+                                            const size = Number(data.optionValue);
+                                            if (size === 2 || size === 3) changeMatrixSize(size);
+                                        }}
+                                    >
+                                        <Option value="2">2x2</Option>
+                                        <Option value="3">3x3</Option>
+                                    </Dropdown>
+                                </Field>
+                                <Field label="Operation" className="tool-field">
+                                    <Dropdown
+                                        selectedOptions={[matrixOp]}
+                                        value={matrixOperation.label}
+                                        onOptionSelect={(_, data) => {
+                                            const next = MATRIX_OPS.find(
+                                                (op) => op.value === data.optionValue,
+                                            );
+                                            if (next) {
+                                                setMatrixOp(next.value);
+                                                setMatrixOutput(null);
+                                                setMatrixError("");
+                                            }
+                                        }}
+                                    >
+                                        {MATRIX_OPS.map((op) => (
+                                            <Option key={op.value} value={op.value}>
+                                                {op.label}
+                                            </Option>
+                                        ))}
+                                    </Dropdown>
+                                </Field>
+                            </div>
+                            <p className="tool-label">Matrix A</p>
+                            <MatrixInputs
+                                name="A"
+                                size={matrixSize}
+                                values={matrixA}
+                                onChange={(row, col, value) =>
+                                    updateMatrixCell("a", row, col, value)
+                                }
                             />
-                        </Field>
-                        <Field label="Variable" className="tool-field">
-                            <Input
-                                placeholder="e.g. y"
-                                value={variable}
-                                onChange={(_, data) => {
-                                    setVariable(data.value);
-                                    setRearranged(null);
-                                }}
-                            />
-                        </Field>
-                        <div className="tool-actions">
-                            <Button appearance="primary" onClick={solveEquation}>
-                                Solve
-                            </Button>
-                        </div>
-                        <div className="tool-output" aria-live="polite">
-                            {rearranged?.error ? (
-                                <p className="tool-error" role="alert">
-                                    {rearranged.error}
-                                </p>
+                            {usesMatrixB ? (
+                                <>
+                                    <p className="tool-label">Matrix B</p>
+                                    <MatrixInputs
+                                        name="B"
+                                        size={matrixSize}
+                                        values={matrixB}
+                                        onChange={(row, col, value) =>
+                                            updateMatrixCell("b", row, col, value)
+                                        }
+                                    />
+                                </>
                             ) : null}
-                            {rearranged && !rearranged.error ? (
-                                <p className="tool-result">{rearranged.result}</p>
-                            ) : null}
-                            {rearranged ? <Steps steps={rearranged.steps} /> : null}
+                            <div className="tool-actions">
+                                <Button appearance="primary" onClick={calculateMatrix}>
+                                    Calculate
+                                </Button>
+                            </div>
+                            <div className="tool-output" aria-live="polite">
+                                {matrixError ? (
+                                    <p className="tool-error" role="alert">
+                                        {matrixError}
+                                    </p>
+                                ) : null}
+                                {matrixOutput ? (
+                                    matrixOutput.kind === "number" ? (
+                                        <p className="tool-result">
+                                            Determinant = {formatNumber(matrixOutput.value)}
+                                        </p>
+                                    ) : matrixOutput.kind === "numbers" ? (
+                                        <p className="tool-result">
+                                            λ = {matrixOutput.value.map(formatNumber).join(", ")}
+                                        </p>
+                                    ) : (
+                                        <div
+                                            className="tool-result-matrix"
+                                            style={{
+                                                gridTemplateColumns: `repeat(${matrixOutput.value.length}, minmax(0, 1fr))`,
+                                            }}
+                                        >
+                                            {matrixOutput.value.flatMap((row, r) =>
+                                                row.map((cell, c) => (
+                                                    <span
+                                                        key={`${r}-${c}`}
+                                                        className="tool-result-matrix__cell"
+                                                    >
+                                                        {formatNumber(cell)}
+                                                    </span>
+                                                )),
+                                            )}
+                                        </div>
+                                    )
+                                ) : null}
+                            </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                ) : null}
 
-                <ParameterToolCard
-                    title="Geometry calculator"
-                    id="geometry"
-                    operations={GEOMETRY_OPS}
-                    compute={computeGeometry}
-                />
+                {section === "algebra" ? (
+                    <section className="tool-card" aria-labelledby="tool-rearrange">
+                        <h2 className="tool-card__title" id="tool-rearrange">
+                            Equation rearranger
+                        </h2>
+                        <div className="tool-card__body">
+                            <Field label="Equation" className="tool-field">
+                                <Input
+                                    placeholder="e.g. 2x + 3y = 6"
+                                    value={equation}
+                                    onChange={(_, data) => {
+                                        setEquation(data.value);
+                                        setRearranged(null);
+                                    }}
+                                />
+                            </Field>
+                            <Field label="Variable" className="tool-field">
+                                <Input
+                                    placeholder="e.g. y"
+                                    value={variable}
+                                    onChange={(_, data) => {
+                                        setVariable(data.value);
+                                        setRearranged(null);
+                                    }}
+                                />
+                            </Field>
+                            <div className="tool-actions">
+                                <Button appearance="primary" onClick={solveEquation}>
+                                    Solve
+                                </Button>
+                            </div>
+                            <div className="tool-output" aria-live="polite">
+                                {rearranged?.error ? (
+                                    <p className="tool-error" role="alert">
+                                        {rearranged.error}
+                                    </p>
+                                ) : null}
+                                {rearranged && !rearranged.error ? (
+                                    <p className="tool-result">{rearranged.result}</p>
+                                ) : null}
+                                {rearranged ? <Steps steps={rearranged.steps} /> : null}
+                            </div>
+                        </div>
+                    </section>
+                ) : null}
 
-                <ParameterToolCard
-                    title="Number theory"
-                    id="number-theory"
-                    operations={NUMBER_THEORY_OPS}
-                    compute={computeNumberTheory}
-                />
+                {section === "geometry" ? (
+                    <ParameterToolCard
+                        title="Geometry calculator"
+                        id="geometry"
+                        operations={GEOMETRY_OPS}
+                        compute={computeGeometry}
+                    />
+                ) : null}
 
-                <ParameterToolCard
-                    title="Distributions"
-                    id="distributions"
-                    operations={DISTRIBUTION_OPS}
-                    compute={computeDistribution}
-                />
+                {section === "number-theory" ? (
+                    <ParameterToolCard
+                        title="Number theory"
+                        id="number-theory"
+                        operations={NUMBER_THEORY_OPS}
+                        compute={computeNumberTheory}
+                    />
+                ) : null}
 
-                <ParameterToolCard
-                    title="Finance"
-                    id="finance"
-                    operations={FINANCE_OPS}
-                    compute={computeFinance}
-                />
+                {section === "distributions" ? (
+                    <ParameterToolCard
+                        title="Distributions"
+                        id="distributions"
+                        operations={DISTRIBUTION_OPS}
+                        compute={computeDistribution}
+                    />
+                ) : null}
+
+                {section === "finance" ? (
+                    <ParameterToolCard
+                        title="Finance"
+                        id="finance"
+                        operations={FINANCE_OPS}
+                        compute={computeFinance}
+                    />
+                ) : null}
             </div>
         </div>
     );

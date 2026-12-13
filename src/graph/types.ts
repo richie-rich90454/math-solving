@@ -34,7 +34,10 @@ export interface RegressionCurve {
 
 export interface ShadingSpec {
     fn: string;
-    orientation: "above" | "below";
+    /** "none" means a general region (see `less`) instead of a y-based half-plane. */
+    orientation: "above" | "below" | "none";
+    /** For a region: true shades `fn < 0`, false shades `fn > 0`. */
+    less?: boolean;
     color: string;
     scope: Record<string, number>;
 }

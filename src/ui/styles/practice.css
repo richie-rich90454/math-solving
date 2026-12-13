@@ -1,3 +1,39 @@
+.practice-flow {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.practice-flow__step {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--colorNeutralBackground2);
+    color: var(--colorNeutralForeground2);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.practice-flow__step.is-active {
+    background: var(--colorBrandBackground);
+    color: var(--colorNeutralForegroundOnBrand);
+}
+
+.practice-card {
+    padding: 20px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--app-radius-lg);
+    background: var(--colorNeutralBackground1);
+    box-shadow: var(--shadow2);
+}
+
+.practice-subheading {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
 .practice-setup,
 .practice-session,
 .practice-summary {
