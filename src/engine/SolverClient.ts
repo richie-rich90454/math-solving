@@ -1,6 +1,8 @@
 import type { SolverCategory, SolverResult } from "../types/index.js";
 import { SolverEngine } from "./SolverEngine.js";
 
+const CACHE_LIMIT = 50;
+
 interface Pending {
     resolve: (result: SolverResult) => void;
     reject: (error: Error) => void;
@@ -17,8 +19,38 @@ export class SolverClient {
     #worker: Worker | null = null;
     #pending = new Map<number, Pending>();
     #nextId = 1;
+    #cache = new Map<string, Promise<SolverResult>>();
 
     solve(expression: string, category?: SolverCategory, timeoutMs = 10000): Promise<SolverResult> {
+        const key = `${category ?? ""}|${expression}`;
+        const cached = this.#cache.get(key);
+        if (cached) {
+            this.#cache.delete(key);
+            this.#cache.set(key, cached);
+            return cached;
+        }
+
+        const promise = this.#solve(expression, category, timeoutMs);
+        this.#cache.set(key, promise);
+        if (this.#cache.size > CACHE_LIMIT) {
+            const oldest = this.#cache.keys().next().value;
+            if (oldest !== undefined) this.#cache.delete(oldest);
+        }
+        promise.catch(() => {
+            if (this.#cache.get(key) === promise) this.#cache.delete(key);
+        });
+        return promise;
+    }
+
+    dispose(): void {
+        this.#restart();
+    }
+
+    #solve(
+        expression: string,
+        category?: SolverCategory,
+        timeoutMs = 10000,
+    ): Promise<SolverResult> {
         if (typeof Worker === "undefined") {
             return Promise.resolve(new SolverEngine().solve(expression, category));
         }
@@ -34,10 +66,6 @@ export class SolverClient {
             this.#pending.set(id, { resolve, reject, timer });
             worker.postMessage({ id, expression, category });
         });
-    }
-
-    dispose(): void {
-        this.#restart();
     }
 
     #ensureWorker(): Worker {

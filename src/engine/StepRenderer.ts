@@ -1,6 +1,39 @@
-import katex from "katex";
 import "katex/dist/katex.min.css";
 import type { SolutionStep } from "../types/index.js";
+
+type Katex = typeof import("katex").default;
+
+let katex: Katex | null = null;
+let katexPromise: Promise<Katex> | null = null;
+
+function loadKatex(): Promise<Katex> {
+    return (katexPromise ??= import("katex").then((m) => {
+        katex = m.default;
+        return katex;
+    }));
+}
+
+function renderMath(el: HTMLElement, latex: string, fallback: string): void {
+    if (katex) {
+        try {
+            katex.render(latex, el, { displayMode: true, throwOnError: false });
+        } catch {
+            el.textContent = fallback;
+        }
+        return;
+    }
+    el.textContent = fallback;
+    loadKatex().then(
+        (k) => {
+            try {
+                k.render(latex, el, { displayMode: true, throwOnError: false });
+            } catch {
+                el.textContent = fallback;
+            }
+        },
+        () => {},
+    );
+}
 
 const ce = (
     tag: string,
@@ -19,11 +52,7 @@ export class StepRenderer {
 
         const resultSection = ce("div", { class: "step-renderer__result" });
         const resultMath = ce("div", { class: "step-renderer__math" });
-        try {
-            katex.render(resultLatex, resultMath, { displayMode: true, throwOnError: false });
-        } catch {
-            resultMath.textContent = resultLatex;
-        }
+        renderMath(resultMath, resultLatex, resultLatex);
         resultSection.appendChild(resultMath);
         container.appendChild(resultSection);
 
@@ -40,11 +69,7 @@ export class StepRenderer {
 
             if (step.latex) {
                 const mathEl = ce("div", { class: "step-renderer__math" });
-                try {
-                    katex.render(step.latex, mathEl, { displayMode: true, throwOnError: false });
-                } catch {
-                    mathEl.textContent = step.expression;
-                }
+                renderMath(mathEl, step.latex, step.expression);
                 li.appendChild(mathEl);
             } else if (step.expression) {
                 li.appendChild(ce("code", { class: "step-renderer__expr" }, [step.expression]));

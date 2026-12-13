@@ -1,6 +1,17 @@
-import { useMemo } from "react";
-import katex from "katex";
+import { useEffect, useMemo, useState } from "react";
 import "katex/dist/katex.min.css";
+
+type Katex = typeof import("katex").default;
+
+let katex: Katex | null = null;
+let katexPromise: Promise<Katex> | null = null;
+
+function loadKatex(): Promise<Katex> {
+    return (katexPromise ??= import("katex").then((m) => {
+        katex = m.default;
+        return katex;
+    }));
+}
 
 export function MathBlock({
     latex,
@@ -11,7 +22,24 @@ export function MathBlock({
     display?: boolean;
     className?: string;
 }): React.ReactElement {
+    const [loaded, setLoaded] = useState(katex !== null);
+
+    useEffect(() => {
+        if (loaded) return;
+        let active = true;
+        loadKatex().then(
+            () => {
+                if (active) setLoaded(true);
+            },
+            () => {},
+        );
+        return () => {
+            active = false;
+        };
+    }, [loaded]);
+
     const html = useMemo(() => {
+        if (!loaded || !katex) return null;
         try {
             return katex.renderToString(latex || "\\text{ }", {
                 displayMode: display,
@@ -20,7 +48,7 @@ export function MathBlock({
         } catch {
             return null;
         }
-    }, [latex, display]);
+    }, [latex, display, loaded]);
 
     if (!html) return <code className={className}>{latex}</code>;
     return (
