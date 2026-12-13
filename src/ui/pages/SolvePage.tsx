@@ -618,10 +618,7 @@ export function SolvePage(): React.ReactElement {
                                     onClick={() => {
                                         void import("../lib/shareSolution.js").then((m) =>
                                             copy(
-                                                m.shareUrl(
-                                                    expression,
-                                                    category as ShareCategory,
-                                                ),
+                                                m.shareUrl(expression, category as ShareCategory),
                                                 "Link copied",
                                             ),
                                         );
