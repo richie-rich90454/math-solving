@@ -39,4 +39,11 @@ test.describe("tools page", () => {
         await rearranger.getByRole("button", { name: "Solve" }).click();
         await expect(rearranger.locator(".tool-result")).toContainText("y =");
     });
+
+    test("solves a linear system", async ({ page }) => {
+        await page.goto("/#/tools");
+        const system = page.locator("section[aria-labelledby='tool-system']");
+        await system.getByRole("button", { name: "Solve" }).click();
+        await expect(system.locator(".tool-result").first()).toContainText("x = 1");
+    });
 });

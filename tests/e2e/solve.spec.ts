@@ -21,4 +21,11 @@ test.describe("solve page", () => {
         await page.getByRole("tab", { name: "Tools" }).click();
         await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
     });
+
+    test("keeps solved problems in history", async ({ page }) => {
+        await page.goto("/#/solve");
+        await page.getByLabel("Math expression").fill("7*6");
+        await page.getByRole("button", { name: "Solve" }).click();
+        await expect(page.locator(".history__entry").first()).toHaveText("7*6");
+    });
 });
