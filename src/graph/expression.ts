@@ -71,7 +71,7 @@ export function normalizeExpression(raw: string): string {
     value = value.replace(/(?<![A-Za-z_$])e(?![A-Za-z0-9_$])/g, "E");
 
     // 2x, 3(x+1), )(, ](
-    value = value.replace(/(?<![\w.])(\d+(?:\.\d+)?|\)|\])\s*(?=[A-Za-z(\[])/g, "$1*");
+    value = value.replace(/(?<![\w.])(\d+(?:\.\d+)?|\)|\])\s*(?=[A-Za-z([])/g, "$1*");
 
     // x(x+1) -> x*(x+1), but leave sin(x) and friends alone.
     value = value.replace(/([A-Za-z_][A-Za-z0-9_]*)\s*\(/g, (match: string, name: string): string =>

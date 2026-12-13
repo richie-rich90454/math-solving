@@ -1,16 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export function useMediaQuery(query: string): boolean {
-    const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
-
-    useEffect(() => {
-        const media = window.matchMedia?.(query);
-        if (!media) return;
-        const onChange = () => setMatches(media.matches);
-        media.addEventListener("change", onChange);
-        setMatches(media.matches);
-        return () => media.removeEventListener("change", onChange);
-    }, [query]);
-
-    return matches;
+    const subscribe = useCallback(
+        (onChange: () => void) => {
+            const media = window.matchMedia?.(query);
+            if (!media) return () => {};
+            media.addEventListener("change", onChange);
+            return () => media.removeEventListener("change", onChange);
+        },
+        [query],
+    );
+    const getSnapshot = useCallback(() => window.matchMedia?.(query).matches ?? false, [query]);
+    return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }

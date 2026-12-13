@@ -72,5 +72,12 @@ export default defineConfig({
         include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
         environment: "jsdom",
         setupFiles: ["tests/setup.ts"],
+        coverage: {
+            provider: "v8",
+            reporter: ["text-summary"],
+            include: ["src/**/*.{ts,tsx}"],
+            exclude: ["src/**/*.d.ts", "src/main.tsx", "src/vite-env.d.ts", "src/pwa.d.ts"],
+            thresholds: { statements: 65, branches: 60, functions: 59, lines: 66 },
+        },
     },
 });

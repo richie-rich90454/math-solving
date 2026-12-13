@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../src/ui/app/App.js";
+
+// The PWA virtual module is supplied by the Vite plugin, which jsdom tests do not run.
+vi.mock("virtual:pwa-register", () => ({ registerSW: () => () => undefined }));
 
 describe("Solve page", () => {
     it("solves an expression", async () => {
@@ -53,6 +56,16 @@ describe("Solve page", () => {
         const card = screen.getByText("System solution").closest(".result-card");
         expect(card).toHaveTextContent("x = 2");
         expect(card).toHaveTextContent("y = 1");
+    });
+
+    it("toggles the visual equation editor", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        expect(document.querySelector("math-field")).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Visual equation editor" }));
+        expect(document.querySelector("math-field")).not.toBeNull();
+        await user.click(screen.getByRole("button", { name: "Close" }));
+        expect(document.querySelector("math-field")).toBeNull();
     });
 });
 

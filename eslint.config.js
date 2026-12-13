@@ -12,6 +12,7 @@ export default tseslint.config(
             "coverage/**",
             "playwright-report/**",
             "test-results/**",
+            "public/tesseract/**",
         ],
     },
     js.configs.recommended,
@@ -29,6 +30,11 @@ export default tseslint.config(
             ...reactHooks.configs.recommended.rules,
             ...jsxA11y.configs.recommended.rules,
             "@typescript-eslint/no-explicit-any": "error",
+            "@typescript-eslint/no-unused-vars": [
+                "error",
+                { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+            ],
+            "react-hooks/preserve-manual-memoization": "off",
             "@typescript-eslint/no-unused-expressions": [
                 "error",
                 { allowShortCircuit: true, allowTernary: true, allowTaggedTemplates: true },

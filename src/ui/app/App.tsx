@@ -117,12 +117,13 @@ export function App(): React.ReactElement {
                     </MessageBarActions>
                 </MessageBar>
             ) : null}
-            <CommandPalette
-                open={paletteOpen}
-                routes={ROUTES}
-                onClose={() => setPaletteOpen(false)}
-                onNavigate={navigate}
-            />
+            {paletteOpen ? (
+                <CommandPalette
+                    routes={ROUTES}
+                    onClose={() => setPaletteOpen(false)}
+                    onNavigate={navigate}
+                />
+            ) : null}
         </FluentProvider>
     );
 }

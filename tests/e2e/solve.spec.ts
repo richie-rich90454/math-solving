@@ -46,4 +46,16 @@ test.describe("solve page", () => {
         await expect(page.getByText("2 of 2 steps")).toBeVisible();
         await expect(page.getByText("All steps shown.")).toBeVisible();
     });
+
+    test("solves an expression typed into the visual equation editor", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByRole("button", { name: "Visual equation editor" }).click();
+        const field = page.locator("math-field");
+        await expect(field).toBeVisible();
+        await page.waitForFunction(() => Boolean(customElements.get("math-field")));
+        await field.click();
+        await field.pressSequentially("2^3");
+        await page.getByRole("button", { name: "Solve" }).first().click();
+        await expect(page.locator(".result-card").first()).toContainText("8");
+    });
 });

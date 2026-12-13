@@ -24,7 +24,8 @@ jobs:
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm exec tsc --noEmit
-            - run: pnpm test -- --run
+            - run: pnpm exec eslint .
+            - run: pnpm test -- --run --coverage
             - run: pnpm exec oxfmt --check .
             - run: pnpm build
 

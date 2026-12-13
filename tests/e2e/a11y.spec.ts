@@ -1,0 +1,24 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+for (const path of ["/solve", "/graph", "/practice", "/formulas", "/tools"]) {
+    test(`${path} has no accessibility violations`, async ({ page }) => {
+        await page.goto(path);
+        await page.locator("h1").first().waitFor();
+        const results = await new AxeBuilder({ page })
+            // Fluent's Tabster focus sentinels are aria-hidden by design.
+            .exclude("[data-tabster-dummy]")
+            .analyze();
+        expect(
+            results.violations.map((violation) => ({
+                id: violation.id,
+                impact: violation.impact,
+                nodes: violation.nodes.map((node) => ({
+                    target: node.target.join(" "),
+                    html: node.html,
+                    why: node.failureSummary,
+                })),
+            })),
+        ).toEqual([]);
+    });
+}

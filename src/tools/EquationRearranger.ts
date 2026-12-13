@@ -57,7 +57,7 @@ export class EquationRearranger {
                 steps.push(`Result: ${result}`);
                 return { result, steps };
             }
-            const roots = splitRoots(raw.replace(/^[\[{]/, "").replace(/[\]}]$/, ""));
+            const roots = splitRoots(raw.replace(/^[[{]/, "").replace(/[\]}]$/, ""));
             if (roots.length === 0) return fail(`No solution for ${target} found.`);
 
             steps.push(`Solve for ${target}: ${roots.join(" or ")}`);

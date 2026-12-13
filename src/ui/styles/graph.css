@@ -245,6 +245,16 @@
     margin-top: 12px;
 }
 
+.graph-select {
+    padding: 5px 8px;
+    border: 1px solid var(--colorNeutralStroke1);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorNeutralBackground1);
+    color: var(--colorNeutralForeground1);
+    font-family: var(--fontFamilyBase);
+    font-size: var(--fontSizeBase300);
+}
+
 .graph-csv__fit {
     margin: 12px 0 0;
     color: var(--colorNeutralForeground2);

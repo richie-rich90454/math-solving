@@ -7,7 +7,7 @@ export class CalculusSolver {
         const steps: SolutionStep[] = [];
         const e = expression.toLowerCase().replace(/\s+/g, "");
         let result = "";
-        let resultLatex = "";
+        let resultLatex: string;
 
         if (e.startsWith("d/dx") || e.includes("derivative") || e.includes("differentiate")) {
             const fn = expression

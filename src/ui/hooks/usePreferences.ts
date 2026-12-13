@@ -29,14 +29,14 @@ export function usePreferences(): {
     setTheme: (theme: ThemeMode) => void;
     setFontSize: (size: FontSize) => void;
 } {
-    const managerRef = useRef<ThemeManager | null>(null);
-    managerRef.current ??= new ThemeManager();
-    const manager = managerRef.current;
-
+    const [manager] = useState(() => new ThemeManager());
     const [theme, setThemeState] = useState<ThemeMode>(() => manager.init());
     const [fontSize, setFontSizeState] = useState<FontSize>(readFont);
     const latest = useRef({ theme, fontSize });
-    latest.current = { theme, fontSize };
+
+    useEffect(() => {
+        latest.current = { theme, fontSize };
+    }, [theme, fontSize]);
 
     useEffect(() => {
         new PreferencesStore(getAppDb())
@@ -67,7 +67,9 @@ export function usePreferences(): {
         (next: ThemeMode) => {
             manager.set(next);
             setThemeState(next);
-            persist({ theme: next, fontSize: latest.current.fontSize });
+            const nextState = { theme: next, fontSize: latest.current.fontSize };
+            latest.current = nextState;
+            persist(nextState);
         },
         [manager, persist],
     );
@@ -75,7 +77,9 @@ export function usePreferences(): {
     const setFontSize = useCallback(
         (next: FontSize) => {
             setFontSizeState(next);
-            persist({ theme: latest.current.theme, fontSize: next });
+            const nextState = { theme: latest.current.theme, fontSize: next };
+            latest.current = nextState;
+            persist(nextState);
         },
         [persist],
     );

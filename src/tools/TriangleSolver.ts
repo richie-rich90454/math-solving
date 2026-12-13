@@ -180,9 +180,8 @@ export class TriangleSolver {
             );
         }
 
-        let area = 0;
         const s = (a + b + c) / 2;
-        area = Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c)));
+        const area = Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c)));
         steps.push(`Area = sqrt(s(s-a)(s-b)(s-c)) with s = ${fmt(s)} = ${fmt(area)}`);
 
         const alternate = this.#secondSolution(

@@ -1,0 +1,43 @@
+.equation-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--colorNeutralStroke1);
+    border-radius: var(--app-radius-md);
+    background: var(--colorNeutralBackground2);
+}
+
+.equation-editor__field {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--app-radius-sm);
+    background: var(--colorNeutralBackground1);
+    font-size: 20px;
+}
+
+.equation-editor:focus-within .equation-editor__field {
+    border-color: var(--colorBrandStroke1);
+}
+
+.equation-editor__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.equation-editor__hint {
+    font-size: 12px;
+    color: var(--colorNeutralForeground2);
+}
+
+.equation-editor__buttons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}

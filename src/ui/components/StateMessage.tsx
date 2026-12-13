@@ -16,7 +16,7 @@ export function StateMessage({
             className={`state-message state-message--${kind}`}
             role={kind === "error" ? "alert" : "status"}
         >
-            {kind === "loading" ? <Spinner size="tiny" /> : null}
+            {kind === "loading" ? <Spinner size="tiny" aria-hidden /> : null}
             <div>
                 <p className="state-message__title">{title}</p>
                 {detail ? <p className="state-message__detail">{detail}</p> : null}

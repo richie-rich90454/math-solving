@@ -73,7 +73,14 @@
         "vitest": "^5.1.2",
         "workbox-precaching": "^7.4.1",
         "workbox-routing": "^7.4.1",
-        "workbox-strategies": "^7.4.1"
+        "workbox-strategies": "^7.4.1",
+        "workbox-window": "^7.4.1"
     },
+    "size-limit": [
+        { "name": "main bundle", "path": "dist/assets/index-*.js", "limit": "1400 kB" },
+        { "name": "solver worker", "path": "dist/assets/solver.worker-*.js", "limit": "1000 kB" },
+        { "name": "KaTeX (lazy)", "path": "dist/assets/katex-*.js", "limit": "300 kB" },
+        { "name": "MathLive (lazy)", "path": "dist/assets/mathlive.min-*.js", "limit": "820 kB" }
+    ],
     "packageManager": "pnpm@12.14.0"
 }

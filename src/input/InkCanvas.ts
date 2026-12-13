@@ -122,7 +122,6 @@ export class InkCanvas {
     #redrawSvg(): void {
         this.#ctx.clearRect(0, 0, this.#canvas.width, this.#canvas.height);
         this.#svg.innerHTML = "";
-        let idx = 0;
         for (const stroke of this.#strokes) {
             const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
             const outlinePoints = getStroke(stroke.points, {
@@ -135,7 +134,6 @@ export class InkCanvas {
             path.setAttribute("d", d);
             path.setAttribute("fill", "#00A6A680");
             this.#svg.appendChild(path);
-            idx++;
         }
     }
 }

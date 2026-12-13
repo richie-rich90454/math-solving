@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog, DialogBody, DialogSurface, Input } from "@fluentui/react-components";
 import type { AppRoute } from "../routes.js";
 import "../styles/command-palette.css";
 
 export function CommandPalette({
-    open,
     routes,
     onClose,
     onNavigate,
 }: {
-    open: boolean;
     routes: AppRoute[];
     onClose: () => void;
     onNavigate: (path: string) => void;
@@ -26,12 +24,6 @@ export function CommandPalette({
             .slice(0, 8);
     }, [query, routes]);
 
-    useEffect(() => {
-        if (!open) return;
-        setQuery("");
-        setActive(0);
-    }, [open]);
-
     const choose = (route: AppRoute | undefined): void => {
         if (!route) return;
         onNavigate(route.path);
@@ -39,12 +31,7 @@ export function CommandPalette({
     };
 
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(_, data) => {
-                if (!data.open) onClose();
-            }}
-        >
+        <Dialog open onOpenChange={(_, data) => !data.open && onClose()}>
             <DialogSurface aria-label="Command palette">
                 <DialogBody>
                     <Input
@@ -73,10 +60,17 @@ export function CommandPalette({
                             <li
                                 key={route.path}
                                 role="option"
+                                tabIndex={0}
                                 aria-selected={index === active}
                                 className={`command-palette__item ${index === active ? "command-palette__item--active" : ""}`}
                                 onMouseEnter={() => setActive(index)}
                                 onClick={() => choose(route)}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                        event.preventDefault();
+                                        choose(route);
+                                    }
+                                }}
                             >
                                 {route.icon}
                                 <span>{route.title}</span>

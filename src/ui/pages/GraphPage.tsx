@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Checkbox, Field, Input, Option, Select, Slider } from "@fluentui/react-components";
+import { Button, Checkbox, Field, Input, Slider } from "@fluentui/react-components";
 import {
     AddRegular,
     ArrowResetRegular,
@@ -116,7 +116,7 @@ function FeatureList({
     if (items.length === 0) return null;
     return (
         <div className="graph-features__group">
-            <h3 className="graph-features__title">{title}</h3>
+            <h2 className="graph-features__title">{title}</h2>
             <ul className="graph-features__list">
                 {items.map((item, index) => (
                     <li key={`${item}-${index}`}>{item}</li>
@@ -600,16 +600,18 @@ export function GraphPage(): React.ReactElement {
                             Clear data
                         </Button>
                         <Field label="Regression">
-                            <Select
+                            <select
+                                className="graph-select"
+                                aria-label="Regression"
                                 value={regressionKind}
-                                onChange={(_, data) =>
-                                    setRegressionKind(data.value as RegressionKind)
+                                onChange={(event) =>
+                                    setRegressionKind(event.target.value as RegressionKind)
                                 }
                             >
-                                <Option value="linear">Linear</Option>
-                                <Option value="quadratic">Quadratic</Option>
-                                <Option value="exponential">Exponential</Option>
-                            </Select>
+                                <option value="linear">Linear</option>
+                                <option value="quadratic">Quadratic</option>
+                                <option value="exponential">Exponential</option>
+                            </select>
                         </Field>
                     </div>
                     {csvError ? (

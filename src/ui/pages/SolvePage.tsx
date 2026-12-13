@@ -9,12 +9,14 @@ import {
     DeleteRegular,
     DismissCircleRegular,
     HistoryRegular,
+    MathFormulaRegular,
     PenRegular,
     PrintRegular,
     ShareRegular,
 } from "@fluentui/react-icons";
 import { PageHeader } from "../components/PageHeader.js";
 import { ExpressionInput } from "../components/ExpressionInput.js";
+import { EquationEditor } from "../components/EquationEditor.js";
 import { MathKeyboard } from "../components/MathKeyboard.js";
 import { MathBlock } from "../components/MathBlock.js";
 import { ResultCard } from "../components/ResultCard.js";
@@ -34,7 +36,6 @@ import {
 } from "../lib/shareSolution.js";
 import { downloadTex, solutionToTex } from "../lib/exportSolution.js";
 import { toLatex } from "../lib/toLatex.js";
-import { SolverEngine } from "../../engine/SolverEngine.js";
 import { SolverClient } from "../../engine/SolverClient.js";
 import { SystemSolver } from "../../tools/SystemSolver.js";
 import type {
@@ -150,17 +151,13 @@ function systemToResult(expression: string, solution: SystemSolution): SolverRes
 }
 
 export function SolvePage(): React.ReactElement {
-    const clientRef = useRef<SolverClient | null>(null);
-    clientRef.current ??= new SolverClient();
-    const client = clientRef.current;
+    const [client] = useState(() => new SolverClient());
+    const [shared] = useState(() => decodeShare(window.location.search));
 
     useEffect(() => () => client.dispose(), [client]);
 
-    const sharedRef = useRef(decodeShare(window.location.search));
-    const [expression, setExpression] = useState(sharedRef.current?.q ?? "");
-    const [category, setCategory] = useState<"auto" | SolverCategory>(
-        sharedRef.current?.category ?? "auto",
-    );
+    const [expression, setExpression] = useState(shared?.q ?? "");
+    const [category, setCategory] = useState<"auto" | SolverCategory>(shared?.category ?? "auto");
     const [result, setResult] = useState<SolverResult | null>(null);
     const [systemResult, setSystemResult] = useState<SystemSolution | null>(null);
     const [systemError, setSystemError] = useState("");
@@ -168,6 +165,7 @@ export function SolvePage(): React.ReactElement {
     const [busy, setBusy] = useState(false);
     const [showScan, setShowScan] = useState(false);
     const [showInk, setShowInk] = useState(false);
+    const [showEquationEditor, setShowEquationEditor] = useState(false);
     const [tutorMode, setTutorMode] = useState(false);
     const [visibleSteps, setVisibleSteps] = useState(1);
     const [checkMode, setCheckMode] = useState(false);
@@ -204,6 +202,7 @@ export function SolvePage(): React.ReactElement {
                 }
                 const next = await client.solve(input, cat === "auto" ? undefined : cat);
                 setResult(next);
+                setVisibleSteps(1);
                 if (!next.error) history.add(input, next.resultLatex);
             } catch (e) {
                 setResult(null);
@@ -219,21 +218,18 @@ export function SolvePage(): React.ReactElement {
         void solveExpression(expression, category);
     }, [solveExpression, expression, category]);
 
+    const sharedPending = useRef(shared);
     useEffect(() => {
-        const shared = sharedRef.current;
-        if (!shared) return;
+        const pending = sharedPending.current;
+        if (!pending) return;
         // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
         const timer = setTimeout(() => {
-            if (!sharedRef.current) return;
-            sharedRef.current = null;
-            void solveExpression(shared.q, shared.category);
+            if (!sharedPending.current) return;
+            sharedPending.current = null;
+            void solveExpression(pending.q, pending.category);
         }, 0);
         return () => clearTimeout(timer);
     }, [solveExpression]);
-
-    useEffect(() => {
-        setVisibleSteps(1);
-    }, [result]);
 
     const clear = (): void => {
         setExpression("");
@@ -330,6 +326,16 @@ export function SolvePage(): React.ReactElement {
                         onClear={clear}
                         toolbar={
                             <>
+                                <Tooltip content="Visual equation editor" relationship="label">
+                                    <Button
+                                        appearance={showEquationEditor ? "primary" : "subtle"}
+                                        size="small"
+                                        icon={<MathFormulaRegular />}
+                                        aria-label="Visual equation editor"
+                                        aria-pressed={showEquationEditor}
+                                        onClick={() => setShowEquationEditor((value) => !value)}
+                                    />
+                                </Tooltip>
                                 <Tooltip content="Scan from photo" relationship="label">
                                     <Button
                                         appearance="subtle"
@@ -460,6 +466,13 @@ export function SolvePage(): React.ReactElement {
                         ) : null}
                         {ocr.error ? <StateMessage kind="error" title={ocr.error} /> : null}
                         <MathKeyboard onInsert={insert} onDelete={backspace} />
+                        {showEquationEditor ? (
+                            <EquationEditor
+                                onChange={setExpression}
+                                onSolve={solve}
+                                onClose={() => setShowEquationEditor(false)}
+                            />
+                        ) : null}
                     </ExpressionInput>
                 </section>
 

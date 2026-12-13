@@ -72,10 +72,6 @@ function writeJson(key: string, value: unknown): void {
     }
 }
 
-function emptySrs(): SrsState {
-    return { cards: {}, stats: {}, updatedAt: Date.now() };
-}
-
 function cardId(problem: PracticeProblem): string {
     return `${problem.category}:${problem.question.trim().toLowerCase()}`;
 }
