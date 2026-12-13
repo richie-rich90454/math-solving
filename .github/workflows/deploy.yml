@@ -36,7 +36,7 @@ jobs:
             - run: pnpm exec vite build --base=/${{ github.event.repository.name }}/
             - run: node scripts/prerender.mjs
             - uses: actions/configure-pages@v5
-            - uses: actions/upload-pages-artifact@v3
+            - uses: actions/upload-pages-artifact@v4
               with:
                   path: dist
             - id: deployment
