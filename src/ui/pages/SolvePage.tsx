@@ -27,13 +27,7 @@ import { InkPanel } from "../components/InkPanel.js";
 import { useTesseract } from "../hooks/useTesseract.js";
 import { useHistory } from "../hooks/useHistory.js";
 import { useNotify } from "../lib/toast.js";
-import {
-    checkWork,
-    decodeShare,
-    shareUrl,
-    type CheckResult,
-    type ShareCategory,
-} from "../lib/shareSolution.js";
+import type { CheckResult, ShareCategory } from "../lib/shareSolution.js";
 import { downloadTex, solutionToTex } from "../lib/exportSolution.js";
 import { toLatex } from "../lib/toLatex.js";
 import { SolverClient } from "../../engine/SolverClient.js";
@@ -152,12 +146,11 @@ function systemToResult(expression: string, solution: SystemSolution): SolverRes
 
 export function SolvePage(): React.ReactElement {
     const [client] = useState(() => new SolverClient());
-    const [shared] = useState(() => decodeShare(window.location.search));
 
     useEffect(() => () => client.dispose(), [client]);
 
-    const [expression, setExpression] = useState(shared?.q ?? "");
-    const [category, setCategory] = useState<"auto" | SolverCategory>(shared?.category ?? "auto");
+    const [expression, setExpression] = useState("");
+    const [category, setCategory] = useState<"auto" | SolverCategory>("auto");
     const [result, setResult] = useState<SolverResult | null>(null);
     const [systemResult, setSystemResult] = useState<SystemSolution | null>(null);
     const [systemError, setSystemError] = useState("");
@@ -218,17 +211,23 @@ export function SolvePage(): React.ReactElement {
         void solveExpression(expression, category);
     }, [solveExpression, expression, category]);
 
-    const sharedPending = useRef(shared);
     useEffect(() => {
-        const pending = sharedPending.current;
-        if (!pending) return;
-        // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
-        const timer = setTimeout(() => {
-            if (!sharedPending.current) return;
-            sharedPending.current = null;
-            void solveExpression(pending.q, pending.category);
-        }, 0);
-        return () => clearTimeout(timer);
+        let active = true;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        void import("../lib/shareSolution.js").then((m) => {
+            const shared = m.decodeShare(window.location.search);
+            if (!active || !shared) return;
+            setExpression(shared.q);
+            setCategory(shared.category);
+            // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
+            timer = setTimeout(() => {
+                void solveExpression(shared.q, shared.category);
+            }, 0);
+        });
+        return () => {
+            active = false;
+            if (timer) clearTimeout(timer);
+        };
     }, [solveExpression]);
 
     const clear = (): void => {
@@ -293,7 +292,10 @@ export function SolvePage(): React.ReactElement {
             setCheckResult(null);
             return;
         }
-        setCheckResult(checkWork(expression, workText.split(/\r?\n/)));
+        void import("../lib/shareSolution.js").then(
+            (m) => setCheckResult(m.checkWork(expression, workText.split(/\r?\n/))),
+            () => setCheckResult(null),
+        );
     };
 
     const exportable = useMemo<SolverResult | null>(() => {
@@ -613,12 +615,17 @@ export function SolvePage(): React.ReactElement {
                                     size="small"
                                     icon={<ShareRegular />}
                                     aria-label="Share"
-                                    onClick={() =>
-                                        void copy(
-                                            shareUrl(expression, category as ShareCategory),
-                                            "Link copied",
-                                        )
-                                    }
+                                    onClick={() => {
+                                        void import("../lib/shareSolution.js").then((m) =>
+                                            copy(
+                                                m.shareUrl(
+                                                    expression,
+                                                    category as ShareCategory,
+                                                ),
+                                                "Link copied",
+                                            ),
+                                        );
+                                    }}
                                 >
                                     Share
                                 </Button>

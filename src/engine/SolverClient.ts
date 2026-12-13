@@ -1,7 +1,19 @@
 import type { SolverCategory, SolverResult } from "../types/index.js";
-import { SolverEngine } from "./SolverEngine.js";
+import { ArithmeticSolver } from "./solvers/ArithmeticSolver.js";
 
 const CACHE_LIMIT = 50;
+
+type SolverEngineCtor = typeof import("./SolverEngine.js").SolverEngine;
+
+let engineCtor: SolverEngineCtor | null = null;
+let engineLoad: Promise<SolverEngineCtor> | null = null;
+
+function loadEngine(): Promise<SolverEngineCtor> {
+    return (engineLoad ??= import("./SolverEngine.js").then((m) => {
+        engineCtor = m.SolverEngine;
+        return m.SolverEngine;
+    }));
+}
 
 interface Pending {
     resolve: (result: SolverResult) => void;
@@ -20,6 +32,11 @@ export class SolverClient {
     #pending = new Map<number, Pending>();
     #nextId = 1;
     #cache = new Map<string, Promise<SolverResult>>();
+
+    constructor() {
+        // No worker (tests, SSR): warm the lazy engine so the fallback path stays synchronous.
+        if (typeof Worker === "undefined") void loadEngine();
+    }
 
     solve(expression: string, category?: SolverCategory, timeoutMs = 10000): Promise<SolverResult> {
         const key = `${category ?? ""}|${expression}`;
@@ -52,7 +69,13 @@ export class SolverClient {
         timeoutMs = 10000,
     ): Promise<SolverResult> {
         if (typeof Worker === "undefined") {
-            return Promise.resolve(new SolverEngine().solve(expression, category));
+            if (engineCtor) return Promise.resolve(new engineCtor().solve(expression, category));
+            // Arithmetic has no heavy deps: answer it now while the full engine loads.
+            if (category === undefined || category === "arithmetic") {
+                const quick = new ArithmeticSolver().solve(expression);
+                if (!quick.error) return Promise.resolve(quick);
+            }
+            return loadEngine().then((Ctor) => new Ctor().solve(expression, category));
         }
 
         const worker = this.#ensureWorker();
