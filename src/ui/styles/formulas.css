@@ -29,8 +29,17 @@
     }
 }
 
-.formula-view-tabs {
+.formula-view-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     margin-bottom: 12px;
+}
+
+.formula-view-tabs {
+    min-width: 0;
 }
 
 .formulas-count {
@@ -156,7 +165,7 @@
 
 @media print {
     .formulas-toolbar,
-    .formula-view-tabs,
+    .formula-view-bar,
     .formulas-count,
     .formula-card__actions {
         display: none !important;

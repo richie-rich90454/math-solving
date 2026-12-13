@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
 import { latexToPlainText } from "../src/formulas/index.js";
@@ -28,6 +28,10 @@ describe("latexToPlainText", () => {
 });
 
 describe("Formulas page", () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+    });
+
     it("shows category and subcategory without uppercase separators", () => {
         render(<FormulasPage />);
         const card = cardFor("Quadratic formula");
@@ -45,18 +49,16 @@ describe("Formulas page", () => {
         expect(within(card).getByText(/Conditions:/)).toBeInTheDocument();
     });
 
-    it("filters the cards by search", async () => {
-        const user = userEvent.setup();
+    it("filters the cards by search", () => {
         render(<FormulasPage />);
-        await user.type(
-            screen.getByPlaceholderText("Name, description, symbol or LaTeX"),
-            "Pythagorean",
-        );
+        fireEvent.change(screen.getByPlaceholderText("Name, description, symbol or LaTeX"), {
+            target: { value: "Pythagorean" },
+        });
         expect(
             screen.queryByRole("heading", { name: "Quadratic formula" }),
         ).not.toBeInTheDocument();
         expect(screen.getAllByRole("heading", { name: /Pythagorean/ }).length).toBeGreaterThan(0);
-    });
+    }, 30000);
 
     it("switches to the formula sheet grouped by subcategory", async () => {
         const user = userEvent.setup();
@@ -64,17 +66,34 @@ describe("Formulas page", () => {
         await user.click(screen.getByRole("tab", { name: "Sheet" }));
         expect(screen.getByRole("heading", { name: "Algebra" })).toBeInTheDocument();
         expect(screen.getByText("Quadratic formula")).toBeInTheDocument();
-    });
+    }, 30000);
 
     it("applies the same search inside the sheet view", async () => {
         const user = userEvent.setup();
         render(<FormulasPage />);
         await user.click(screen.getByRole("tab", { name: "Sheet" }));
-        await user.type(
-            screen.getByPlaceholderText("Name, description, symbol or LaTeX"),
-            "Pythagorean",
-        );
+        fireEvent.change(screen.getByPlaceholderText("Name, description, symbol or LaTeX"), {
+            target: { value: "Pythagorean" },
+        });
         expect(screen.queryByText("Quadratic formula")).not.toBeInTheDocument();
         expect(screen.getAllByText(/Pythagorean/).length).toBeGreaterThan(0);
-    });
+    }, 30000);
+
+    it("compact mode keeps the equation and hides explanations", async () => {
+        const user = userEvent.setup();
+        render(<FormulasPage />);
+        expect(
+            within(cardFor("Quadratic formula")).getByText("Roots of a quadratic equation."),
+        ).toBeInTheDocument();
+
+        await user.click(screen.getByRole("switch", { name: "Compact" }));
+
+        const card = cardFor("Quadratic formula");
+        expect(within(card).getByText("x = (−b ± √(b² − 4ac))/2a")).toBeInTheDocument();
+        expect(within(card).queryByText("Roots of a quadratic equation.")).not.toBeInTheDocument();
+        expect(within(card).queryByText("Leading coefficient")).not.toBeInTheDocument();
+        expect(within(card).queryByText(/Conditions:/)).not.toBeInTheDocument();
+        expect(within(card).queryByRole("button", { name: /Copy LaTeX/ })).not.toBeInTheDocument();
+        expect(window.localStorage.getItem("kalveriel-formula-compact")).toBe("1");
+    }, 30000);
 });

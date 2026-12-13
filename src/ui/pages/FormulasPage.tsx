@@ -12,6 +12,7 @@ import {
     Link,
     Option,
     Subtitle2,
+    Switch,
     Tab,
     TabList,
     Table,
@@ -35,6 +36,7 @@ import type { Formula, FormulaCategory } from "../../formulas/index.js";
 import "../styles/formulas.css";
 
 const FAVORITES_KEY = "kalveriel-formula-favorites";
+const COMPACT_KEY = "kalveriel-formula-compact";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const ALL_SUBCATEGORIES = "all";
 const CARDS_VIEW = "cards";
@@ -54,6 +56,22 @@ function readFavorites(): Set<string> {
 function writeFavorites(ids: Set<string>): void {
     try {
         window.localStorage.setItem(FAVORITES_KEY, JSON.stringify([...ids]));
+    } catch {
+        // Preferences are best effort when storage is unavailable.
+    }
+}
+
+function readCompact(): boolean {
+    try {
+        return window.localStorage.getItem(COMPACT_KEY) === "1";
+    } catch {
+        return false;
+    }
+}
+
+function writeCompact(compact: boolean): void {
+    try {
+        window.localStorage.setItem(COMPACT_KEY, compact ? "1" : "0");
     } catch {
         // Preferences are best effort when storage is unavailable.
     }
@@ -81,6 +99,7 @@ export function FormulasPage(): React.ReactElement {
     const [favorites, setFavorites] = useState<Set<string>>(readFavorites);
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [view, setView] = useState<View>(CARDS_VIEW);
+    const [compact, setCompact] = useState(readCompact);
 
     const searching = query.trim().length > 0;
     const subcategories = formulaSubcategories(category);
@@ -183,16 +202,27 @@ export function FormulasPage(): React.ReactElement {
                     onChange={() => setFavoritesOnly((prev) => !prev)}
                 />
             </div>
-            <TabList
-                className="formula-view-tabs"
-                selectedValue={view}
-                onTabSelect={(_, data) =>
-                    setView(data.value === SHEET_VIEW ? SHEET_VIEW : CARDS_VIEW)
-                }
-            >
-                <Tab value={CARDS_VIEW}>Cards</Tab>
-                <Tab value={SHEET_VIEW}>Sheet</Tab>
-            </TabList>
+            <div className="formula-view-bar">
+                <TabList
+                    className="formula-view-tabs"
+                    selectedValue={view}
+                    onTabSelect={(_, data) =>
+                        setView(data.value === SHEET_VIEW ? SHEET_VIEW : CARDS_VIEW)
+                    }
+                >
+                    <Tab value={CARDS_VIEW}>Cards</Tab>
+                    <Tab value={SHEET_VIEW}>Sheet</Tab>
+                </TabList>
+                <Switch
+                    className="formula-compact-toggle"
+                    label="Compact"
+                    checked={compact}
+                    onChange={(_, data) => {
+                        setCompact(data.checked);
+                        writeCompact(data.checked);
+                    }}
+                />
+            </div>
             <Caption1 as="p" className="formulas-count" aria-live="polite">
                 {results.length} formulas
                 {searching ? " across all categories" : ` in ${category}`}
@@ -251,81 +281,93 @@ export function FormulasPage(): React.ReactElement {
                                             </Badge>
                                         </div>
                                     </div>
-                                    <div className="formula-card__actions">
-                                        <Button
-                                            appearance="subtle"
-                                            size="small"
-                                            aria-pressed={favorite}
-                                            aria-label={
-                                                favorite
-                                                    ? `Remove ${formula.name} from favorites`
-                                                    : `Add ${formula.name} to favorites`
-                                            }
-                                            icon={favorite ? <StarFilled /> : <StarRegular />}
-                                            onClick={() => toggleFavorite(formula.id)}
-                                        />
-                                        <Button
-                                            appearance="subtle"
-                                            size="small"
-                                            icon={<CopyRegular />}
-                                            onClick={() => void copyLatex(formula)}
-                                        >
-                                            {copiedId === formula.id ? "Copied" : "Copy LaTeX"}
-                                        </Button>
-                                        <Link className="formula-link" href={`${BASE}/solve`}>
-                                            <OpenRegular /> Solve
-                                        </Link>
-                                        <Link className="formula-link" href={`${BASE}/graph`}>
-                                            <OpenRegular /> Graph
-                                        </Link>
-                                    </div>
+                                    {compact ? null : (
+                                        <div className="formula-card__actions">
+                                            <Button
+                                                appearance="subtle"
+                                                size="small"
+                                                aria-pressed={favorite}
+                                                aria-label={
+                                                    favorite
+                                                        ? `Remove ${formula.name} from favorites`
+                                                        : `Add ${formula.name} to favorites`
+                                                }
+                                                icon={favorite ? <StarFilled /> : <StarRegular />}
+                                                onClick={() => toggleFavorite(formula.id)}
+                                            />
+                                            <Button
+                                                appearance="subtle"
+                                                size="small"
+                                                icon={<CopyRegular />}
+                                                onClick={() => void copyLatex(formula)}
+                                            >
+                                                {copiedId === formula.id ? "Copied" : "Copy LaTeX"}
+                                            </Button>
+                                            <Link className="formula-link" href={`${BASE}/solve`}>
+                                                <OpenRegular /> Solve
+                                            </Link>
+                                            <Link className="formula-link" href={`${BASE}/graph`}>
+                                                <OpenRegular /> Graph
+                                            </Link>
+                                        </div>
+                                    )}
                                 </header>
                                 <MathBlock latex={formula.latex} />
                                 <Caption1 as="p" className="formula-card__plain">
                                     {latexToPlainText(formula.latex)}
                                 </Caption1>
-                                <Body1 as="p" className="formula-card__description">
-                                    {formula.description}
-                                </Body1>
-                                <Table size="small" className="formula-variables">
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHeaderCell>Symbol</TableHeaderCell>
-                                            <TableHeaderCell>Meaning</TableHeaderCell>
-                                            <TableHeaderCell>Unit</TableHeaderCell>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {formula.variables.map((variable, index) => (
-                                            <TableRow key={`${variable.symbol}-${index}`}>
-                                                <TableCell>
-                                                    <code>{variable.symbol}</code>
-                                                </TableCell>
-                                                <TableCell>{variable.meaning}</TableCell>
-                                                <TableCell>{variable.unit}</TableCell>
-                                            </TableRow>
+                                {compact ? null : (
+                                    <>
+                                        <Body1 as="p" className="formula-card__description">
+                                            {formula.description}
+                                        </Body1>
+                                        <Table size="small" className="formula-variables">
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHeaderCell>Symbol</TableHeaderCell>
+                                                    <TableHeaderCell>Meaning</TableHeaderCell>
+                                                    <TableHeaderCell>Unit</TableHeaderCell>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {formula.variables.map((variable, index) => (
+                                                    <TableRow key={`${variable.symbol}-${index}`}>
+                                                        <TableCell>
+                                                            <code>{variable.symbol}</code>
+                                                        </TableCell>
+                                                        <TableCell>{variable.meaning}</TableCell>
+                                                        <TableCell>{variable.unit}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                        <Caption1 as="p" className="formula-card__conditions">
+                                            <strong>Conditions:</strong> {formula.conditions}
+                                        </Caption1>
+                                        {(formula.variants ?? []).map((variant) => (
+                                            <div className="formula-variant" key={variant.name}>
+                                                <Subtitle2
+                                                    as="h3"
+                                                    className="formula-variant__name"
+                                                >
+                                                    {variant.name}
+                                                </Subtitle2>
+                                                <MathBlock latex={variant.latex} />
+                                                {variant.note ? (
+                                                    <Body1
+                                                        as="p"
+                                                        className="formula-card__description"
+                                                    >
+                                                        {variant.note}
+                                                    </Body1>
+                                                ) : null}
+                                            </div>
                                         ))}
-                                    </TableBody>
-                                </Table>
-                                <Caption1 as="p" className="formula-card__conditions">
-                                    <strong>Conditions:</strong> {formula.conditions}
-                                </Caption1>
-                                {(formula.variants ?? []).map((variant) => (
-                                    <div className="formula-variant" key={variant.name}>
-                                        <Subtitle2 as="h3" className="formula-variant__name">
-                                            {variant.name}
-                                        </Subtitle2>
-                                        <MathBlock latex={variant.latex} />
-                                        {variant.note ? (
-                                            <Body1 as="p" className="formula-card__description">
-                                                {variant.note}
-                                            </Body1>
-                                        ) : null}
-                                    </div>
-                                ))}
-                                <Caption1 as="p" className="formula-card__source">
-                                    Source: {formula.source}
-                                </Caption1>
+                                        <Caption1 as="p" className="formula-card__source">
+                                            Source: {formula.source}
+                                        </Caption1>
+                                    </>
+                                )}
                             </Card>
                         );
                     })}
