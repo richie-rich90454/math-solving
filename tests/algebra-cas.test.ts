@@ -35,6 +35,17 @@ describe("AlgebraSolver - CAS fallback", () => {
         expect(r.error).toBeUndefined();
         expect(r.raw).toContain("1.07");
     });
+    it("reports explicit complex roots for a degree-10 polynomial", () => {
+        const r = s.solve("x^10+1=0");
+        expect(r.error).toBeUndefined();
+        expect(r.raw).toContain("i");
+        expect(r.raw).toMatch(/x = -?\d+(\.\d+)? [+-] \d+(\.\d+)?i/);
+    });
+    it("keeps real roots and adds complex roots for x^10-2", () => {
+        const r = s.solve("x^10-2=0");
+        expect(r.raw).toContain("1.07");
+        expect(r.raw).toContain("i");
+    });
     it("finds numeric roots for transcendental equations", () => {
         const r = s.solve("cos(x)=2");
         expect(() => r).not.toThrow();

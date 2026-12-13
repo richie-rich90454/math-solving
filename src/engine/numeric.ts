@@ -332,6 +332,116 @@ export function realPolynomialRoots(coefficients: number[]): number[] {
     return roots.sort((a, b) => a - b);
 }
 
+const COMPLEX_MAX_ITERATIONS = 600;
+const COMPLEX_RESIDUAL_TOLERANCE = 1e-8;
+const TWO_PI = Math.PI * 2;
+
+function complexPolynomialValue(coefficients: number[], re: number, im: number): [number, number] {
+    let valueRe = 0;
+    let valueIm = 0;
+    for (let i = coefficients.length - 1; i >= 0; i--) {
+        const nextRe = valueRe * re - valueIm * im + (coefficients[i] ?? 0);
+        valueIm = valueRe * im + valueIm * re;
+        valueRe = nextRe;
+    }
+    return [valueRe, valueIm];
+}
+
+function complexScale(coefficients: number[], magnitude: number): number {
+    let scale = 0;
+    for (let i = coefficients.length - 1; i >= 0; i--) {
+        scale = scale * magnitude + Math.abs(coefficients[i] ?? 0);
+    }
+    return scale;
+}
+
+/**
+ * Finds all roots (real and complex) of a polynomial given ascending
+ * coefficients with a Durand-Kerner iteration.
+ *
+ * The polynomial is made monic and the variable is scaled by the Cauchy bound
+ * so every root lies inside the unit disk; q(w) = p(bound * w) / bound^degree
+ * has the same roots divided by `bound`. Seeds start on a ring whose radius is
+ * the geometric mean of the root moduli. The iteration stops on convergence or
+ * a fixed cap, and each root is verified with the residual |q(w)| against a
+ * relative scale before being returned (in the original variable).
+ */
+export function complexPolynomialRoots(coefficients: number[]): { re: number; im: number }[] {
+    const polynomial = polyTrim(coefficients.slice());
+    const degree = polynomial.length - 1;
+    if (degree < 1) return [];
+    const leading = polynomial[degree] ?? 0;
+    if (leading === 0) return [];
+
+    const monic = new Array<number>(degree + 1);
+    for (let i = 0; i <= degree; i++) monic[i] = (polynomial[i] ?? 0) / leading;
+
+    let maxRatio = 0;
+    for (let i = 0; i < degree; i++) maxRatio = Math.max(maxRatio, Math.abs(monic[i] ?? 0));
+    const bound = Math.max(1, 1 + maxRatio);
+
+    const scaled = new Array<number>(degree + 1);
+    for (let i = 0; i < degree; i++) {
+        scaled[i] = (monic[i] ?? 0) * Math.pow(bound, i - degree);
+    }
+    scaled[degree] = 1;
+
+    const constant = Math.abs(scaled[0] ?? 0);
+    const seedRadius =
+        constant > 0 ? Math.min(0.9, Math.max(1e-3, Math.pow(constant, 1 / degree))) : 0.4;
+
+    const rootRe = new Array<number>(degree);
+    const rootIm = new Array<number>(degree);
+    for (let k = 0; k < degree; k++) {
+        const angle = Math.PI / degree + (TWO_PI * k) / degree;
+        rootRe[k] = seedRadius * Math.cos(angle);
+        rootIm[k] = seedRadius * Math.sin(angle);
+    }
+
+    for (let iteration = 0; iteration < COMPLEX_MAX_ITERATIONS; iteration++) {
+        let maxDelta = 0;
+        for (let k = 0; k < degree; k++) {
+            const zkRe = rootRe[k] ?? 0;
+            const zkIm = rootIm[k] ?? 0;
+            const [valueRe, valueIm] = complexPolynomialValue(scaled, zkRe, zkIm);
+            let productRe = 1;
+            let productIm = 0;
+            for (let j = 0; j < degree; j++) {
+                if (j === k) continue;
+                let diffRe = zkRe - (rootRe[j] ?? 0);
+                let diffIm = zkIm - (rootIm[j] ?? 0);
+                if (diffRe * diffRe + diffIm * diffIm < 1e-24) {
+                    diffRe += 1e-12;
+                    diffIm += 1e-12;
+                }
+                const nextRe = productRe * diffRe - productIm * diffIm;
+                productIm = productRe * diffIm + productIm * diffRe;
+                productRe = nextRe;
+            }
+            const denominator = productRe * productRe + productIm * productIm;
+            if (denominator < 1e-300) continue;
+            const deltaRe = (valueRe * productRe + valueIm * productIm) / denominator;
+            const deltaIm = (valueIm * productRe - valueRe * productIm) / denominator;
+            rootRe[k] = zkRe - deltaRe;
+            rootIm[k] = zkIm - deltaIm;
+            maxDelta = Math.max(maxDelta, Math.hypot(deltaRe, deltaIm));
+        }
+        if (maxDelta < 1e-14) break;
+    }
+
+    const roots: { re: number; im: number }[] = [];
+    for (let k = 0; k < degree; k++) {
+        const re = rootRe[k] ?? 0;
+        const im = rootIm[k] ?? 0;
+        const [valueRe, valueIm] = complexPolynomialValue(scaled, re, im);
+        const scale = complexScale(scaled, Math.hypot(re, im));
+        if (Math.hypot(valueRe, valueIm) <= COMPLEX_RESIDUAL_TOLERANCE * Math.max(1, scale)) {
+            roots.push({ re: bound * re, im: bound * im });
+        }
+    }
+    return roots;
+}
+
 /** Finds real zeros of an arbitrary function by scanning for sign changes. */
 export function findRoots(
     fn: (x: number) => number,

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { findRoots, polynomialCoefficients, realPolynomialRoots } from "../src/engine/numeric.js";
+import {
+    complexPolynomialRoots,
+    findRoots,
+    polynomialCoefficients,
+    realPolynomialRoots,
+} from "../src/engine/numeric.js";
 
 describe("polynomialCoefficients", () => {
     it("parses an expanded polynomial", () => {
@@ -82,6 +87,92 @@ function evaluate(coefficients: number[], x: number): number {
     for (let i = coefficients.length - 1; i >= 0; i--) value = value * x + (coefficients[i] ?? 0);
     return value;
 }
+
+describe("complexPolynomialRoots", () => {
+    function complexResidual(
+        coefficients: number[],
+        root: { re: number; im: number },
+    ): { value: number; scale: number } {
+        let valueRe = 0;
+        let valueIm = 0;
+        let scale = 0;
+        const magnitude = Math.hypot(root.re, root.im);
+        for (let i = coefficients.length - 1; i >= 0; i--) {
+            const nextRe = valueRe * root.re - valueIm * root.im + (coefficients[i] ?? 0);
+            valueIm = valueRe * root.im + valueIm * root.re;
+            valueRe = nextRe;
+            scale = scale * magnitude + Math.abs(coefficients[i] ?? 0);
+        }
+        return { value: Math.hypot(valueRe, valueIm), scale: Math.max(1, scale) };
+    }
+
+    function hasRoot(roots: { re: number; im: number }[], re: number, im: number): boolean {
+        return roots.some((root) => Math.abs(root.re - re) < 1e-6 && Math.abs(root.im - im) < 1e-6);
+    }
+
+    it("finds the roots of x^3 - 1", () => {
+        const roots = complexPolynomialRoots([-1, 0, 0, 1]);
+        expect(roots).toHaveLength(3);
+        expect(hasRoot(roots, 1, 0)).toBe(true);
+        expect(hasRoot(roots, -0.5, Math.sqrt(3) / 2)).toBe(true);
+        expect(hasRoot(roots, -0.5, -Math.sqrt(3) / 2)).toBe(true);
+    });
+
+    it("finds ±i for x^2 + 1", () => {
+        const roots = complexPolynomialRoots([1, 0, 1]);
+        expect(roots).toHaveLength(2);
+        expect(roots.every((root) => Math.abs(root.re) < 1e-6)).toBe(true);
+        expect(hasRoot(roots, 0, 1)).toBe(true);
+        expect(hasRoot(roots, 0, -1)).toBe(true);
+    });
+
+    it("returns at most degree roots for a degree-10 polynomial", () => {
+        const coefficients = new Array<number>(11).fill(0);
+        coefficients[0] = -2;
+        coefficients[10] = 1;
+        const roots = complexPolynomialRoots(coefficients);
+        expect(roots.length).toBeGreaterThan(0);
+        expect(roots.length).toBeLessThanOrEqual(10);
+        for (const root of roots) {
+            expect(Number.isFinite(root.re)).toBe(true);
+            expect(Number.isFinite(root.im)).toBe(true);
+            const { value, scale } = complexResidual(coefficients, root);
+            expect(value).toBeLessThan(1e-6 * scale);
+        }
+    });
+
+    it("handles degree 100 without throwing", () => {
+        const coefficients = new Array<number>(101).fill(0);
+        coefficients[0] = -1;
+        coefficients[100] = 1;
+        let roots: { re: number; im: number }[] = [];
+        expect(() => {
+            roots = complexPolynomialRoots(coefficients);
+        }).not.toThrow();
+        expect(roots.length).toBeLessThanOrEqual(100);
+        for (const root of roots) {
+            expect(Number.isFinite(root.re) && Number.isFinite(root.im)).toBe(true);
+        }
+    });
+
+    it("only returns verified roots for random polynomials", () => {
+        const rand = rng(11);
+        for (let trial = 0; trial < 15; trial++) {
+            const degree = 1 + Math.floor(rand() * 4);
+            const coefficients = Array.from(
+                { length: degree + 1 },
+                () => Math.round((rand() * 4 - 2) * 10) / 10,
+            );
+            if (Math.abs(coefficients[degree] ?? 0) < 0.5) coefficients[degree] = 1;
+            const roots = complexPolynomialRoots(coefficients);
+            expect(roots.length).toBeLessThanOrEqual(degree);
+            for (const root of roots) {
+                const { value, scale } = complexResidual(coefficients, root);
+                expect(value).toBeLessThan(1e-6 * scale);
+            }
+        }
+    });
+});
 
 describe("realPolynomialRoots properties", () => {
     it("only returns actual roots of the polynomial", () => {

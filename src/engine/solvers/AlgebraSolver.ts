@@ -1,7 +1,13 @@
 import Algebrite from "algebrite";
 import nerdamer from "nerdamer";
 import { toLatex } from "../latex.js";
-import { findRoots, parseNumber, polynomialCoefficients, realPolynomialRoots } from "../numeric.js";
+import {
+    complexPolynomialRoots,
+    findRoots,
+    parseNumber,
+    polynomialCoefficients,
+    realPolynomialRoots,
+} from "../numeric.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 const MAX_SOLVE_DEGREE = 8;
@@ -610,17 +616,22 @@ export class AlgebraSolver {
         );
         if (real.length === 0 && degree < 1) return null;
 
-        let realMultiplicity = 0;
-        for (const root of real) realMultiplicity += this.#multiplicity(coefficients, root);
-        const complexCount = Math.max(0, degree - realMultiplicity);
-        const complexPairs = Math.floor(complexCount / 2);
+        const parts = real.map((value) => `x = ${this.#fmtNum(value)}`);
+        const complex = this.#formatComplexRoots(coefficients);
+        parts.push(...complex);
 
-        const realText = real.length
-            ? real.map((value) => `x = ${this.#fmtNum(value)}`).join(", ")
-            : "no real roots";
-        const text = complexPairs
-            ? `${realText} (${complexPairs * 2} complex roots in ${complexPairs} conjugate pair${complexPairs === 1 ? "" : "s"})`
-            : realText;
+        let text: string;
+        if (complex.length > 0) {
+            text = parts.join(", ");
+        } else {
+            let realMultiplicity = 0;
+            for (const root of real) realMultiplicity += this.#multiplicity(coefficients, root);
+            const complexPairs = Math.floor(Math.max(0, degree - realMultiplicity) / 2);
+            const realText = parts.length ? parts.join(", ") : "no real roots";
+            text = complexPairs
+                ? `${realText} (${complexPairs * 2} complex roots in ${complexPairs} conjugate pair${complexPairs === 1 ? "" : "s"})`
+                : realText;
+        }
         steps.push({
             index: steps.length,
             description: "Find roots numerically",
@@ -628,6 +639,35 @@ export class AlgebraSolver {
             latex: toLatex(text),
         });
         return text;
+    }
+
+    /**
+     * Formats up to six complex roots as `x = a + bi` / `x = a - bi`. Only the
+     * upper half-plane root of each rounded conjugate pair is kept, and the pair
+     * is written out explicitly. Roots already verified by the numeric solver.
+     */
+    #formatComplexRoots(coefficients: number[]): string[] {
+        const roots = complexPolynomialRoots(coefficients)
+            .filter((root) => root.im > 1e-6)
+            .sort((a, b) => a.re - b.re || b.im - a.im);
+        const seen = new Set<string>();
+        const out: string[] = [];
+        for (const root of roots) {
+            const re = parseFloat(root.re.toFixed(2)) || 0;
+            const im = parseFloat(root.im.toFixed(2));
+            if (im === 0) continue;
+            const key = `${re}|${im}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push(this.#fmtComplex(re, im), this.#fmtComplex(re, -im));
+            if (out.length >= 6) break;
+        }
+        return out.slice(0, 6);
+    }
+
+    #fmtComplex(re: number, im: number): string {
+        const sign = im < 0 ? "-" : "+";
+        return `x = ${re} ${sign} ${Math.abs(im)}i`;
     }
 
     #residualIsSmall(coefficients: number[], root: number): boolean {
