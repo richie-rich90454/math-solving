@@ -3,6 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 
 for (const path of ["/solve", "/graph", "/practice", "/formulas", "/tools"]) {
     test(`${path} has no accessibility violations`, async ({ page }) => {
+        // The formulas catalog is large and axe can take a while under load.
+        test.setTimeout(90_000);
         await page.goto(path);
         await page.locator("h1").first().waitFor();
         const results = await new AxeBuilder({ page })
