@@ -1,4 +1,5 @@
 const BISECTION_TOLERANCE = 1e-12;
+const MAX_POLYNOMIAL_DEGREE = 1000;
 
 function parseFactor(
     text: string,
@@ -88,6 +89,7 @@ function parseTerm(
                 digits++;
             }
             if (digits === 0) return false;
+            if (parsed > MAX_POLYNOMIAL_DEGREE) return false;
             exponent = parsed;
         } else {
             exponent = 1;
@@ -111,15 +113,19 @@ function parseTerm(
  */
 export function polynomialCoefficients(expr: string): number[] | null {
     const cleaned = expr.replace(/\s+/g, "").replace(/\*\*/g, "^").replace(/X/g, "x");
-    const start = cleaned.startsWith("+") ? 1 : 0;
-    if (start >= cleaned.length) return null;
     if (/[a-wyz]/i.test(cleaned)) return null;
     if (/[()]/.test(cleaned)) return null;
 
     const coefficients: number[] = [];
     const length = cleaned.length;
-    let index = start;
+    let index = 0;
     let sign = 1;
+    if (cleaned[0] === "+") index = 1;
+    else if (cleaned[0] === "-") {
+        sign = -1;
+        index = 1;
+    }
+    if (index >= length) return null;
     while (index < length) {
         let end = index;
         while (end < length && cleaned[end] !== "+" && cleaned[end] !== "-") end++;
@@ -131,6 +137,8 @@ export function polynomialCoefficients(expr: string): number[] | null {
     }
     const last = cleaned[length - 1];
     if (last === "+" || last === "-") return null;
+    while (coefficients.length > 1 && coefficients[coefficients.length - 1] === 0)
+        coefficients.pop();
     return coefficients;
 }
 
@@ -451,23 +459,30 @@ export function findRoots(
 ): number[] {
     const roots: number[] = [];
     const step = (max - min) / samples;
-    let previousX = min;
-    let previousY = safeEval(fn, previousX);
-    if (previousY !== null && Math.abs(previousY) < 1e-9) roots.push(previousX);
+    const initial = safeEval(fn, min);
+    if (initial !== null && Math.abs(initial) < 1e-9) roots.push(min);
+
+    // Near-zero samples can come from underflow, not from a real zero, so they
+    // are not roots by themselves. Keep the last clearly non-zero point and
+    // only bisect when a later non-zero value has the opposite sign.
+    let lastX: number | null = null;
+    let lastY = 0;
+    if (initial !== null && Math.abs(initial) >= 1e-9) {
+        lastX = min;
+        lastY = initial;
+    }
 
     for (let i = 1; i <= samples; i++) {
         const x = min + i * step;
         const y = safeEval(fn, x);
-        if (y !== null && previousY !== null) {
-            if (Math.abs(y) < 1e-9) {
-                pushUnique(roots, x);
-            } else if (previousY * y < 0) {
-                const root = bisect(fn, previousX, x, previousY);
+        if (y !== null && Math.abs(y) >= 1e-9) {
+            if (lastX !== null && lastY * y < 0) {
+                const root = bisect(fn, lastX, x, lastY);
                 if (root !== null) pushUnique(roots, root);
             }
+            lastX = x;
+            lastY = y;
         }
-        previousX = x;
-        previousY = y;
         if (roots.length >= 24) break;
     }
     return roots.sort((a, b) => a - b);

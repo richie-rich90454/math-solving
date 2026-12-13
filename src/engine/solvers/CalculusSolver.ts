@@ -78,9 +78,10 @@ export class CalculusSolver {
         const negMatch = fn.match(/^-(.+)$/);
         if (negMatch) {
             const inner = this.#derivative(negMatch[1]!);
-            return inner.expr === "?"
-                ? { expr: "?", latex: "\\text{?}" }
-                : { expr: `-${inner.expr}`, latex: `-${inner.latex}` };
+            if (inner.expr === "?") return { expr: "?", latex: "\\text{?}" };
+            if (inner.expr.startsWith("-"))
+                return { expr: inner.expr.slice(1), latex: inner.latex.replace(/^-/, "") };
+            return { expr: `-${inner.expr}`, latex: `-${inner.latex}` };
         }
 
         const cm = fn.match(/^(\d+\.?\d*)\*?(.+)$/);
@@ -99,7 +100,14 @@ export class CalculusSolver {
                 if (ie === 1) return { expr: `${nc}x`, latex: `${nc}x` };
                 return { expr: `${nc}x^${ie}`, latex: `${nc}x^{${ie}}` };
             }
-            return { expr: `${c}*${inner.expr}`, latex: `${c}${inner.latex}` };
+            const negative = inner.expr.startsWith("-");
+            const rest = negative ? inner.expr.slice(1) : inner.expr;
+            const restLatex = negative ? inner.latex.replace(/^-/, "") : inner.latex;
+            const separator = /^\d/.test(restLatex) ? " \\cdot " : "";
+            return {
+                expr: `${negative ? "-" : ""}${c}*${rest}`,
+                latex: `${negative ? "-" : ""}${c}${separator}${restLatex}`,
+            };
         }
 
         return { expr: "?", latex: "\\text{?}" };
@@ -132,9 +140,10 @@ export class CalculusSolver {
         const negMatch = fn.match(/^-(.+)$/);
         if (negMatch) {
             const inner = this.#integrate(negMatch[1]!);
-            return inner.expr === "?"
-                ? { expr: "?", latex: "\\text{?}" }
-                : { expr: `-${inner.expr}`, latex: `-${inner.latex}` };
+            if (inner.expr === "?") return { expr: "?", latex: "\\text{?}" };
+            if (inner.expr.startsWith("-"))
+                return { expr: inner.expr.slice(1), latex: inner.latex.replace(/^-/, "") };
+            return { expr: `-${inner.expr}`, latex: `-${inner.latex}` };
         }
 
         const cm = fn.match(/^(\d+\.?\d*)\*?(.+)$/);
@@ -142,7 +151,15 @@ export class CalculusSolver {
             const c = parseFloat(cm[1]!);
             const inner = this.#integrate(cm[2]!);
             if (inner.expr === "?") return { expr: "?", latex: "\\text{?}" };
-            return { expr: `${c}${inner.expr}`, latex: `${c === 1 ? "" : c}${inner.latex}` };
+            const negative = inner.expr.startsWith("-");
+            const rest = negative ? inner.expr.slice(1) : inner.expr;
+            const restLatex = negative ? inner.latex.replace(/^-/, "") : inner.latex;
+            const coefficient = c === 1 ? "" : String(c);
+            const separator = /^\d/.test(restLatex) ? " \\cdot " : "";
+            return {
+                expr: `${negative ? "-" : ""}${coefficient}${rest}`,
+                latex: `${negative ? "-" : ""}${coefficient}${separator}${restLatex}`,
+            };
         }
 
         return { expr: "?", latex: "\\text{?}" };

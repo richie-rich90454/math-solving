@@ -1,4 +1,5 @@
 import type { SolverResult, SolutionStep } from "../../types/index.js";
+import { toLatex } from "../latex.js";
 
 interface Token {
     type: "number" | "constant" | "op" | "uop" | "lparen" | "rparen";
@@ -21,8 +22,8 @@ export class ArithmeticSolver {
 
         return {
             expression,
-            latex: this.#toLatex(expression),
-            resultLatex: this.#toLatex(String(value)),
+            latex: toLatex(expression),
+            resultLatex: toLatex(String(value)),
             steps,
             raw: String(value),
         };
@@ -31,7 +32,7 @@ export class ArithmeticSolver {
     #errorResult(expression: string, message: string, steps: SolutionStep[] = []): SolverResult {
         return {
             expression,
-            latex: this.#toLatex(expression),
+            latex: toLatex(expression),
             resultLatex: "",
             steps,
             raw: "",
@@ -83,6 +84,14 @@ export class ArithmeticSolver {
                 continue;
             }
 
+            if (ch === "π") {
+                if (endsOperand(prevType)) tokens.push({ type: "op", value: "*", prec: 2 });
+                tokens.push({ type: "constant", value: "pi", prec: 0 });
+                prevType = "constant";
+                i++;
+                continue;
+            }
+
             if (ch === "(") {
                 if (endsOperand(prevType)) tokens.push({ type: "op", value: "*", prec: 2 });
                 tokens.push({ type: "lparen", value: "(", prec: 0 });
@@ -106,7 +115,7 @@ export class ArithmeticSolver {
                 ch === "-" &&
                 (!prevType || prevType === "op" || prevType === "uop" || prevType === "lparen")
             ) {
-                tokens.push({ type: "uop", value: "u-", prec: 4 });
+                tokens.push({ type: "uop", value: "u-", prec: 2 });
                 prevType = "uop";
                 i++;
                 continue;
@@ -222,7 +231,7 @@ export class ArithmeticSolver {
                         index: ++stepNum,
                         description: `Compute step ${stepNum}`,
                         expression: desc,
-                        latex: this.#toLatex(desc),
+                        latex: toLatex(desc),
                     });
                     stack.push(result);
                 }
@@ -243,9 +252,5 @@ export class ArithmeticSolver {
 
     #opSymbol(op: string): string {
         return { "+": "+", "-": "−", "*": "×", "/": "÷", "^": "^" }[op] ?? op;
-    }
-
-    #toLatex(expr: string): string {
-        return expr.replace(/\*/g, " \\times ").replace(/\^(\S+)/g, "^{$1}");
     }
 }

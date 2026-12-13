@@ -13,6 +13,15 @@ describe("ArithmeticSolver - extended syntax", () => {
     it("unary plus", () => expect(a.solve("+5").raw).toBe("5"));
     it("double plus", () => expect(a.solve("2++3").raw).toBe("5"));
     it("trailing decimal point", () => expect(a.solve("2.+1").raw).toBe("3"));
+    it("unicode pi", () => expect(parseFloat(a.solve("2π").raw)).toBeCloseTo(2 * Math.PI, 6));
+    it("binds unary minus looser than exponentiation", () => {
+        expect(a.solve("-2^2").raw).toBe("-4");
+        expect(a.solve("-2^-2").raw).toBe("-0.25");
+        expect(a.solve("2^-3^2").raw).toBe("0.001953125");
+    });
+    it("only superscripts the exponent in latex", () => {
+        expect(a.solve("2^3+4").latex).toBe("2^{3}+4");
+    });
 });
 
 describe("ArithmeticSolver - errors", () => {

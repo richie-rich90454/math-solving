@@ -30,3 +30,16 @@ describe("CalculusSolver - CAS fallback", () => {
         expect(() => c.solve("d/dx %%%")).not.toThrow();
     });
 });
+
+describe("CalculusSolver - signs", () => {
+    it("keeps the coefficient when integrating a negative term", () => {
+        expect(c.solve("integral 2sin(x)").raw).toBe("-2cos(x) + C");
+        expect(c.solve("integral -2sin(x)").raw).toBe("2cos(x) + C");
+    });
+    it("cancels double negation in derivatives", () => {
+        expect(c.solve("d/dx -cos(x)").raw).toBe("sin(x)");
+    });
+    it("renders a negative coefficient in latex", () => {
+        expect(c.solve("d/dx 4cos(x)").resultLatex).toContain("-4\\sin(x)");
+    });
+});

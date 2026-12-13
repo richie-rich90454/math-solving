@@ -656,6 +656,40 @@ describe("Algebra - Extended", () => {
     });
 });
 
+// ─── Algebra correctness ──────────────────────────────────────────
+describe("Algebra correctness", () => {
+    it("does not invent real roots for x^2+1", () => {
+        expect(s("x^2+1=0").raw).toBe("No real solutions");
+    });
+    it("does not invent real roots for x^2+4", () => {
+        expect(s("x^2+4=0").raw).toBe("No real solutions");
+    });
+    it("solves x^10=1024 numerically", () => {
+        const r = s("x^10=1024");
+        expect(r.error).toBeUndefined();
+        expect(r.raw).toContain("x = 2");
+    });
+    it("solves -x^10+2=0 numerically", () => {
+        const r = s("-x^10+2=0");
+        expect(r.error).toBeUndefined();
+        expect(r.raw).toContain("1.07");
+    });
+    it("detects a high-degree identity", () => {
+        expect(s("x^10=x^10").raw).toBe("All real numbers");
+    });
+    it("solves every factor, not just the extracted x", () => {
+        expect(s("x^4+3x^3+2x^2+x=0").alternate?.raw).toContain("-2.32");
+    });
+    it("does not report underflow artifacts as complex roots", () => {
+        expect(s("x^1000=0").raw).not.toContain("i");
+    });
+    it("ignores zero leading terms when counting the degree", () => {
+        const r = s("0x^10+x^2-1=0");
+        expect(r.raw).not.toContain("complex roots");
+        expect(r.raw).toContain("1");
+    });
+});
+
 // ─── Additional Calculus ───────────────────────────────────────────
 describe("Calculus - Extended", () => {
     it("d/dx x^4 to 4x^3", () => {

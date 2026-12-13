@@ -25,6 +25,16 @@ describe("polynomialCoefficients", () => {
     it("rejects other variables", () => {
         expect(polynomialCoefficients("y^2-1")).toBeNull();
     });
+    it("parses a polynomial with a leading minus", () => {
+        expect(polynomialCoefficients("-x^2+4")).toEqual([4, 0, -1]);
+        expect(polynomialCoefficients("-2x+1")).toEqual([1, -2]);
+    });
+    it("rejects absurd exponents instead of allocating", () => {
+        expect(polynomialCoefficients("x^999999999")).toBeNull();
+    });
+    it("drops cancelling leading terms", () => {
+        expect(polynomialCoefficients("x^2-x^2+1")).toEqual([1]);
+    });
 });
 
 describe("realPolynomialRoots", () => {
@@ -71,6 +81,11 @@ describe("findRoots", () => {
     });
     it("returns nothing when there is no root", () => {
         expect(findRoots((x) => x * x + 1, -10, 10)).toEqual([]);
+    });
+    it("does not report underflowed values as roots", () => {
+        const roots = findRoots((x) => Math.pow(x, 401), -1, 1);
+        expect(roots).toHaveLength(1);
+        expect(roots[0]).toBeCloseTo(0, 6);
     });
 });
 

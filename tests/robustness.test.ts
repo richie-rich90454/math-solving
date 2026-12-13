@@ -125,4 +125,12 @@ describe("SolverEngine robustness", () => {
     it("returns an error result for empty input", () => {
         expect(new SolverEngine().solve("")).toMatchObject({ error: expect.any(String) });
     });
+
+    it("rejects enormous exponents without hanging", () => {
+        const engine = new SolverEngine();
+        const start = Date.now();
+        const result = engine.solve("x^999999999=0");
+        expect(Date.now() - start).toBeLessThan(2000);
+        expect(result.error).toBeDefined();
+    });
 });

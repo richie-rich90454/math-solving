@@ -11,6 +11,7 @@ import {
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 const MAX_SOLVE_DEGREE = 8;
+const MAX_NUMERIC_DEGREE = 1000;
 const MAX_INPUT_LENGTH = 2000;
 
 const TEXT_RESULTS = new Set([
@@ -26,7 +27,6 @@ export class AlgebraSolver {
     solve(expression: string): SolverResult {
         const expr = expression.replace(/\s+/g, "");
         const steps: SolutionStep[] = [];
-        const inputLatex = toLatex(expression);
 
         if (expression.length > MAX_INPUT_LENGTH) {
             return {
@@ -36,6 +36,19 @@ export class AlgebraSolver {
                 steps,
                 raw: "",
                 error: `Input is too long. Keep it under ${MAX_INPUT_LENGTH} characters.`,
+            };
+        }
+
+        const inputLatex = toLatex(expression);
+        const degree = this.#maxDegree(expr);
+        if (degree > MAX_NUMERIC_DEGREE) {
+            return {
+                expression,
+                latex: inputLatex,
+                resultLatex: `\\text{Degree ${degree} is too high for this solver}`,
+                steps,
+                raw: expr,
+                error: `This input has degree ${degree}. The solver is limited to degree ${MAX_NUMERIC_DEGREE}.`,
             };
         }
 
@@ -66,20 +79,6 @@ export class AlgebraSolver {
                         raw: numeric,
                     };
                 }
-                steps.push({
-                    index: steps.length,
-                    description: `Degree ${degree} is too high to solve exactly`,
-                    expression: eq,
-                    latex: `\\text{Degree ${degree} is too high to solve exactly}`,
-                });
-                return {
-                    expression: eq,
-                    latex: inputLatex,
-                    resultLatex: `\\text{Degree ${degree} is too high for an exact solution}`,
-                    steps,
-                    raw: eq,
-                    error: `This equation has degree ${degree}. Exact solving is limited to degree ${MAX_SOLVE_DEGREE}, and the numeric solver needs an expanded polynomial. Try expanding it first.`,
-                };
             }
         }
 
@@ -140,7 +139,8 @@ export class AlgebraSolver {
 
         const degree = this.#maxDegree(polyExpr);
         if (degree > MAX_SOLVE_DEGREE) {
-            const numeric = this.#numericFromExpression(polyExpr, steps);
+            const numeric =
+                degree <= MAX_NUMERIC_DEGREE ? this.#numericFromExpression(polyExpr, steps) : null;
             if (numeric) {
                 return {
                     expression: eq,
@@ -207,39 +207,7 @@ export class AlgebraSolver {
         if (preFactored) {
             const coeff = parseFloat(preFactored[1] || "1") || 1;
             const exp = preFactored[2] ?? "";
-            const inner = preFactored[3]!;
-            const quad = this.#parseQuadratic(inner);
-            if (quad) {
-                return this.#buildFactorResult(
-                    c,
-                    `${coeff}x${exp}`,
-                    inner,
-                    quad.a,
-                    quad.b,
-                    quad.c,
-                    parentSteps,
-                );
-            }
-            return {
-                expression: expr,
-                latex: toLatex(expr),
-                resultLatex: `${coeff}x${exp} \\cdot (${toLatex(inner)}) = 0`,
-                steps: parentSteps,
-                raw: `${coeff}x${exp}(${inner})`,
-                alternate: {
-                    label: "Solutions",
-                    resultLatex: "x = 0",
-                    raw: "x = 0",
-                    steps: [
-                        {
-                            index: 0,
-                            description: "x = 0 is one root",
-                            expression: "x = 0",
-                            latex: "x = 0",
-                        },
-                    ],
-                },
-            };
+            return this.#buildFactorResult(c, `${coeff}x${exp}`, preFactored[3]!, parentSteps);
         }
 
         const cubicNoConst = c.match(/^x\^3\s*([+-])\s*(\d+)\*?x\^2\s*([+-])\s*(\d+)\*?x$/);
@@ -247,7 +215,12 @@ export class AlgebraSolver {
             const [, sA, aStr, sB, bStr] = cubicNoConst;
             const a = parseFloat((sA ?? "+") + aStr) || 0;
             const b = parseFloat((sB ?? "+") + bStr) || 0;
-            return this.#buildFactorResult(c, "x", `x^2 + ${a}x + ${b}`, a, b, 0, parentSteps);
+            return this.#buildFactorResult(
+                c,
+                "x",
+                `x^2${signedTerm(a, "x")}${signedTerm(b, "")}`,
+                parentSteps,
+            );
         }
 
         const cubicCoefNoConst = c.match(
@@ -261,10 +234,7 @@ export class AlgebraSolver {
             return this.#buildFactorResult(
                 c,
                 `${coeff}x`,
-                `x^2 + ${a / coeff}x + ${b / coeff}`,
-                a / coeff,
-                b / coeff,
-                0,
+                `x^2${signedTerm(a / coeff, "x")}${signedTerm(b / coeff, "")}`,
                 parentSteps,
             );
         }
@@ -280,10 +250,7 @@ export class AlgebraSolver {
             return this.#buildFactorResult(
                 c,
                 "x",
-                `x^3 + ${a}x^2 + ${b}x + ${c2}`,
-                a,
-                b,
-                c2,
+                `x^3${signedTerm(a, "x^2")}${signedTerm(b, "x")}${signedTerm(c2, "")}`,
                 parentSteps,
             );
         }
@@ -295,9 +262,6 @@ export class AlgebraSolver {
         _orig: string,
         factor: string,
         inner: string,
-        a: number,
-        b: number,
-        _c: number,
         parentSteps: SolutionStep[],
     ): SolverResult {
         const altSteps: SolutionStep[] = [];
@@ -315,35 +279,38 @@ export class AlgebraSolver {
             latex: "x = 0",
         });
 
-        const disc = b * b - 4 * a * _c;
-        if (disc >= 0) {
-            const sqrtD = Math.sqrt(disc);
-            const r2 = (-b + sqrtD) / (2 * a || 1);
-            const r3 = (-b - sqrtD) / (2 * a || 1);
-            let rootStr = "x = 0";
-            if (Math.abs(r2) > 1e-10) rootStr += `, x = ${this.#fmtNum(r2)}`;
-            if (Math.abs(r3) > 1e-10 && Math.abs(r2 - r3) > 1e-10)
-                rootStr += `, x = ${this.#fmtNum(r3)}`;
-            altSteps.push({
-                index: 2,
-                description: `Solve ${inner} = 0`,
-                expression: rootStr,
-                latex: rootStr.replace(/,/g, ",\\\\"),
-            });
-            return {
-                expression: _orig,
-                latex: toLatex(_orig),
-                resultLatex: factoredLatex,
-                steps: parentSteps,
-                raw: `${factor}(${inner})`,
-                alternate: {
-                    label: "Solutions",
-                    resultLatex: rootStr.replace(/,/g, ",\\\\"),
-                    raw: rootStr,
-                    steps: altSteps,
-                },
-            };
+        const innerRoots: string[] = [];
+        const innerDegree = this.#maxDegree(inner);
+        if (innerDegree <= 2) {
+            const solution = this.#solvePolynomial(inner, altSteps);
+            if (solution && !TEXT_RESULTS.has(solution)) {
+                for (const part of splitTopLevel(solution, ",")) {
+                    const trimmed = part.trim();
+                    if (trimmed && trimmed !== "x = 0") innerRoots.push(trimmed);
+                }
+            }
+        } else if (innerDegree <= MAX_SOLVE_DEGREE) {
+            // Exact CAS roots for cubics and quartics are slow, so report the
+            // verified real roots numerically instead.
+            const coefficients = this.#parsePolynomial(inner);
+            if (coefficients && coefficients.length > 1) {
+                for (const root of realPolynomialRoots(coefficients)) {
+                    if (Math.abs(root) > 1e-9 && this.#residualIsSmall(coefficients, root))
+                        innerRoots.push(`x = ${this.#fmtNum(root)}`);
+                }
+                if (innerRoots.length > 0) {
+                    const text = innerRoots.join(", ");
+                    altSteps.push({
+                        index: altSteps.length,
+                        description: `Real roots of ${inner}`,
+                        expression: text,
+                        latex: toLatex(text),
+                    });
+                }
+            }
         }
+        const rootStr = ["x = 0", ...new Set(innerRoots)].join(", ");
+        const rootLatex = rootStr.replace(/,/g, ",\\\\");
 
         return {
             expression: _orig,
@@ -351,7 +318,12 @@ export class AlgebraSolver {
             resultLatex: factoredLatex,
             steps: parentSteps,
             raw: `${factor}(${inner})`,
-            alternate: { label: "Solutions", resultLatex: "x = 0", raw: "x = 0", steps: altSteps },
+            alternate: {
+                label: "Solutions",
+                resultLatex: rootLatex,
+                raw: rootStr,
+                steps: altSteps,
+            },
         };
     }
 
@@ -596,36 +568,46 @@ export class AlgebraSolver {
     }
 
     #solveNumericPolynomial(expr: string, steps: SolutionStep[]): string | null {
-        const coefficients = polynomialCoefficients(expr);
+        const coefficients = this.#parsePolynomial(expr);
         if (!coefficients || coefficients.length - 1 <= MAX_SOLVE_DEGREE) return null;
         return this.#numericRoots(coefficients, steps);
     }
 
     #numericFromExpression(expr: string, steps: SolutionStep[]): string | null {
-        const coefficients = polynomialCoefficients(expr);
+        const coefficients = this.#parsePolynomial(expr);
         if (coefficients && coefficients.length > 1) {
             return this.#numericRoots(coefficients, steps);
         }
         return this.#numericTranscendental(expr, steps);
     }
 
+    #parsePolynomial(expr: string): number[] | null {
+        const direct = polynomialCoefficients(expr);
+        if (direct) return direct;
+        const expanded = this.#safeAlg(`expand(${expr})`);
+        return expanded.err ? null : polynomialCoefficients(expanded.value);
+    }
+
     #numericRoots(coefficients: number[], steps: SolutionStep[]): string | null {
         const degree = coefficients.length - 1;
+        if (degree < 1) return null;
         const real = realPolynomialRoots(coefficients).filter((root) =>
             this.#residualIsSmall(coefficients, root),
         );
-        if (real.length === 0 && degree < 1) return null;
+        let realMultiplicity = 0;
+        for (const root of real) realMultiplicity += this.#multiplicity(coefficients, root);
 
         const parts = real.map((value) => `x = ${this.#fmtNum(value)}`);
-        const complex = this.#formatComplexRoots(coefficients);
+        // Skip complex formatting when the real roots already account for the
+        // whole degree: the remaining roots are repeated ones and the numeric
+        // iteration only returns underflow artifacts around them.
+        const complex = realMultiplicity < degree ? this.#formatComplexRoots(coefficients) : [];
         parts.push(...complex);
 
         let text: string;
         if (complex.length > 0) {
             text = parts.join(", ");
         } else {
-            let realMultiplicity = 0;
-            for (const root of real) realMultiplicity += this.#multiplicity(coefficients, root);
             const complexPairs = Math.floor(Math.max(0, degree - realMultiplicity) / 2);
             const realText = parts.length ? parts.join(", ") : "no real roots";
             text = complexPairs
@@ -836,7 +818,8 @@ export class AlgebraSolver {
         }
         m = s.match(/^x\^2\s*([+-])\s*(\d+\.?\d*)\s*(\*?x)?$/i);
         if (m) {
-            return { a: 1, b: this.#pF((m[1] ?? "") + (m[2] ?? "")) ?? 0, c: 0 };
+            const value = this.#pF((m[1] ?? "") + (m[2] ?? "")) ?? 0;
+            return m[3] ? { a: 1, b: value, c: 0 } : { a: 1, b: 0, c: value };
         }
         return null;
     }
@@ -941,6 +924,11 @@ export class AlgebraSolver {
             return { value: "", err: String(e) };
         }
     }
+}
+
+function signedTerm(value: number, variable: string): string {
+    if (value === 0) return "";
+    return `${value < 0 ? "-" : "+"}${Math.abs(value)}${variable}`;
 }
 
 function splitTopLevel(input: string, separator: string): string[] {

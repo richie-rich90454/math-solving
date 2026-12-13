@@ -44,6 +44,8 @@ export class SolverEngine {
                     return this.#algebra.solve(expression);
                 case "statistics":
                     return this.#statistics.solve(expression);
+                default:
+                    return this.#algebra.solve(expression);
             }
         } catch {
             return {
