@@ -32,6 +32,16 @@ test.describe("app shell", () => {
         await expect(page.locator(".ink-canvas__svg path")).toHaveCount(0);
     });
 
+    test("jumps to a page from the command palette", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").waitFor();
+        await page.keyboard.press("Control+k");
+        await page.getByPlaceholder("Jump to a page").fill("Formulas");
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(/\/formulas$/);
+        await expect(page.getByRole("heading", { name: "Formulas" })).toBeVisible();
+    });
+
     test("changes the text size", async ({ page }) => {
         await page.goto("/solve");
         await page.getByLabel("Math expression").fill("x^2");

@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FluentProvider, type Theme } from "@fluentui/react-components";
 import { AppShell } from "../layout/AppShell.js";
 import { NAV_ROUTES, ROUTES } from "../routes.js";
+import { CommandPalette } from "../components/CommandPalette.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { Suspense } from "react";
 import { usePathRoute } from "../hooks/usePathRoute.js";
@@ -28,6 +29,7 @@ export function App(): React.ReactElement {
     const { path, navigate } = usePathRoute();
     const { theme, fontSize, setTheme, setFontSize } = usePreferences();
     const notify = useNotify();
+    const [paletteOpen, setPaletteOpen] = useState(false);
     const route = ROUTES.find((item) => item.path === path) ?? ROUTES[0]!;
     const Page = route.Component;
 
@@ -36,6 +38,17 @@ export function App(): React.ReactElement {
         () => scaleTheme(theme === "dark" ? darkTheme : lightTheme, scale),
         [theme, scale],
     );
+
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                setPaletteOpen((open) => !open);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
 
     useEffect(() => {
         const onError = (event: ErrorEvent) => {
@@ -76,6 +89,12 @@ export function App(): React.ReactElement {
                     <Page />
                 </Suspense>
             </AppShell>
+            <CommandPalette
+                open={paletteOpen}
+                routes={ROUTES}
+                onClose={() => setPaletteOpen(false)}
+                onNavigate={navigate}
+            />
         </FluentProvider>
     );
 }
