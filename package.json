@@ -1,6 +1,15 @@
 {
     "name": "kalveriel",
     "version": "1.0.0",
+    "homepage": "https://richie-rich90454.github.io/math-solving/",
+    "bugs": {
+        "url": "https://github.com/richie-rich90454/math-solving/issues"
+    },
+    "author": "Richard Jiang (richie-rich90454)",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/richie-rich90454/math-solving.git"
+    },
     "type": "module",
     "scripts": {
         "dev": "vite",
@@ -51,15 +60,6 @@
         "workbox-precaching": "^7.4.1",
         "workbox-routing": "^7.4.1",
         "workbox-strategies": "^7.4.1"
-    },
-    "author": "Richard Jiang (richie-rich90454)",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/richie-rich90454/math-solving.git"
-    },
-    "homepage": "https://richie-rich90454.github.io/math-solving/",
-    "bugs": {
-        "url": "https://github.com/richie-rich90454/math-solving/issues"
     },
     "packageManager": "pnpm@12.14.0"
 }
