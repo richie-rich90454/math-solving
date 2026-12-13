@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { ArrowSwapRegular } from "@fluentui/react-icons";
-import { Button, Dropdown, Field, Input, Option } from "@fluentui/react-components";
+import { Button, Checkbox, Dropdown, Field, Input, Option } from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import { StepList } from "../components/StepList.js";
-import { UNIT_CATEGORIES, UnitConverter } from "../../tools/UnitConverter.js";
+import {
+    UNIT_CATEGORIES,
+    UnitConverter,
+    convertMany,
+    matchesUnitQuery,
+} from "../../tools/UnitConverter.js";
 import { TriangleSolver } from "../../tools/TriangleSolver.js";
 import { SystemSolver } from "../../tools/SystemSolver.js";
 import { MatrixCalculator } from "../../tools/MatrixCalculator.js";
@@ -24,6 +29,31 @@ const systemSolver = new SystemSolver();
 const matrixCalculator = new MatrixCalculator();
 const statisticsSolver = new StatisticsSolver();
 const equationRearranger = new EquationRearranger();
+
+const UNITS_VISIBLE_KEY = "kalveriel-units-visible";
+const UNITS_FILTERS_KEY = "kalveriel-units-filters";
+
+interface RarityFilters {
+    archaic: boolean;
+    exotic: boolean;
+}
+
+function readStored<T>(key: string, fallback: T): T {
+    try {
+        const raw = window.localStorage.getItem(key);
+        return raw === null ? fallback : (JSON.parse(raw) as T);
+    } catch {
+        return fallback;
+    }
+}
+
+function writeStored(key: string, value: unknown): void {
+    try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Storage can be unavailable (private mode, quota); preferences are best effort.
+    }
+}
 
 const TRIANGLE_FIELDS: { key: keyof TriangleInput; label: string }[] = [
     { key: "sideA", label: "Side a" },
@@ -129,9 +159,16 @@ function MatrixInputs({
 
 export function ToolsPage(): React.ReactElement {
     const [unitCategoryName, setUnitCategoryName] = useState(UNIT_CATEGORIES[0]!.name);
-    const [fromUnit, setFromUnit] = useState(UNIT_CATEGORIES[0]!.units[0]!.symbol);
-    const [toUnit, setToUnit] = useState(UNIT_CATEGORIES[0]!.units[1]!.symbol);
+    const [fromUnit, setFromUnit] = useState(UNIT_CATEGORIES[0]!.units[0]!.id);
+    const [toUnit, setToUnit] = useState(UNIT_CATEGORIES[0]!.units[1]!.id);
     const [unitValue, setUnitValue] = useState("1");
+    const [unitQuery, setUnitQuery] = useState("");
+    const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(
+        () => new Set(readStored<string[]>(UNITS_VISIBLE_KEY, [])),
+    );
+    const [rarityFilters, setRarityFilters] = useState<RarityFilters>(() =>
+        readStored<RarityFilters>(UNITS_FILTERS_KEY, { archaic: true, exotic: true }),
+    );
 
     const [triangleValues, setTriangleValues] = useState<Record<keyof TriangleInput, string>>({
         sideA: "",
@@ -178,18 +215,55 @@ export function ToolsPage(): React.ReactElement {
     const unitCategory =
         UNIT_CATEGORIES.find((category) => category.name === unitCategoryName) ??
         UNIT_CATEGORIES[0]!;
-    const fromUnitName =
-        unitCategory.units.find((unit) => unit.symbol === fromUnit)?.name ??
-        unitCategory.units[0]!.name;
-    const toUnitName =
-        unitCategory.units.find((unit) => unit.symbol === toUnit)?.name ??
-        unitCategory.units[0]!.name;
+    const fromUnitDef =
+        unitCategory.units.find((unit) => unit.id === fromUnit) ?? unitCategory.units[0]!;
+    const toUnitDef =
+        unitCategory.units.find((unit) => unit.id === toUnit) ?? unitCategory.units[0]!;
+    const fromUnitName = fromUnitDef.name;
+    const toUnitName = toUnitDef.name;
+    const fromUnitSymbol = fromUnitDef.symbol;
+    const toUnitSymbol = toUnitDef.symbol;
 
     const unitNumber = unitValue.trim() === "" ? null : Number(unitValue);
     const unitConverted =
         unitNumber !== null && Number.isFinite(unitNumber)
             ? unitConverter.convert(unitCategory, fromUnit, toUnit, unitNumber)
             : null;
+
+    const listedUnits = unitCategory.units.filter((unit) => {
+        if (unit.rarity === "archaic" && !rarityFilters.archaic) return false;
+        if (unit.rarity === "exotic" && !rarityFilters.exotic) return false;
+        return matchesUnitQuery(unit, unitQuery);
+    });
+    const unitConversionMap = new Map<string, number>();
+    if (unitNumber !== null && Number.isFinite(unitNumber)) {
+        for (const row of convertMany(
+            unitCategory,
+            fromUnit,
+            unitNumber,
+            listedUnits.map((unit) => unit.id),
+        )) {
+            unitConversionMap.set(row.unit.id, row.value);
+        }
+    }
+
+    const toggleUnitVisibility = (id: string): void => {
+        setHiddenUnits((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            writeStored(UNITS_VISIBLE_KEY, [...next]);
+            return next;
+        });
+    };
+
+    const toggleRarity = (key: keyof RarityFilters): void => {
+        setRarityFilters((prev) => {
+            const next = { ...prev, [key]: !prev[key] };
+            writeStored(UNITS_FILTERS_KEY, next);
+            return next;
+        });
+    };
 
     const swapUnits = (): void => {
         setFromUnit(toUnit);
@@ -399,8 +473,8 @@ export function ToolsPage(): React.ReactElement {
                                             (category) => category.name === data.optionValue,
                                         ) ?? UNIT_CATEGORIES[0]!;
                                     setUnitCategoryName(next.name);
-                                    setFromUnit(next.units[0]!.symbol);
-                                    setToUnit(next.units[1]?.symbol ?? next.units[0]!.symbol);
+                                    setFromUnit(next.units[0]!.id);
+                                    setToUnit(next.units[1]?.id ?? next.units[0]!.id);
                                 }}
                             >
                                 {UNIT_CATEGORIES.map((category) => (
@@ -410,17 +484,39 @@ export function ToolsPage(): React.ReactElement {
                                 ))}
                             </Dropdown>
                         </Field>
+                        <Field label="Search units" className="tool-field">
+                            <Input
+                                placeholder="Name, alias or symbol"
+                                value={unitQuery}
+                                onChange={(_, data) => setUnitQuery(data.value)}
+                            />
+                        </Field>
+                        <div className="unit-filters" role="group" aria-label="Rarity filters">
+                            <Checkbox
+                                label="Archaic"
+                                checked={rarityFilters.archaic}
+                                onChange={() => toggleRarity("archaic")}
+                            />
+                            <Checkbox
+                                label="Exotic"
+                                checked={rarityFilters.exotic}
+                                onChange={() => toggleRarity("exotic")}
+                            />
+                            <span className="tool-note">
+                                {listedUnits.length} of {unitCategory.units.length} units
+                            </span>
+                        </div>
                         <div className="tool-row">
                             <Field label="From" className="tool-field">
                                 <Dropdown
                                     selectedOptions={[fromUnit]}
-                                    value={`${fromUnitName} (${fromUnit})`}
+                                    value={`${fromUnitName} (${fromUnitSymbol})`}
                                     onOptionSelect={(_, data) =>
                                         setFromUnit(data.optionValue ?? fromUnit)
                                     }
                                 >
                                     {unitCategory.units.map((unit) => (
-                                        <Option key={unit.symbol} value={unit.symbol}>
+                                        <Option key={unit.id} value={unit.id}>
                                             {`${unit.name} (${unit.symbol})`}
                                         </Option>
                                     ))}
@@ -436,13 +532,13 @@ export function ToolsPage(): React.ReactElement {
                             <Field label="To" className="tool-field">
                                 <Dropdown
                                     selectedOptions={[toUnit]}
-                                    value={`${toUnitName} (${toUnit})`}
+                                    value={`${toUnitName} (${toUnitSymbol})`}
                                     onOptionSelect={(_, data) =>
                                         setToUnit(data.optionValue ?? toUnit)
                                     }
                                 >
                                     {unitCategory.units.map((unit) => (
-                                        <Option key={unit.symbol} value={unit.symbol}>
+                                        <Option key={unit.id} value={unit.id}>
                                             {`${unit.name} (${unit.symbol})`}
                                         </Option>
                                     ))}
@@ -460,9 +556,61 @@ export function ToolsPage(): React.ReactElement {
                             {unitNumber !== null && !Number.isFinite(unitNumber)
                                 ? "Enter a number."
                                 : unitConverted !== null && unitNumber !== null
-                                  ? `${formatNumber(unitNumber)} ${fromUnit} = ${formatNumber(unitConverted)} ${toUnit}`
+                                  ? `${formatNumber(unitNumber)} ${fromUnitSymbol} = ${formatNumber(unitConverted)} ${toUnitSymbol}`
                                   : "Enter a value to convert."}
                         </p>
+                        <div className="unit-table-wrap">
+                            <table className="unit-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Unit</th>
+                                        <th scope="col">Value</th>
+                                        <th scope="col">System</th>
+                                        <th scope="col">Era</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {listedUnits.map((unit) => {
+                                        const visible = !hiddenUnits.has(unit.id);
+                                        const converted = unitConversionMap.get(unit.id);
+                                        return (
+                                            <tr
+                                                key={unit.id}
+                                                className={
+                                                    visible
+                                                        ? "unit-table__row"
+                                                        : "unit-table__row is-hidden"
+                                                }
+                                            >
+                                                <td>
+                                                    <Checkbox
+                                                        checked={visible}
+                                                        onChange={() =>
+                                                            toggleUnitVisibility(unit.id)
+                                                        }
+                                                        label={`${unit.name} (${unit.symbol})`}
+                                                    />
+                                                </td>
+                                                <td className="unit-table__value">
+                                                    {visible && converted !== undefined
+                                                        ? formatNumber(converted)
+                                                        : "—"}
+                                                </td>
+                                                <td>{unit.system}</td>
+                                                <td>
+                                                    <span
+                                                        className={`unit-rarity unit-rarity--${unit.rarity}`}
+                                                    >
+                                                        {unit.rarity}
+                                                    </span>{" "}
+                                                    {unit.era}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
 
