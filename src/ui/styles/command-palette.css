@@ -15,6 +15,18 @@
     border-radius: 6px;
     cursor: pointer;
     color: var(--colorNeutralForeground1);
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.command-palette__item > svg {
+    flex: none;
+}
+
+.command-palette__item > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .command-palette__item--active {
@@ -24,4 +36,5 @@
 .command-palette__empty {
     margin: 12px 2px 0;
     color: var(--colorNeutralForeground3);
+    overflow-wrap: anywhere;
 }

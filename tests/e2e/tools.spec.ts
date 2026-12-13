@@ -42,7 +42,7 @@ test.describe("tools page", () => {
 
     test("solves a triangle", async ({ page }) => {
         await page.goto("/tools#algebra");
-        const triangle = page.locator("section[aria-labelledby='tool-triangle']");
+        const triangle = page.locator("[aria-labelledby='tool-triangle']");
         await triangle.getByLabel("Side a").fill("3");
         await triangle.getByLabel("Side b").fill("4");
         await triangle.getByLabel("Side c").fill("5");
@@ -52,7 +52,7 @@ test.describe("tools page", () => {
 
     test("rearranges an equation", async ({ page }) => {
         await page.goto("/tools#algebra");
-        const rearranger = page.locator("section[aria-labelledby='tool-rearrange']");
+        const rearranger = page.locator("[aria-labelledby='tool-rearrange']");
         await rearranger.getByLabel("Equation").fill("2x + 3y = 6");
         await rearranger.getByLabel("Variable").fill("y");
         await rearranger.getByRole("button", { name: "Solve" }).click();
@@ -61,21 +61,21 @@ test.describe("tools page", () => {
 
     test("solves a linear system", async ({ page }) => {
         await page.goto("/tools#algebra");
-        const system = page.locator("section[aria-labelledby='tool-system']");
+        const system = page.locator("[aria-labelledby='tool-system']");
         await system.getByRole("button", { name: "Solve" }).click();
         await expect(system.locator(".tool-result").first()).toContainText("x = 1");
     });
 
     test("swaps converter units", async ({ page }) => {
         await page.goto("/tools");
-        const units = page.locator("section[aria-labelledby='tool-units']");
+        const units = page.locator("[aria-labelledby='tool-units']");
         await units.getByRole("button", { name: "Swap units" }).click();
         await expect(units.locator(".tool-result")).toContainText("1 km = 1000 m");
     });
 
     test("lays out the converter controls without overlap", async ({ page }) => {
         await page.goto("/tools");
-        const cells = page.locator("section[aria-labelledby='tool-units'] .tool-row > *");
+        const cells = page.locator("[aria-labelledby='tool-units'] .tool-row > *");
         const from = (await cells.nth(0).boundingBox())!;
         const swap = (await cells.nth(1).boundingBox())!;
         const to = (await cells.nth(2).boundingBox())!;
@@ -85,7 +85,7 @@ test.describe("tools page", () => {
 
     test("calculates statistics", async ({ page }) => {
         await page.goto("/tools#algebra");
-        const stats = page.locator("section[aria-labelledby='tool-stats']");
+        const stats = page.locator("[aria-labelledby='tool-stats']");
         await stats.getByLabel("Numbers").fill("2, 4, 6");
         await stats.getByRole("button", { name: "Calculate" }).click();
         await expect(stats.locator(".tool-result")).toContainText("4");
@@ -93,7 +93,7 @@ test.describe("tools page", () => {
 
     test("keeps triangle inputs inside the card", async ({ page }) => {
         await page.goto("/tools#algebra");
-        const section = page.locator("section[aria-labelledby='tool-triangle']");
+        const section = page.locator("[aria-labelledby='tool-triangle']");
         const card = (await section.boundingBox())!;
         const fields = section.locator(".tool-input-grid > *");
         const count = await fields.count();
@@ -105,7 +105,7 @@ test.describe("tools page", () => {
 
     test("adds matrices", async ({ page }) => {
         await page.goto("/tools#matrix");
-        const matrix = page.locator("section[aria-labelledby='tool-matrix']");
+        const matrix = page.locator("[aria-labelledby='tool-matrix']");
         await matrix.getByRole("button", { name: "Calculate" }).click();
         await expect(matrix.locator(".tool-result-matrix")).toBeVisible();
     });

@@ -118,6 +118,11 @@
     gap: 6px;
 }
 
+.tool-system-row .fui-Input {
+    min-width: 0;
+    width: 100%;
+}
+
 .tool-system-row__equals {
     color: var(--colorNeutralForeground2);
     text-align: center;
@@ -174,12 +179,6 @@
     font-size: 13px;
 }
 
-.tool-error {
-    margin: 0;
-    color: var(--colorPaletteRedForeground1);
-    font-size: 13px;
-}
-
 .tool-steps {
     display: flex;
     flex-direction: column;
@@ -198,7 +197,8 @@
 .tool-result-matrix {
     display: grid;
     gap: 4px;
-    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
     padding: 10px 12px;
     border-radius: var(--app-radius-sm);
     background: var(--colorNeutralBackground2);
@@ -209,6 +209,7 @@
 .tool-result-matrix__cell {
     padding: 2px 8px;
     text-align: right;
+    overflow-wrap: anywhere;
 }
 
 .tool-alternate {
@@ -273,26 +274,5 @@
 
 .unit-table__value {
     font-family: var(--fontFamilyMonospace);
-    white-space: nowrap;
-}
-
-.unit-rarity {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 600;
-    background: var(--colorNeutralBackground3);
-}
-
-.unit-rarity--common {
-    color: var(--colorPaletteGreenForeground1);
-}
-
-.unit-rarity--archaic {
-    color: var(--colorPaletteDarkOrangeForeground1);
-}
-
-.unit-rarity--exotic {
-    color: var(--colorPaletteRedForeground1);
+    overflow-wrap: anywhere;
 }

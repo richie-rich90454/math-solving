@@ -1,14 +1,28 @@
 import { useState } from "react";
 import { ArrowSwapRegular } from "@fluentui/react-icons";
 import {
+    Badge,
     Button,
+    Card,
     Checkbox,
     Dropdown,
     Field,
     Input,
+    List,
+    ListItem,
+    MessageBar,
+    MessageBarBody,
     Option,
+    Subtitle2,
     Tab,
     TabList,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableHeaderCell,
+    TableRow,
+    Text,
 } from "@fluentui/react-components";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { PageHeader } from "../components/PageHeader.js";
@@ -423,16 +437,22 @@ function statLabel(op: StatOp): string {
     return op.charAt(0).toUpperCase() + op.slice(1);
 }
 
+function rarityColor(rarity: string): "success" | "warning" | "danger" {
+    if (rarity === "archaic") return "warning";
+    if (rarity === "exotic") return "danger";
+    return "success";
+}
+
 function Steps({ steps }: { steps: string[] }): React.ReactElement | null {
     if (steps.length === 0) return null;
     return (
-        <ol className="tool-steps">
+        <List as="ol" className="tool-steps">
             {steps.map((step, index) => (
-                <li key={`${index}-${step}`}>
+                <ListItem key={`${index}-${step}`}>
                     <code>{step}</code>
-                </li>
+                </ListItem>
             ))}
-        </ol>
+        </List>
     );
 }
 
@@ -498,10 +518,10 @@ function ParameterToolCard({
     };
 
     return (
-        <section className="tool-card" aria-labelledby={`tool-${id}`}>
-            <h2 className="tool-card__title" id={`tool-${id}`}>
+        <Card className="tool-card" aria-labelledby={`tool-${id}`}>
+            <Subtitle2 as="h2" className="tool-card__title" id={`tool-${id}`}>
                 {title}
-            </h2>
+            </Subtitle2>
             <div className="tool-card__body">
                 <Field label="Operation" className="tool-field">
                     <Dropdown
@@ -551,14 +571,14 @@ function ParameterToolCard({
                 </div>
                 <div className="tool-output" aria-live="polite">
                     {error ? (
-                        <p className="tool-error" role="alert">
-                            {error}
-                        </p>
+                        <MessageBar intent="error" role="alert">
+                            <MessageBarBody>{error}</MessageBarBody>
+                        </MessageBar>
                     ) : null}
                     {result ? <p className="tool-result">{result}</p> : null}
                 </div>
             </div>
-        </section>
+        </Card>
     );
 }
 
@@ -914,10 +934,10 @@ export function ToolsPage(): React.ReactElement {
             </nav>
             <div className="tools-grid">
                 {section === "units" ? (
-                    <section className="tool-card" aria-labelledby="tool-units">
-                        <h2 className="tool-card__title" id="tool-units">
+                    <Card className="tool-card" aria-labelledby="tool-units">
+                        <Subtitle2 as="h2" className="tool-card__title" id="tool-units">
                             Unit converter
-                        </h2>
+                        </Subtitle2>
                         <div className="tool-card__body">
                             <Field label="Category" className="tool-field">
                                 <Dropdown
@@ -958,9 +978,9 @@ export function ToolsPage(): React.ReactElement {
                                     checked={rarityFilters.exotic}
                                     onChange={() => toggleRarity("exotic")}
                                 />
-                                <span className="tool-note">
+                                <Text className="tool-note">
                                     {listedUnits.length} of {unitCategory.units.length} units
-                                </span>
+                                </Text>
                             </div>
                             <div className="tool-row">
                                 <Field label="From" className="tool-field">
@@ -1016,21 +1036,21 @@ export function ToolsPage(): React.ReactElement {
                                       : "Enter a value to convert."}
                             </p>
                             <div className="unit-table-wrap">
-                                <table className="unit-table">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Unit</th>
-                                            <th scope="col">Value</th>
-                                            <th scope="col">System</th>
-                                            <th scope="col">Era</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                <Table size="small" className="unit-table">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHeaderCell scope="col">Unit</TableHeaderCell>
+                                            <TableHeaderCell scope="col">Value</TableHeaderCell>
+                                            <TableHeaderCell scope="col">System</TableHeaderCell>
+                                            <TableHeaderCell scope="col">Era</TableHeaderCell>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {listedUnits.map((unit) => {
                                             const visible = !hiddenUnits.has(unit.id);
                                             const converted = unitConversionMap.get(unit.id);
                                             return (
-                                                <tr
+                                                <TableRow
                                                     key={unit.id}
                                                     className={
                                                         visible
@@ -1038,7 +1058,7 @@ export function ToolsPage(): React.ReactElement {
                                                             : "unit-table__row is-hidden"
                                                     }
                                                 >
-                                                    <td>
+                                                    <TableCell>
                                                         <Checkbox
                                                             checked={visible}
                                                             onChange={() =>
@@ -1046,37 +1066,38 @@ export function ToolsPage(): React.ReactElement {
                                                             }
                                                             label={`${unit.name} (${unit.symbol})`}
                                                         />
-                                                    </td>
-                                                    <td className="unit-table__value">
+                                                    </TableCell>
+                                                    <TableCell className="unit-table__value">
                                                         {visible && converted !== undefined
                                                             ? formatNumber(converted)
                                                             : "—"}
-                                                    </td>
-                                                    <td>{unit.system}</td>
-                                                    <td>
-                                                        <span
-                                                            className={`unit-rarity unit-rarity--${unit.rarity}`}
+                                                    </TableCell>
+                                                    <TableCell>{unit.system}</TableCell>
+                                                    <TableCell>
+                                                        <Badge
+                                                            appearance="tint"
+                                                            color={rarityColor(unit.rarity)}
                                                         >
                                                             {unit.rarity}
-                                                        </span>{" "}
+                                                        </Badge>{" "}
                                                         {unit.era}
-                                                    </td>
-                                                </tr>
+                                                    </TableCell>
+                                                </TableRow>
                                             );
                                         })}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         </div>
-                    </section>
+                    </Card>
                 ) : null}
 
                 {section === "algebra" ? (
                     <>
-                        <section className="tool-card" aria-labelledby="tool-triangle">
-                            <h2 className="tool-card__title" id="tool-triangle">
+                        <Card className="tool-card" aria-labelledby="tool-triangle">
+                            <Subtitle2 as="h2" className="tool-card__title" id="tool-triangle">
                                 Triangle solver
-                            </h2>
+                            </Subtitle2>
                             <div className="tool-card__body">
                                 <div className="tool-input-grid tool-input-grid--3">
                                     {TRIANGLE_FIELDS.map((field) => (
@@ -1102,9 +1123,9 @@ export function ToolsPage(): React.ReactElement {
                                 </div>
                                 <div className="tool-output" aria-live="polite">
                                     {triangleError ? (
-                                        <p className="tool-error" role="alert">
-                                            {triangleError}
-                                        </p>
+                                        <MessageBar intent="error" role="alert">
+                                            <MessageBarBody>{triangleError}</MessageBarBody>
+                                        </MessageBar>
                                     ) : null}
                                     {triangleSolution ? (
                                         <>
@@ -1172,12 +1193,12 @@ export function ToolsPage(): React.ReactElement {
                                     ) : null}
                                 </div>
                             </div>
-                        </section>
+                        </Card>
 
-                        <section className="tool-card" aria-labelledby="tool-system">
-                            <h2 className="tool-card__title" id="tool-system">
+                        <Card className="tool-card" aria-labelledby="tool-system">
+                            <Subtitle2 as="h2" className="tool-card__title" id="tool-system">
                                 System solver
-                            </h2>
+                            </Subtitle2>
                             <div className="tool-card__body">
                                 <Field label="Size" className="tool-field">
                                     <Dropdown
@@ -1235,14 +1256,14 @@ export function ToolsPage(): React.ReactElement {
                                 </div>
                                 <div className="tool-output" aria-live="polite">
                                     {systemError ? (
-                                        <p className="tool-error" role="alert">
-                                            {systemError}
-                                        </p>
+                                        <MessageBar intent="error" role="alert">
+                                            <MessageBarBody>{systemError}</MessageBarBody>
+                                        </MessageBar>
                                     ) : null}
                                     {systemSolution ? (
                                         <>
                                             {noSystemValues ? (
-                                                <p className="tool-note">{systemMessage}</p>
+                                                <Text className="tool-note">{systemMessage}</Text>
                                             ) : (
                                                 <p className="tool-result">
                                                     {Object.entries(systemSolution.values)
@@ -1258,12 +1279,12 @@ export function ToolsPage(): React.ReactElement {
                                     ) : null}
                                 </div>
                             </div>
-                        </section>
+                        </Card>
 
-                        <section className="tool-card" aria-labelledby="tool-stats">
-                            <h2 className="tool-card__title" id="tool-stats">
+                        <Card className="tool-card" aria-labelledby="tool-stats">
+                            <Subtitle2 as="h2" className="tool-card__title" id="tool-stats">
                                 Statistics calculator
-                            </h2>
+                            </Subtitle2>
                             <div className="tool-card__body">
                                 <Field label="Numbers" className="tool-field">
                                     <Input
@@ -1305,9 +1326,9 @@ export function ToolsPage(): React.ReactElement {
                                 </div>
                                 <div className="tool-output" aria-live="polite">
                                     {statsError ? (
-                                        <p className="tool-error" role="alert">
-                                            {statsError}
-                                        </p>
+                                        <MessageBar intent="error" role="alert">
+                                            <MessageBarBody>{statsError}</MessageBarBody>
+                                        </MessageBar>
                                     ) : null}
                                     {statsResult ? (
                                         <>
@@ -1317,15 +1338,15 @@ export function ToolsPage(): React.ReactElement {
                                     ) : null}
                                 </div>
                             </div>
-                        </section>
+                        </Card>
                     </>
                 ) : null}
 
                 {section === "matrix" ? (
-                    <section className="tool-card" aria-labelledby="tool-matrix">
-                        <h2 className="tool-card__title" id="tool-matrix">
+                    <Card className="tool-card" aria-labelledby="tool-matrix">
+                        <Subtitle2 as="h2" className="tool-card__title" id="tool-matrix">
                             Matrix calculator
-                        </h2>
+                        </Subtitle2>
                         <div className="tool-card__body">
                             <div className="tool-row">
                                 <Field label="Size" className="tool-field">
@@ -1364,7 +1385,9 @@ export function ToolsPage(): React.ReactElement {
                                     </Dropdown>
                                 </Field>
                             </div>
-                            <p className="tool-label">Matrix A</p>
+                            <Text as="p" className="tool-label">
+                                Matrix A
+                            </Text>
                             <MatrixInputs
                                 name="A"
                                 size={matrixSize}
@@ -1375,7 +1398,9 @@ export function ToolsPage(): React.ReactElement {
                             />
                             {usesMatrixB ? (
                                 <>
-                                    <p className="tool-label">Matrix B</p>
+                                    <Text as="p" className="tool-label">
+                                        Matrix B
+                                    </Text>
                                     <MatrixInputs
                                         name="B"
                                         size={matrixSize}
@@ -1393,9 +1418,9 @@ export function ToolsPage(): React.ReactElement {
                             </div>
                             <div className="tool-output" aria-live="polite">
                                 {matrixError ? (
-                                    <p className="tool-error" role="alert">
-                                        {matrixError}
-                                    </p>
+                                    <MessageBar intent="error" role="alert">
+                                        <MessageBarBody>{matrixError}</MessageBarBody>
+                                    </MessageBar>
                                 ) : null}
                                 {matrixOutput ? (
                                     matrixOutput.kind === "number" ? (
@@ -1428,14 +1453,14 @@ export function ToolsPage(): React.ReactElement {
                                 ) : null}
                             </div>
                         </div>
-                    </section>
+                    </Card>
                 ) : null}
 
                 {section === "algebra" ? (
-                    <section className="tool-card" aria-labelledby="tool-rearrange">
-                        <h2 className="tool-card__title" id="tool-rearrange">
+                    <Card className="tool-card" aria-labelledby="tool-rearrange">
+                        <Subtitle2 as="h2" className="tool-card__title" id="tool-rearrange">
                             Equation rearranger
-                        </h2>
+                        </Subtitle2>
                         <div className="tool-card__body">
                             <Field label="Equation" className="tool-field">
                                 <Input
@@ -1464,9 +1489,9 @@ export function ToolsPage(): React.ReactElement {
                             </div>
                             <div className="tool-output" aria-live="polite">
                                 {rearranged?.error ? (
-                                    <p className="tool-error" role="alert">
-                                        {rearranged.error}
-                                    </p>
+                                    <MessageBar intent="error" role="alert">
+                                        <MessageBarBody>{rearranged.error}</MessageBarBody>
+                                    </MessageBar>
                                 ) : null}
                                 {rearranged && !rearranged.error ? (
                                     <p className="tool-result">{rearranged.result}</p>
@@ -1474,7 +1499,7 @@ export function ToolsPage(): React.ReactElement {
                                 {rearranged ? <Steps steps={rearranged.steps} /> : null}
                             </div>
                         </div>
-                    </section>
+                    </Card>
                 ) : null}
 
                 {section === "geometry" ? (

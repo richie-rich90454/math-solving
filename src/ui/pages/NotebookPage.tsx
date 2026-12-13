@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
 import {
     Button,
+    Card,
     Dialog,
     DialogActions,
     DialogBody,
@@ -9,6 +9,9 @@ import {
     DialogSurface,
     DialogTitle,
     Input,
+    Tab,
+    TabList,
+    Text,
     Textarea,
 } from "@fluentui/react-components";
 import {
@@ -114,18 +117,6 @@ export function NotebookPage(): React.ReactElement {
         setConfirmClear(false);
     };
 
-    const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        if (notes.length === 0) return;
-        event.preventDefault();
-        const step = event.key === "ArrowRight" ? 1 : -1;
-        const index = Math.max(activeIndex, 0);
-        const target = notes[(index + step + notes.length) % notes.length];
-        if (!target) return;
-        setActiveId(target.id);
-        document.getElementById(`tab-${target.id}`)?.focus();
-    };
-
     return (
         <div className="page notebook-page">
             <PageHeader
@@ -148,39 +139,41 @@ export function NotebookPage(): React.ReactElement {
             />
 
             <div className="notebook">
-                <div className="notebook__tabs" role="tablist" aria-label="Notes">
+                <TabList
+                    className="notebook__tabs"
+                    aria-label="Notes"
+                    selectedValue={activeId ?? undefined}
+                    reserveSelectedTabSpace={false}
+                    onTabSelect={(_, data) => setActiveId(String(data.value))}
+                >
                     {notes.map((note) => (
                         <div
                             key={note.id}
                             className={`notebook__tab ${note.id === activeId ? "is-active" : ""}`}
                         >
-                            <button
-                                type="button"
-                                role="tab"
+                            <Tab
+                                value={note.id}
                                 id={`tab-${note.id}`}
                                 className="notebook__tab-select"
-                                aria-selected={note.id === activeId}
                                 aria-controls={`panel-${note.id}`}
-                                tabIndex={note.id === activeId ? 0 : -1}
-                                onClick={() => setActiveId(note.id)}
-                                onKeyDown={onTabKeyDown}
                             >
                                 {note.title}
-                            </button>
-                            <button
-                                type="button"
+                            </Tab>
+                            <Button
+                                appearance="transparent"
+                                size="small"
                                 className="notebook__tab-close"
+                                icon={<DismissRegular />}
                                 aria-label={`Close ${note.title}`}
                                 onClick={() => closeNote(note.id)}
-                            >
-                                <DismissRegular />
-                            </button>
+                            />
                         </div>
                     ))}
-                </div>
+                </TabList>
 
                 {active ? (
-                    <div
+                    <Card
+                        appearance="outline"
                         className="notebook__editor"
                         role="tabpanel"
                         id={`panel-${active.id}`}
@@ -222,22 +215,22 @@ export function NotebookPage(): React.ReactElement {
                         </div>
                         <div className="notebook__result" aria-live="polite">
                             {active.error ? (
-                                <span className="notebook__error">{active.error}</span>
+                                <Text className="notebook__error">{active.error}</Text>
                             ) : active.result ? (
-                                <span>= {active.result}</span>
+                                <Text>= {active.result}</Text>
                             ) : null}
                         </div>
-                    </div>
+                    </Card>
                 ) : (
-                    <p className="notebook__empty">
+                    <Text as="p" className="notebook__empty">
                         No notes are open. Use New note to start writing.
-                    </p>
+                    </Text>
                 )}
             </div>
 
-            <p className="notebook__footer">
+            <Text as="p" className="notebook__footer">
                 Notes are kept in this tab only. Nothing is saved to your device.
-            </p>
+            </Text>
 
             <Dialog open={confirmClear} onOpenChange={(_, data) => setConfirmClear(data.open)}>
                 <DialogSurface>

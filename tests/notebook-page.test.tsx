@@ -62,13 +62,18 @@ describe("Notebook page", () => {
         expect(screen.getByText("Mismatched parentheses.")).toBeInTheDocument();
     });
 
-    it("clears all notes only after confirmation", async () => {
+    it("keeps the notes when the clear confirmation is cancelled", async () => {
         const user = userEvent.setup();
         render(<NotebookPage />);
         await user.click(screen.getByRole("button", { name: "Clear all" }));
         expect(await screen.findByText("Clear all notes?")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Cancel" }));
         expect(screen.getAllByRole("tab")).toHaveLength(1);
+    });
+
+    it("clears all notes after confirmation", async () => {
+        const user = userEvent.setup();
+        render(<NotebookPage />);
         await user.click(screen.getByRole("button", { name: "Clear all" }));
         await user.click(await screen.findByRole("button", { name: "Clear all notes" }));
         expect(screen.queryAllByRole("tab")).toHaveLength(0);

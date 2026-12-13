@@ -1,3 +1,4 @@
+import { Card } from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import { SettingsContent } from "../components/SettingsContent.js";
 import { usePreferences } from "../hooks/usePreferences.js";
@@ -13,7 +14,7 @@ export function SettingsPage({ db }: { db?: StorageBackend } = {}): React.ReactE
                 title="Settings"
                 subtitle="Appearance, text size and the data stored on this device."
             />
-            <div className="settings-page__groups">
+            <Card appearance="outline" className="settings-page__groups">
                 <SettingsContent
                     theme={theme}
                     onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
@@ -21,7 +22,7 @@ export function SettingsPage({ db }: { db?: StorageBackend } = {}): React.ReactE
                     onFontSize={setFontSize}
                     db={db}
                 />
-            </div>
+            </Card>
         </div>
     );
 }

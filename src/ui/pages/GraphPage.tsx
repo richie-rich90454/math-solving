@@ -5,8 +5,17 @@ import {
     Dropdown,
     Field,
     Input,
+    List,
+    ListItem,
     Option,
     Slider,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableHeaderCell,
+    TableRow,
+    Text,
     Textarea,
 } from "@fluentui/react-components";
 import {
@@ -149,12 +158,14 @@ function FeatureList({
     if (items.length === 0) return null;
     return (
         <div className="graph-features__group">
-            <h2 className="graph-features__title">{title}</h2>
-            <ul className="graph-features__list">
+            <Text as="h2" weight="semibold" className="graph-features__title">
+                {title}
+            </Text>
+            <List className="graph-features__list">
                 {items.map((item, index) => (
-                    <li key={`${item}-${index}`}>{item}</li>
+                    <ListItem key={`${item}-${index}`}>{item}</ListItem>
                 ))}
-            </ul>
+            </List>
         </div>
     );
 }
@@ -175,14 +186,14 @@ function FeaturesPanel({ summary }: { summary: FeatureSummary }): React.ReactEle
                     <FeatureList title="Asymptotes" items={summary.asymptotes} />
                 </>
             ) : (
-                <p className="graph-features__empty">
+                <Text as="p" className="graph-features__empty">
                     No numeric features detected in the current window.
-                </p>
+                </Text>
             )}
             {summary.errors.map((message, index) => (
-                <p className="graph-features__error" key={`${message}-${index}`}>
+                <Text as="p" className="graph-features__error" key={`${message}-${index}`}>
                     {message}
-                </p>
+                </Text>
             ))}
         </div>
     );
@@ -662,7 +673,7 @@ export function GraphPage(): React.ReactElement {
             <ResultCard
                 label="Plot"
                 actions={
-                    <>
+                    <div className="graph-plot__actions">
                         <Button
                             appearance="subtle"
                             size="small"
@@ -699,7 +710,7 @@ export function GraphPage(): React.ReactElement {
                         >
                             Export PNG
                         </Button>
-                    </>
+                    </div>
                 }
             >
                 <div className="graph-plot">
@@ -720,10 +731,10 @@ export function GraphPage(): React.ReactElement {
                         </div>
                     ) : null}
                 </div>
-                <p className="graph-plot__hint">
+                <Text as="p" className="graph-plot__hint">
                     Hover the plot to trace a curve. Drag to pan, scroll to zoom.
                     {exportNote ? ` ${exportNote}` : ""}
-                </p>
+                </Text>
             </ResultCard>
 
             <div className="graph-panels">
@@ -746,47 +757,54 @@ export function GraphPage(): React.ReactElement {
                 >
                     {tableColumns.length ? (
                         <>
-                            <p className="graph-trace" aria-live="polite">
+                            <Text as="p" className="graph-trace" aria-live="polite">
                                 {traceReadout || "Hover a row or the plot to trace values."}
-                            </p>
-                            <table className="graph-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">x</th>
-                                        {tableColumns.map((column) => (
-                                            <th
-                                                key={column.id}
-                                                scope="col"
-                                                style={{ color: column.color }}
-                                            >
-                                                {column.label}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {tableXs.map((x, index) => (
-                                        <tr
-                                            key={index}
-                                            tabIndex={0}
-                                            onMouseEnter={() => setTraceX(x)}
-                                            onMouseLeave={() => setTraceX(null)}
-                                            onFocus={() => setTraceX(x)}
-                                            onBlur={() => setTraceX(null)}
-                                        >
-                                            <td>{formatNumber(x, 2)}</td>
+                            </Text>
+                            <div className="graph-table-wrap">
+                                <Table className="graph-table" aria-label="Table of values">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHeaderCell scope="col">x</TableHeaderCell>
                                             {tableColumns.map((column) => (
-                                                <td key={column.id}>
-                                                    {formatNumber(column.values[index] ?? NaN, 3)}
-                                                </td>
+                                                <TableHeaderCell
+                                                    key={column.id}
+                                                    scope="col"
+                                                    style={{ color: column.color }}
+                                                >
+                                                    {column.label}
+                                                </TableHeaderCell>
                                             ))}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {tableXs.map((x, index) => (
+                                            <TableRow
+                                                key={index}
+                                                tabIndex={0}
+                                                onMouseEnter={() => setTraceX(x)}
+                                                onMouseLeave={() => setTraceX(null)}
+                                                onFocus={() => setTraceX(x)}
+                                                onBlur={() => setTraceX(null)}
+                                            >
+                                                <TableCell>{formatNumber(x, 2)}</TableCell>
+                                                {tableColumns.map((column) => (
+                                                    <TableCell key={column.id}>
+                                                        {formatNumber(
+                                                            column.values[index] ?? NaN,
+                                                            3,
+                                                        )}
+                                                    </TableCell>
+                                                ))}
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
                         </>
                     ) : (
-                        <p className="graph-features__empty">Nothing to tabulate.</p>
+                        <Text as="p" className="graph-features__empty">
+                            Nothing to tabulate.
+                        </Text>
                     )}
                 </ResultCard>
 
@@ -827,12 +845,14 @@ export function GraphPage(): React.ReactElement {
                         <StateMessage kind="error" title="Check the data" detail={csvError} />
                     ) : null}
                     {regression && !regression.error ? (
-                        <p className="graph-csv__fit">
+                        <Text as="p" className="graph-csv__fit">
                             {regression.expression}, R² = {formatNumber(regression.r2, 4)}
-                        </p>
+                        </Text>
                     ) : null}
                     {regression?.error ? (
-                        <p className="graph-csv__fit">{regression.error}</p>
+                        <Text as="p" className="graph-csv__fit">
+                            {regression.error}
+                        </Text>
                     ) : null}
                 </ResultCard>
             </div>

@@ -1,3 +1,13 @@
+import {
+    Accordion,
+    AccordionHeader,
+    AccordionItem,
+    AccordionPanel,
+    Card,
+    List,
+    ListItem,
+    Text,
+} from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import { useDocumentMeta } from "../lib/useDocumentMeta.js";
 import { breadcrumbListSchema, faqPageSchema, SITE_URL } from "../lib/structuredData.js";
@@ -22,48 +32,60 @@ export function ContentPage({ page }: { page: ContentPageData }): React.ReactEle
     return (
         <article className="page content-page">
             <PageHeader title={page.h1} />
-            <p className="content-page__intro">{page.intro}</p>
+            <Text as="p" className="content-page__intro">
+                {page.intro}
+            </Text>
 
             <section className="content-page__section" aria-labelledby="content-examples">
-                <h2 className="content-page__heading" id="content-examples">
+                <Text as="h2" className="content-page__heading" id="content-examples">
                     Worked examples
-                </h2>
+                </Text>
                 <div className="content-page__examples">
                     {page.examples.map((example) => (
-                        <section className="content-card" key={example.title}>
-                            <h3 className="content-card__title">{example.title}</h3>
+                        <Card appearance="outline" className="content-card" key={example.title}>
+                            <Text as="h3" className="content-card__title">
+                                {example.title}
+                            </Text>
                             <code className="content-card__problem">{example.problem}</code>
-                            <ol className="content-card__steps">
+                            <List as="ol" className="content-card__steps">
                                 {example.steps.map((step, index) => (
-                                    <li key={`${index}-${step}`}>{step}</li>
+                                    <ListItem key={`${index}-${step}`}>{step}</ListItem>
                                 ))}
-                            </ol>
-                            <p className="content-card__answer">
+                            </List>
+                            <Text as="p" className="content-card__answer">
                                 <span className="content-card__answer-label">Answer</span>
                                 <code>{example.answer}</code>
-                            </p>
-                        </section>
+                            </Text>
+                        </Card>
                     ))}
                 </div>
             </section>
 
             <section className="content-page__section" aria-labelledby="content-faq">
-                <h2 className="content-page__heading" id="content-faq">
+                <Text as="h2" className="content-page__heading" id="content-faq">
                     Frequently asked questions
-                </h2>
-                <div className="content-page__faq">
+                </Text>
+                <Accordion multiple collapsible className="content-page__faq">
                     {page.faq.map((item) => (
-                        <details className="content-faq" key={item.question}>
-                            <summary className="content-faq__question">{item.question}</summary>
-                            <p className="content-faq__answer">{item.answer}</p>
-                        </details>
+                        <AccordionItem
+                            className="content-faq"
+                            value={item.question}
+                            key={item.question}
+                        >
+                            <AccordionHeader>{item.question}</AccordionHeader>
+                            <AccordionPanel>
+                                <Text as="p" className="content-faq__answer">
+                                    {item.answer}
+                                </Text>
+                            </AccordionPanel>
+                        </AccordionItem>
                     ))}
-                </div>
+                </Accordion>
             </section>
 
-            <p className="content-page__updated">
+            <Text as="p" className="content-page__updated">
                 Last reviewed <time dateTime={page.updated}>{page.updated}</time>
-            </p>
+            </Text>
 
             <script
                 type="application/ld+json"

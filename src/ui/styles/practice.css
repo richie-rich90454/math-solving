@@ -7,25 +7,7 @@
 }
 
 .practice-flow__step {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--colorNeutralBackground2);
-    color: var(--colorNeutralForeground2);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.practice-flow__step.is-active {
-    background: var(--colorBrandBackground);
-    color: var(--colorNeutralForegroundOnBrand);
-}
-
-.practice-card {
-    padding: 20px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
+    display: flex;
 }
 
 .practice-subheading {
@@ -40,14 +22,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-}
-
-.practice-setup {
     padding: 20px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
 }
 
 .practice-categories {
@@ -86,18 +61,14 @@
     color: var(--colorNeutralForeground1);
 }
 
+.practice-field .fui-Dropdown {
+    min-width: 0;
+}
+
 .practice-setup__actions,
 .practice-summary__actions {
     display: flex;
     justify-content: flex-end;
-}
-
-.practice-session {
-    padding: 20px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
 }
 
 .practice-session__meta {
@@ -105,6 +76,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
+    flex-wrap: wrap;
     font-size: 14px;
     color: var(--colorNeutralForeground2);
 }
@@ -140,19 +112,6 @@
 .practice-answer__field {
     flex: 1 1 220px;
     min-width: 0;
-}
-
-.practice-feedback {
-    min-height: 24px;
-    font-weight: 600;
-}
-
-.practice-feedback--correct {
-    color: var(--colorPaletteGreenForeground1);
-}
-
-.practice-feedback--incorrect {
-    color: var(--colorPaletteRedForeground1);
 }
 
 .practice-hints {
@@ -224,17 +183,10 @@
 .practice-mistakes__item {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     padding: 12px 14px;
     border-left: 3px solid var(--colorPaletteRedBorder1);
-    border-radius: 0 var(--app-radius-sm) var(--app-radius-sm) 0;
-    background: var(--colorNeutralBackground2);
-}
-
-.practice-mistakes__index {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--colorNeutralForeground3);
 }
 
 .practice-mistakes__question {
@@ -250,6 +202,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 10px 14px;
     border: 1px solid var(--colorNeutralStroke2);
@@ -280,6 +233,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     font-size: 14px;
     color: var(--colorNeutralForeground2);
@@ -332,6 +286,7 @@
 .practice-sets__item {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 8px 12px;
     border: 1px solid var(--colorNeutralStroke2);
@@ -344,21 +299,12 @@
     font-weight: 600;
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .practice-sets__meta {
     color: var(--colorNeutralForeground3);
     font-size: 13px;
-    white-space: nowrap;
-}
-
-.practice-feedback__body {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
 }
 
 .practice-explanation {
@@ -386,6 +332,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
     font-size: 14px;
     color: var(--colorNeutralForeground2);

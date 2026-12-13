@@ -20,6 +20,7 @@ import {
     TableHeader,
     TableHeaderCell,
     TableRow,
+    Text,
 } from "@fluentui/react-components";
 import { CopyRegular, OpenRegular, StarFilled, StarRegular } from "@fluentui/react-icons";
 import { PageHeader } from "../components/PageHeader.js";
@@ -121,7 +122,7 @@ function ConditionText({ condition }: { condition: string }): React.ReactElement
                         className="formula-condition__math"
                     />
                 ) : (
-                    <span key={index}>{segment.text}</span>
+                    <Text key={index}>{segment.text}</Text>
                 ),
             )}
         </div>
@@ -227,7 +228,9 @@ function FormulaCards({
                                             {formula.variables.map((variable, index) => (
                                                 <TableRow key={`${variable.symbol}-${index}`}>
                                                     <TableCell>
-                                                        <code>{variable.symbol}</code>
+                                                        <Text font="monospace">
+                                                            {variable.symbol}
+                                                        </Text>
                                                     </TableCell>
                                                     <TableCell>{variable.meaning}</TableCell>
                                                     <TableCell>{variable.unit}</TableCell>
@@ -236,7 +239,7 @@ function FormulaCards({
                                         </TableBody>
                                     </Table>
                                     <div className="formula-card__conditions">
-                                        <strong>Conditions:</strong>{" "}
+                                        <Text weight="semibold">Conditions:</Text>{" "}
                                         <ConditionText condition={formula.conditions} />
                                     </div>
                                     {(formula.variants ?? []).map((variant) => (
@@ -347,7 +350,7 @@ export function FormulasPage(): React.ReactElement {
             <div className="formulas-toolbar">
                 <Field label="Search" className="tool-field">
                     <Input
-                        placeholder="Name, description, symbol or LaTeX"
+                        placeholder="Search formulas"
                         value={query}
                         onChange={(_, data) => setQuery(data.value)}
                     />
@@ -439,7 +442,12 @@ export function FormulasPage(): React.ReactElement {
                                                 <Body1>{formula.name}</Body1>
                                             </TableCell>
                                             <TableCell className="formula-sheet__equation">
-                                                <code>{latexToPlainText(formula.latex)}</code>
+                                                <Text
+                                                    font="monospace"
+                                                    className="formula-sheet__equation-text"
+                                                >
+                                                    {latexToPlainText(formula.latex)}
+                                                </Text>
                                             </TableCell>
                                             <TableCell className="formula-sheet__conditions">
                                                 <ConditionText condition={formula.conditions} />

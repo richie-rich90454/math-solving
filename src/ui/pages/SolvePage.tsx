@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Button,
     Dropdown,
+    List,
+    ListItem,
     Option,
     Switch,
     Tab,
     TabList,
+    Text,
     Textarea,
     Tooltip,
 } from "@fluentui/react-components";
@@ -404,7 +407,8 @@ export function SolvePage(): React.ReactElement {
                                         Check
                                     </Button>
                                     {checkResult ? (
-                                        <span
+                                        <Text
+                                            weight="semibold"
                                             className={`check-work__verdict ${
                                                 checkResult.checks.length === 0
                                                     ? ""
@@ -418,13 +422,13 @@ export function SolvePage(): React.ReactElement {
                                                 : checkResult.valid
                                                   ? "All lines are correct."
                                                   : "Found a mistake."}
-                                        </span>
+                                        </Text>
                                     ) : null}
                                 </div>
                                 {checkResult ? (
-                                    <ul className="check-work__list">
+                                    <List className="check-work__list">
                                         {checkResult.checks.map((check, index) => (
-                                            <li
+                                            <ListItem
                                                 key={`${index}-${check.line}`}
                                                 className={`check-work__line ${check.ok ? "is-ok" : "is-wrong"} ${
                                                     index === checkResult.firstWrong
@@ -439,13 +443,13 @@ export function SolvePage(): React.ReactElement {
                                                     <DismissCircleRegular className="check-work__icon" />
                                                 )}
                                                 {check.reason ? (
-                                                    <p className="check-work__reason">
+                                                    <Text as="p" className="check-work__reason">
                                                         {check.reason}
-                                                    </p>
+                                                    </Text>
                                                 ) : null}
-                                            </li>
+                                            </ListItem>
                                         ))}
-                                    </ul>
+                                    </List>
                                 ) : null}
                             </div>
                         ) : null}
@@ -548,10 +552,10 @@ export function SolvePage(): React.ReactElement {
                                     <StepList steps={tutorSteps} />
                                     {tutorMode ? (
                                         <div className="tutor-controls">
-                                            <span className="tutor-controls__count">
+                                            <Text className="tutor-controls__count">
                                                 {Math.min(visibleSteps, result.steps.length)} of{" "}
                                                 {result.steps.length} steps
-                                            </span>
+                                            </Text>
                                             {visibleSteps < result.steps.length ? (
                                                 <Button
                                                     appearance="primary"
@@ -564,9 +568,9 @@ export function SolvePage(): React.ReactElement {
                                                     Next step
                                                 </Button>
                                             ) : (
-                                                <span className="tutor-controls__done">
+                                                <Text className="tutor-controls__done">
                                                     All steps shown.
-                                                </span>
+                                                </Text>
                                             )}
                                         </div>
                                     ) : null}
@@ -578,16 +582,19 @@ export function SolvePage(): React.ReactElement {
                         <>
                             <ResultCard label="System solution">
                                 {noSystemValues ? (
-                                    <p className="system-value">
+                                    <Text as="p" className="system-value">
                                         {systemMessage || "No solution."}
-                                    </p>
+                                    </Text>
                                 ) : (
                                     <div className="system-values">
                                         {Object.entries(systemResult.values).map(
                                             ([name, value]) => (
-                                                <span key={name} className="system-value">
-                                                    <strong>{name}</strong> = {formatValue(value)}
-                                                </span>
+                                                <Text key={name} className="system-value">
+                                                    <Text as="strong" weight="semibold">
+                                                        {name}
+                                                    </Text>{" "}
+                                                    = {formatValue(value)}
+                                                </Text>
                                             ),
                                         )}
                                     </div>
@@ -595,13 +602,13 @@ export function SolvePage(): React.ReactElement {
                             </ResultCard>
                             {systemResult.steps.length ? (
                                 <ResultCard label={`Steps (${systemResult.steps.length})`}>
-                                    <ol className="system-steps">
+                                    <List as="ol" className="system-steps">
                                         {systemResult.steps.map((step, index) => (
-                                            <li key={index}>
+                                            <ListItem key={index}>
                                                 <code>{step}</code>
-                                            </li>
+                                            </ListItem>
                                         ))}
-                                    </ol>
+                                    </List>
                                 </ResultCard>
                             ) : null}
                         </>
@@ -721,7 +728,7 @@ export function SolvePage(): React.ReactElement {
                     <h2 className="history__title">
                         <HistoryRegular /> History
                     </h2>
-                    <span className="history__count">{history.entries.length} saved</span>
+                    <Text className="history__count">{history.entries.length} saved</Text>
                 </summary>
                 <section className="history">
                     {history.entries.length ? (
@@ -733,14 +740,22 @@ export function SolvePage(): React.ReactElement {
                     ) : null}
                     {history.error ? <StateMessage kind="error" title={history.error} /> : null}
                     {history.entries.length === 0 ? (
-                        <p className="history__empty">Solved problems will be listed here.</p>
+                        <Text as="p" className="history__empty">
+                            Solved problems will be listed here.
+                        </Text>
                     ) : (
-                        <ul className="history__list">
+                        <List className="history__list">
                             {history.entries.slice(0, 8).map((entry) => (
-                                <li key={entry.id} className="history__item">
-                                    <button
-                                        type="button"
+                                <ListItem key={entry.id} className="history__item">
+                                    <Button
+                                        appearance="transparent"
                                         className="history__entry"
+                                        style={{
+                                            whiteSpace: "normal",
+                                            overflow: "visible",
+                                            textOverflow: "clip",
+                                            overflowWrap: "anywhere",
+                                        }}
                                         onClick={() => {
                                             setExpression(entry.expression);
                                             setResult(null);
@@ -752,7 +767,7 @@ export function SolvePage(): React.ReactElement {
                                         }}
                                     >
                                         {entry.expression}
-                                    </button>
+                                    </Button>
                                     <Button
                                         appearance="subtle"
                                         size="small"
@@ -760,9 +775,9 @@ export function SolvePage(): React.ReactElement {
                                         aria-label={`Remove ${entry.expression}`}
                                         onClick={() => history.remove(entry.id)}
                                     />
-                                </li>
+                                </ListItem>
                             ))}
-                        </ul>
+                        </List>
                     )}
                 </section>
             </details>

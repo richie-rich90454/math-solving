@@ -14,11 +14,11 @@
 }
 
 .formulas-toolbar .tool-field:first-child {
-    flex: 1 1 240px;
+    flex: 1 1 280px;
 }
 
 .formulas-toolbar .tool-field:not(:first-child) {
-    flex: 0 1 180px;
+    flex: 1 1 180px;
 }
 
 .formulas-favorites-toggle {
@@ -125,6 +125,27 @@
     margin: 0;
 }
 
+/* Long equations and prose must wrap instead of being clipped at any width. */
+.formula-card__plain,
+.formula-card__description,
+.formula-card__conditions,
+.formula-card__source,
+.formula-condition,
+.formula-sheet__name,
+.formula-sheet__conditions {
+    overflow-wrap: anywhere;
+}
+
+.formula-variables td,
+.formula-variables th,
+.formula-sheet__table td {
+    overflow-wrap: anywhere;
+}
+
+.formula-card .math-block {
+    max-width: 100%;
+}
+
 .formula-card__conditions,
 .formula-sheet__conditions {
     font-size: var(--fontSizeBase200);
@@ -186,14 +207,13 @@
     width: 100%;
 }
 
-.formula-sheet__equation code {
+.formula-sheet__equation-text {
     font-family: var(--fontFamilyMonospace);
     overflow-wrap: anywhere;
 }
 
 .formula-sheet__conditions {
     color: var(--colorNeutralForeground2);
-    max-width: 320px;
 }
 
 @media print {

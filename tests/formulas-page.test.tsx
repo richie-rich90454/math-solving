@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
 import { latexToPlainText } from "../src/formulas/index.js";
 
-const SEARCH_PLACEHOLDER = "Name, description, symbol or LaTeX";
+const SEARCH_PLACEHOLDER = "Search formulas";
 
 function cardFor(name: string): HTMLElement {
     const card = screen.getByRole("heading", { name }).closest(".formula-card");

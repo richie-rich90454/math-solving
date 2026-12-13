@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
+    Badge,
     Button,
+    Card,
     Checkbox,
     Dropdown,
     Field,
     Input,
+    MessageBar,
+    MessageBarBody,
+    MessageBarTitle,
     Option,
     ProgressBar,
+    Text,
 } from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import { MathBlock } from "../components/MathBlock.js";
@@ -95,7 +101,7 @@ function ExplanationList({
         <ol className="practice-explanation">
             {steps.map((step, index) => (
                 <li key={index}>
-                    <span>{step.description}</span>
+                    <Text as="span">{step.description}</Text>
                     {step.latex ? <MathBlock latex={step.latex} display={false} /> : null}
                 </li>
             ))}
@@ -311,22 +317,30 @@ export function PracticePage(): React.ReactElement {
                 {(["setup", "session", "summary"] as const).map((step) => (
                     <li
                         key={step}
-                        className={`practice-flow__step${phase === step ? " is-active" : ""}`}
+                        className="practice-flow__step"
                         aria-current={phase === step ? "step" : undefined}
                     >
-                        {capitalize(step)}
+                        <Badge
+                            appearance={phase === step ? "filled" : "tint"}
+                            color={phase === step ? "brand" : "informative"}
+                            size="large"
+                        >
+                            {capitalize(step)}
+                        </Badge>
                     </li>
                 ))}
             </ol>
 
             {phase === "setup" ? (
-                <section className="practice-setup practice-card">
-                    <h2 className="section-heading">Set up your session</h2>
+                <Card appearance="outline" className="practice-setup">
+                    <Text as="h2" className="section-heading" size={500} weight="semibold">
+                        Set up your session
+                    </Text>
                     <div className="practice-streak" aria-label="Practice streak">
-                        <span className="practice-streak__current">
+                        <Text className="practice-streak__current" weight="semibold">
                             {streak.current}-day streak
-                        </span>
-                        <span className="practice-streak__best">Best: {streak.best}</span>
+                        </Text>
+                        <Text className="practice-streak__best">Best: {streak.best}</Text>
                     </div>
                     <div className="practice-categories" role="group" aria-label="Categories">
                         {PRACTICE_CATEGORIES.map((item) => (
@@ -350,9 +364,13 @@ export function PracticePage(): React.ReactElement {
                     </div>
                     <div className="practice-setup__grid">
                         <div className="practice-field">
-                            <span className="practice-field__label" id="practice-difficulty-label">
+                            <Text
+                                className="practice-field__label"
+                                id="practice-difficulty-label"
+                                weight="semibold"
+                            >
                                 Difficulty
-                            </span>
+                            </Text>
                             <Dropdown
                                 aria-labelledby="practice-difficulty-label"
                                 value={difficultyLabel(difficulty)}
@@ -374,15 +392,19 @@ export function PracticePage(): React.ReactElement {
                                 onChange={(_, data) => setAutoTune(data.checked === true)}
                             />
                             {autoTune && suggested !== difficulty ? (
-                                <span className="practice-field__note">
+                                <Text className="practice-field__note">
                                     Suggested: {difficultyLabel(suggested)}
-                                </span>
+                                </Text>
                             ) : null}
                         </div>
                         <div className="practice-field">
-                            <span className="practice-field__label" id="practice-count-label">
+                            <Text
+                                className="practice-field__label"
+                                id="practice-count-label"
+                                weight="semibold"
+                            >
                                 Problems
-                            </span>
+                            </Text>
                             <Dropdown
                                 aria-labelledby="practice-count-label"
                                 value={`${count} problems`}
@@ -408,7 +430,9 @@ export function PracticePage(): React.ReactElement {
                         </div>
                     </div>
                     <details className="practice-sets" open>
-                        <summary className="practice-subheading">Custom sets</summary>
+                        <summary className="practice-subheading">
+                            <Text weight="semibold">Custom sets</Text>
+                        </summary>
                         <div className="practice-sets__row">
                             <Input
                                 value={setName}
@@ -430,10 +454,12 @@ export function PracticePage(): React.ReactElement {
                             <ul className="practice-sets__list">
                                 {sets.map((set) => (
                                     <li key={set.id} className="practice-sets__item">
-                                        <span className="practice-sets__name">{set.name}</span>
-                                        <span className="practice-sets__meta">
+                                        <Text className="practice-sets__name" weight="semibold">
+                                            {set.name}
+                                        </Text>
+                                        <Text className="practice-sets__meta">
                                             {set.count}, {difficultyLabel(set.difficulty)}
-                                        </span>
+                                        </Text>
                                         <Button size="small" onClick={() => loadSet(set)}>
                                             Load
                                         </Button>
@@ -459,26 +485,35 @@ export function PracticePage(): React.ReactElement {
                             Start
                         </Button>
                     </div>
-                </section>
+                </Card>
             ) : null}
 
             {phase === "session" && problem ? (
-                <section className="practice-session practice-card">
-                    <h2 className="section-heading">Session</h2>
+                <Card appearance="outline" className="practice-session">
+                    <Text as="h2" className="section-heading" size={500} weight="semibold">
+                        Session
+                    </Text>
                     <div className="practice-session__meta">
-                        <span>
+                        <Text>
                             Problem {progress.current} of {progress.total}
-                        </span>
-                        <span className="practice-timer" role="timer" aria-label="Elapsed time">
+                        </Text>
+                        <Text
+                            className="practice-timer"
+                            role="timer"
+                            aria-label="Elapsed time"
+                            weight="semibold"
+                        >
                             {formatTime(elapsed)}
-                        </span>
+                        </Text>
                     </div>
                     <ProgressBar
                         value={progress.total ? progress.current / progress.total : 0}
                         aria-label="Session progress"
                     />
                     <div className="practice-question">
-                        <p className="practice-question__text">{problem.question}</p>
+                        <Text as="p" className="practice-question__text" weight="semibold">
+                            {problem.question}
+                        </Text>
                         <MathBlock latex={problem.questionLatex} />
                     </div>
                     <form className="practice-answer" onSubmit={submit}>
@@ -500,39 +535,35 @@ export function PracticePage(): React.ReactElement {
                             Check
                         </Button>
                     </form>
-                    <div
+                    <MessageBar
                         id="practice-feedback"
-                        className={`practice-feedback${
-                            feedback
-                                ? feedback.correct
-                                    ? " practice-feedback--correct"
-                                    : " practice-feedback--incorrect"
-                                : ""
-                        }`}
                         role="status"
                         aria-live="polite"
+                        intent={feedback ? (feedback.correct ? "success" : "error") : "info"}
                     >
                         {feedback ? (
-                            feedback.correct ? (
-                                "Correct"
-                            ) : (
-                                <div className="practice-feedback__body">
-                                    <span>Not quite. Answer: {feedback.answer}</span>
-                                    {explanation ? (
-                                        <ExplanationList explanation={explanation} limit={2} />
-                                    ) : null}
-                                </div>
-                            )
-                        ) : (
-                            ""
-                        )}
-                    </div>
+                            <MessageBarBody>
+                                {feedback.correct ? (
+                                    <Text weight="semibold">Correct</Text>
+                                ) : (
+                                    <>
+                                        <MessageBarTitle>
+                                            Not quite. Answer: {feedback.answer}
+                                        </MessageBarTitle>
+                                        {explanation ? (
+                                            <ExplanationList explanation={explanation} limit={2} />
+                                        ) : null}
+                                    </>
+                                )}
+                            </MessageBarBody>
+                        ) : null}
+                    </MessageBar>
                     <div className="practice-hints">
                         <div className="practice-hints__head">
-                            <span className="practice-field__label">
+                            <Text className="practice-field__label" weight="semibold">
                                 Hints
                                 {hintCount > 0 ? ` (${hintCount} of ${problem.hints.length})` : ""}
-                            </span>
+                            </Text>
                             <Button
                                 appearance="subtle"
                                 size="small"
@@ -549,31 +580,37 @@ export function PracticePage(): React.ReactElement {
                         {hintCount > 0 ? (
                             <ol className="practice-hints__list">
                                 {problem.hints.slice(0, hintCount).map((hint, index) => (
-                                    <li key={index}>{hint}</li>
+                                    <li key={index}>
+                                        <Text>{hint}</Text>
+                                    </li>
                                 ))}
                             </ol>
                         ) : null}
                     </div>
-                </section>
+                </Card>
             ) : null}
 
             {phase === "summary" && summary ? (
-                <section className="practice-summary practice-card">
-                    <h2 className="section-heading">Session summary</h2>
+                <Card appearance="outline" className="practice-summary">
+                    <Text as="h2" className="section-heading" size={500} weight="semibold">
+                        Session summary
+                    </Text>
                     <div className="practice-score">
-                        <span className="practice-score__value">{Math.round(summary.score)}%</span>
-                        <span className="practice-score__label">
+                        <Text className="practice-score__value" weight="bold">
+                            {Math.round(summary.score)}%
+                        </Text>
+                        <Text className="practice-score__label">
                             {summary.total - summary.mistakes.length} of {summary.total} correct
-                        </span>
+                        </Text>
                     </div>
                     <div className="practice-summary__meta">
-                        <span className="practice-streak__current">
+                        <Text className="practice-streak__current" weight="semibold">
                             {streak.current}-day streak
-                        </span>
+                        </Text>
                         {due > 0 ? (
-                            <span className="practice-summary__due">
+                            <Text className="practice-summary__due">
                                 {due} problem{due === 1 ? "" : "s"} due for review
-                            </span>
+                            </Text>
                         ) : null}
                     </div>
                     <div className="practice-chart">
@@ -582,7 +619,14 @@ export function PracticePage(): React.ReactElement {
                     {saveError ? <StateMessage kind="error" title={saveError} /> : null}
                     {summary.mistakes.length > 0 ? (
                         <section className="practice-mistakes">
-                            <h2 className="practice-section__title">Mistake review</h2>
+                            <Text
+                                as="h2"
+                                className="practice-section__title"
+                                size={400}
+                                weight="semibold"
+                            >
+                                Mistake review
+                            </Text>
                             <ul className="practice-mistakes__list">
                                 {summary.mistakes.map(
                                     ({
@@ -591,20 +635,28 @@ export function PracticePage(): React.ReactElement {
                                         answer: given,
                                         explanation: why,
                                     }) => (
-                                        <li key={missed.id} className="practice-mistakes__item">
-                                            <span className="practice-mistakes__index">
-                                                Problem {index}
-                                            </span>
-                                            <span className="practice-mistakes__question">
-                                                {missed.question}
-                                            </span>
-                                            <span className="practice-mistakes__given">
-                                                Your answer: {given.trim() || "(blank)"}
-                                            </span>
-                                            <span className="practice-mistakes__answer">
-                                                Correct answer: {missed.answer}
-                                            </span>
-                                            <ExplanationList explanation={why} />
+                                        <li key={missed.id}>
+                                            <Card
+                                                appearance="outline"
+                                                className="practice-mistakes__item"
+                                            >
+                                                <Badge appearance="tint" color="danger">
+                                                    Problem {index}
+                                                </Badge>
+                                                <Text
+                                                    className="practice-mistakes__question"
+                                                    weight="semibold"
+                                                >
+                                                    {missed.question}
+                                                </Text>
+                                                <Text className="practice-mistakes__given">
+                                                    Your answer: {given.trim() || "(blank)"}
+                                                </Text>
+                                                <Text className="practice-mistakes__answer">
+                                                    Correct answer: {missed.answer}
+                                                </Text>
+                                                <ExplanationList explanation={why} />
+                                            </Card>
                                         </li>
                                     ),
                                 )}
@@ -612,23 +664,30 @@ export function PracticePage(): React.ReactElement {
                         </section>
                     ) : null}
                     <section className="practice-history">
-                        <h2 className="practice-section__title">Recent sessions</h2>
+                        <Text
+                            as="h2"
+                            className="practice-section__title"
+                            size={400}
+                            weight="semibold"
+                        >
+                            Recent sessions
+                        </Text>
                         {historyError ? <StateMessage kind="error" title={historyError} /> : null}
                         {history.length === 0 ? (
-                            <p className="practice-history__empty">
+                            <Text as="p" className="practice-history__empty">
                                 Saved sessions will appear here.
-                            </p>
+                            </Text>
                         ) : (
                             <ul className="practice-history__list">
                                 {history.map((session) => (
                                     <li key={session.id} className="practice-history__item">
-                                        <span>{new Date(session.date).toLocaleDateString()}</span>
-                                        <span className="practice-history__score">
+                                        <Text>{new Date(session.date).toLocaleDateString()}</Text>
+                                        <Text className="practice-history__score" weight="semibold">
                                             {Math.round(session.score)}%
-                                        </span>
-                                        <span className="practice-history__count">
+                                        </Text>
+                                        <Text className="practice-history__count">
                                             {session.problems.length} problems
-                                        </span>
+                                        </Text>
                                     </li>
                                 ))}
                             </ul>
@@ -639,7 +698,7 @@ export function PracticePage(): React.ReactElement {
                             Start new session
                         </Button>
                     </div>
-                </section>
+                </Card>
             ) : null}
         </div>
     );

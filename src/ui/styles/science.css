@@ -69,7 +69,6 @@
     font: inherit;
     text-align: center;
     cursor: pointer;
-    overflow: hidden;
 }
 
 .element-tile:hover {
@@ -101,9 +100,7 @@
     max-width: 100%;
     font-size: 9px;
     line-height: 1.1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .element-tile--placeholder {
@@ -190,6 +187,7 @@
 .element-detail__facts dd {
     margin: 0;
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 /* Shared cards and output */
@@ -231,11 +229,6 @@
 .science-result {
     margin: 0;
     font-weight: 600;
-}
-
-.science-error {
-    margin: 0;
-    color: var(--colorPaletteRedForeground1);
 }
 
 .science-breakdown {
@@ -302,8 +295,10 @@
 .constant-item__head {
     display: flex;
     align-items: baseline;
+    flex-wrap: wrap;
     gap: 6px;
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .constant-item__symbol {
@@ -323,10 +318,6 @@
 
     .science-table {
         min-width: 720px;
-    }
-
-    .element-tile__name {
-        display: none;
     }
 
     .element-detail__symbol {

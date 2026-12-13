@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - SEO landing pages and path-based routing, with a `404.html` fallback for GitHub Pages deep links.
 - Sturm-sequence solver for counting and isolating real polynomial roots.
-- Formula reference with 316 entries across math, physics, chemistry, statistics, engineering, finance, and astronomy.
+- Formula reference with 1,580 entries across math, physics, chemistry, statistics, engineering, finance, and astronomy.
 - Historical and modern unit conversion covering 304 units.
 - Graph analysis with implicit, polar, and parametric curves, parameter sliders, intercepts, extrema, intersections, a value table, CSV regression, and SVG/PNG export.
 - Practice spaced repetition with streaks and saved problem sets.

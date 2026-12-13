@@ -9,7 +9,7 @@
     background: var(--colorNeutralBackground1);
 }
 
-.guide__toc-title {
+.guide__toc .guide__toc-title {
     margin: 0 0 8px;
     font-size: 16px;
     font-weight: 600;
@@ -21,16 +21,20 @@
     margin: 0;
     padding-left: 20px;
     font-size: 14px;
+    list-style-type: decimal;
 }
 
 .guide__toc-list li {
+    display: list-item;
     margin: 2px 0;
     break-inside: avoid;
+    list-style-type: decimal;
 }
 
 .guide__toc-list a {
     color: var(--colorBrandForeground1);
     text-decoration: none;
+    overflow-wrap: anywhere;
 }
 
 .guide__toc-list a:hover {
@@ -39,6 +43,7 @@
 
 .guide__section {
     scroll-margin-top: 16px;
+    overflow-wrap: break-word;
 }
 
 .guide__section h2 {
@@ -68,6 +73,12 @@
 .guide__section ul {
     margin: 8px 0;
     padding-left: 22px;
+    list-style-type: disc;
+}
+
+.guide__section li {
+    display: list-item;
+    list-style-type: disc;
 }
 
 .guide__section code {
@@ -80,21 +91,19 @@
 
 .guide__syntax,
 .guide__shortcuts {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 8px 16px;
     margin: 8px 0;
     font-size: 14px;
 }
 
-.guide__syntax dt,
-.guide__shortcuts dt {
-    color: var(--colorNeutralForeground2);
+.guide__syntax td,
+.guide__shortcuts td {
+    vertical-align: top;
+    overflow-wrap: anywhere;
 }
 
-.guide__syntax dd,
-.guide__shortcuts dd {
-    margin: 0;
+.guide__syntax td:first-child,
+.guide__shortcuts td:first-child {
+    color: var(--colorNeutralForeground2);
 }
 
 .guide__shortcuts kbd {
@@ -106,6 +115,7 @@
     background: var(--colorNeutralBackground2);
     font-family: var(--fontFamilyMonospace);
     font-size: 12px;
+    white-space: normal;
 }
 
 .guide__changelog {
@@ -128,14 +138,15 @@
         columns: 1;
     }
 
-    .guide__syntax,
-    .guide__shortcuts {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2px;
+    .guide__syntax tr,
+    .guide__shortcuts tr {
+        display: block;
+        margin-bottom: 10px;
     }
 
-    .guide__syntax dd,
-    .guide__shortcuts dd {
-        margin-bottom: 8px;
+    .guide__syntax td,
+    .guide__shortcuts td {
+        display: block;
+        padding: 2px 0;
     }
 }

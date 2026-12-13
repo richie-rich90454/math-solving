@@ -5,9 +5,14 @@ import {
     Card,
     Field,
     Input,
+    List,
+    ListItem,
+    MessageBar,
+    MessageBarBody,
     Subtitle2,
     Tab,
     TabList,
+    Text,
 } from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import {
@@ -96,9 +101,9 @@ function ElementsTab(): React.ReactElement {
                     onChange={(_, data) => setQuery(data.value)}
                 />
             </Field>
-            <p className="science-count" aria-live="polite">
+            <Text as="p" className="science-count" aria-live="polite">
                 {matches.length} of {ELEMENTS.length} elements
-            </p>
+            </Text>
             <div className="science-table-wrap">
                 <div className="science-table" role="group" aria-label="Periodic table">
                     <div
@@ -142,7 +147,9 @@ function ElementsTab(): React.ReactElement {
                 {selected ? (
                     <ElementDetail element={selected} />
                 ) : (
-                    <p className="science-hint">Select an element to see its details.</p>
+                    <Text as="p" className="science-hint">
+                        Select an element to see its details.
+                    </Text>
                 )}
             </div>
         </div>
@@ -205,13 +212,13 @@ function MolarMassTab(): React.ReactElement {
     };
 
     return (
-        <section className="science-card" aria-labelledby="science-molar">
+        <Card className="science-card" aria-labelledby="science-molar">
             <Subtitle2 as="h2" id="science-molar">
                 Molar mass
             </Subtitle2>
-            <p className="science-note">
+            <Text as="p" className="science-note">
                 Use element symbols and parentheses for groups, such as Ca(OH)2.
-            </p>
+            </Text>
             <Field label="Chemical formula" className="science-field">
                 <Input
                     value={formula}
@@ -230,29 +237,29 @@ function MolarMassTab(): React.ReactElement {
             </div>
             <div className="science-output" aria-live="polite">
                 {error ? (
-                    <p className="science-error" role="alert">
-                        {error}
-                    </p>
+                    <MessageBar intent="error" role="alert">
+                        <MessageBarBody>{error}</MessageBarBody>
+                    </MessageBar>
                 ) : null}
                 {result ? (
                     <>
                         <p className="science-result">
                             {result.formula} = {formatNumber(result.molarMass)} g/mol
                         </p>
-                        <ul className="science-breakdown">
+                        <List className="science-breakdown">
                             {result.components.map((component) => (
-                                <li key={component.symbol}>
+                                <ListItem key={component.symbol}>
                                     <span>
                                         {component.symbol} × {component.count}
                                     </span>
                                     <span>{formatNumber(component.mass)} g/mol</span>
-                                </li>
+                                </ListItem>
                             ))}
-                        </ul>
+                        </List>
                     </>
                 ) : null}
             </div>
-        </section>
+        </Card>
     );
 }
 
@@ -274,11 +281,11 @@ function ConstantsTab(): React.ReactElement {
                     onChange={(_, data) => setQuery(data.value)}
                 />
             </Field>
-            <p className="science-count" aria-live="polite">
+            <Text as="p" className="science-count" aria-live="polite">
                 {groups.reduce((total, group) => total + group.items.length, 0)} constants
-            </p>
+            </Text>
             {groups.map((group) => (
-                <section
+                <Card
                     key={group.domain}
                     className="science-card constants-group"
                     aria-labelledby={`constants-${group.domain}`}
@@ -286,9 +293,9 @@ function ConstantsTab(): React.ReactElement {
                     <Subtitle2 as="h2" id={`constants-${group.domain}`}>
                         {group.domain}
                     </Subtitle2>
-                    <ul className="constants-list">
+                    <List className="constants-list">
                         {group.items.map((constant) => (
-                            <li key={constant.id} className="constant-item">
+                            <ListItem key={constant.id} className="constant-item">
                                 <div className="constant-item__head">
                                     <span className="constant-item__symbol">{constant.symbol}</span>
                                     <span>{constant.name}</span>
@@ -301,13 +308,15 @@ function ConstantsTab(): React.ReactElement {
                                         ? "Exact value"
                                         : `Uncertainty ± ${formatConstant(constant.uncertainty)} ${constant.unit}`}
                                 </Caption1>
-                            </li>
+                            </ListItem>
                         ))}
-                    </ul>
-                </section>
+                    </List>
+                </Card>
             ))}
             {groups.length === 0 ? (
-                <p className="science-hint">No constants match that search.</p>
+                <Text as="p" className="science-hint">
+                    No constants match that search.
+                </Text>
             ) : null}
         </div>
     );
@@ -358,11 +367,13 @@ function DilutionCard(): React.ReactElement {
     };
 
     return (
-        <section className="science-card" aria-labelledby="science-dilution">
+        <Card className="science-card" aria-labelledby="science-dilution">
             <Subtitle2 as="h2" id="science-dilution">
                 Dilution
             </Subtitle2>
-            <p className="science-note">C1·V1 = C2·V2. Leave one field empty to solve for it.</p>
+            <Text as="p" className="science-note">
+                C1·V1 = C2·V2. Leave one field empty to solve for it.
+            </Text>
             <div className="science-grid">
                 <NumberField
                     label="C1 (mol/L)"
@@ -392,9 +403,9 @@ function DilutionCard(): React.ReactElement {
             </div>
             <div className="science-output" aria-live="polite">
                 {error ? (
-                    <p className="science-error" role="alert">
-                        {error}
-                    </p>
+                    <MessageBar intent="error" role="alert">
+                        <MessageBarBody>{error}</MessageBarBody>
+                    </MessageBar>
                 ) : null}
                 {result ? (
                     <p className="science-result">
@@ -403,7 +414,7 @@ function DilutionCard(): React.ReactElement {
                     </p>
                 ) : null}
             </div>
-        </section>
+        </Card>
     );
 }
 
@@ -436,13 +447,13 @@ function IdealGasCard(): React.ReactElement {
     };
 
     return (
-        <section className="science-card" aria-labelledby="science-ideal-gas">
+        <Card className="science-card" aria-labelledby="science-ideal-gas">
             <Subtitle2 as="h2" id="science-ideal-gas">
                 Ideal gas
             </Subtitle2>
-            <p className="science-note">
+            <Text as="p" className="science-note">
                 p·V = n·R·T with kPa, L, mol and K. Leave one field empty to solve for it.
-            </p>
+            </Text>
             <div className="science-grid">
                 <NumberField
                     label="p (kPa)"
@@ -472,9 +483,9 @@ function IdealGasCard(): React.ReactElement {
             </div>
             <div className="science-output" aria-live="polite">
                 {error ? (
-                    <p className="science-error" role="alert">
-                        {error}
-                    </p>
+                    <MessageBar intent="error" role="alert">
+                        <MessageBarBody>{error}</MessageBarBody>
+                    </MessageBar>
                 ) : null}
                 {result ? (
                     <p className="science-result">
@@ -483,7 +494,7 @@ function IdealGasCard(): React.ReactElement {
                     </p>
                 ) : null}
             </div>
-        </section>
+        </Card>
     );
 }
 
@@ -518,11 +529,13 @@ function PhCard(): React.ReactElement {
     };
 
     return (
-        <section className="science-card" aria-labelledby="science-ph">
+        <Card className="science-card" aria-labelledby="science-ph">
             <Subtitle2 as="h2" id="science-ph">
                 pH and pOH
             </Subtitle2>
-            <p className="science-note">At 25 °C, pH + pOH = 14. Fill in either concentration.</p>
+            <Text as="p" className="science-note">
+                At 25 °C, pH + pOH = 14. Fill in either concentration.
+            </Text>
             <div className="science-grid">
                 <NumberField
                     label="[H⁺] (mol/L)"
@@ -550,9 +563,9 @@ function PhCard(): React.ReactElement {
             </div>
             <div className="science-output" aria-live="polite">
                 {error ? (
-                    <p className="science-error" role="alert">
-                        {error}
-                    </p>
+                    <MessageBar intent="error" role="alert">
+                        <MessageBarBody>{error}</MessageBarBody>
+                    </MessageBar>
                 ) : null}
                 {lines.map((line) => (
                     <p key={line} className="science-result">
@@ -560,7 +573,7 @@ function PhCard(): React.ReactElement {
                     </p>
                 ))}
             </div>
-        </section>
+        </Card>
     );
 }
 
@@ -606,12 +619,14 @@ function CompositionCard(): React.ReactElement {
     };
 
     return (
-        <section className="science-card" aria-labelledby="science-composition">
+        <Card className="science-card" aria-labelledby="science-composition">
             <Subtitle2 as="h2" id="science-composition">
                 Composition
             </Subtitle2>
             <div className="science-subcard">
-                <h3 className="science-subtitle">Percent composition</h3>
+                <Subtitle2 as="h3" className="science-subtitle">
+                    Percent composition
+                </Subtitle2>
                 <Field label="Chemical formula" className="science-field">
                     <Input
                         value={formula}
@@ -627,26 +642,28 @@ function CompositionCard(): React.ReactElement {
                 </div>
                 <div className="science-output" aria-live="polite">
                     {shareError ? (
-                        <p className="science-error" role="alert">
-                            {shareError}
-                        </p>
+                        <MessageBar intent="error" role="alert">
+                            <MessageBarBody>{shareError}</MessageBarBody>
+                        </MessageBar>
                     ) : null}
                     {shares ? (
-                        <ul className="science-breakdown">
+                        <List className="science-breakdown">
                             {shares.map((share) => (
-                                <li key={share.symbol}>
+                                <ListItem key={share.symbol}>
                                     <span>
                                         {share.symbol} ({share.name})
                                     </span>
                                     <span>{formatNumber(share.percent)}%</span>
-                                </li>
+                                </ListItem>
                             ))}
-                        </ul>
+                        </List>
                     ) : null}
                 </div>
             </div>
             <div className="science-subcard">
-                <h3 className="science-subtitle">Empirical formula from masses</h3>
+                <Subtitle2 as="h3" className="science-subtitle">
+                    Empirical formula from masses
+                </Subtitle2>
                 <Field
                     label="Element masses (g)"
                     hint="For example C: 40, H: 6.7, O: 53.3."
@@ -666,26 +683,26 @@ function CompositionCard(): React.ReactElement {
                 </div>
                 <div className="science-output" aria-live="polite">
                     {empiricalError ? (
-                        <p className="science-error" role="alert">
-                            {empiricalError}
-                        </p>
+                        <MessageBar intent="error" role="alert">
+                            <MessageBarBody>{empiricalError}</MessageBarBody>
+                        </MessageBar>
                     ) : null}
                     {empirical ? (
                         <>
                             <p className="science-result">Empirical formula: {empirical.formula}</p>
-                            <ul className="science-breakdown">
+                            <List className="science-breakdown">
                                 {empirical.ratios.map((item) => (
-                                    <li key={item.symbol}>
+                                    <ListItem key={item.symbol}>
                                         <span>{item.symbol}</span>
                                         <span>{item.ratio}</span>
-                                    </li>
+                                    </ListItem>
                                 ))}
-                            </ul>
+                            </List>
                         </>
                     ) : null}
                 </div>
             </div>
-        </section>
+        </Card>
     );
 }
 

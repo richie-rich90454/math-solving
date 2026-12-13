@@ -25,7 +25,7 @@
 - **Solve** typed expressions, or capture them with the math keyboard, a photo scan, or handwriting. Handles single equations and systems of equations, and every result includes alternate forms and step-by-step work. A tutor mode explains each step, share links reopen a solution, results export to LaTeX or print, and check-my-work verifies a submitted answer.
 - **Graph** explicit functions plus implicit, polar, and parametric curves, with range controls, zoom, pan, trace, and sliders for parameters. The analysis panel reports intercepts, extrema, and intersections, and a value table lists sampled points. Paste CSV data to fit a regression, and export the chart as SVG or PNG.
 - **Practice** generated problems with spaced repetition, streaks, and saved problem sets, alongside hints, a timer, a score chart, and mistake review.
-- **Formulas** a reference of 316 entries across math, physics, chemistry, statistics, engineering, finance, and astronomy.
+- **Formulas** a reference of 1,580 entries across math, physics, chemistry, statistics, engineering, finance, and astronomy.
 - **Tools** for unit conversion with 304 historical and modern units, matrices, geometry (triangles), number theory, probability distributions, and finance.
 - **Offline-first** as an installable progressive web app. OCR assets are bundled locally, so the app keeps working without a network.
 - **Privacy** everything stays on your device. History, preferences, and practice state live in IndexedDB, and nothing is uploaded.

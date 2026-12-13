@@ -9,6 +9,15 @@ import type { StorageBackend } from "../src/storage/IndexedDBManager.js";
 import type { FontSize } from "../src/ui/hooks/usePreferences.js";
 import type { ThemeMode } from "../src/ui/ThemeManager.js";
 
+// jsdom has no ResizeObserver, which Fluent's MessageBar measures itself with.
+if (!("ResizeObserver" in globalThis)) {
+    globalThis.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    } as unknown as typeof ResizeObserver;
+}
+
 const preferencesLoad = vi.hoisted(() => ({
     promise: null as Promise<{ theme: string; fontSize: number } | undefined> | null,
     saves: [] as { theme: string; fontSize: number }[],

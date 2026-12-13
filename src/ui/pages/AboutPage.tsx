@@ -1,4 +1,15 @@
-import { Body1, Caption1, Card, Link, Subtitle2, Title2 } from "@fluentui/react-components";
+import {
+    Body1,
+    Caption1,
+    Card,
+    Link,
+    Subtitle2,
+    Table,
+    TableBody,
+    TableCell,
+    TableRow,
+    Title2,
+} from "@fluentui/react-components";
 import { OpenRegular } from "@fluentui/react-icons";
 import pkg from "../../../package.json";
 import { PageHeader } from "../components/PageHeader.js";
@@ -42,12 +53,18 @@ export function AboutPage(): React.ReactElement {
             </Card>
             <Card appearance="outline" className="about-card">
                 <Subtitle2 as="h2">License and author</Subtitle2>
-                <dl className="about-facts">
-                    <dt>Author</dt>
-                    <dd>Richard Jiang</dd>
-                    <dt>License</dt>
-                    <dd>MIT License</dd>
-                </dl>
+                <Table aria-label="License and author" className="about-facts">
+                    <TableBody>
+                        <TableRow>
+                            <TableCell>Author</TableCell>
+                            <TableCell>Richard Jiang</TableCell>
+                        </TableRow>
+                        <TableRow>
+                            <TableCell>License</TableCell>
+                            <TableCell>MIT License</TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
             </Card>
             <Card appearance="outline" className="about-card">
                 <Subtitle2 as="h2">Links</Subtitle2>

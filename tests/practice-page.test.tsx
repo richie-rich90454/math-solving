@@ -3,6 +3,15 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PracticePage } from "../src/ui/pages/PracticePage.js";
 
+// jsdom has no ResizeObserver, which Fluent MessageBar uses for reflow.
+if (!("ResizeObserver" in window)) {
+    window.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    } as unknown as typeof ResizeObserver;
+}
+
 describe("Practice page", () => {
     beforeEach(() => localStorage.clear());
 

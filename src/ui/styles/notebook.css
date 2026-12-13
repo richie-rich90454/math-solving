@@ -15,6 +15,8 @@
 .notebook__tab {
     display: flex;
     align-items: center;
+    max-width: 100%;
+    min-width: 0;
     border: 1px solid var(--colorNeutralStroke2);
     border-radius: var(--app-radius-sm);
     background: var(--colorNeutralBackground1);
@@ -26,40 +28,15 @@
 }
 
 .notebook__tab-select {
-    max-width: 220px;
-    padding: 6px 10px;
-    border: 0;
-    background: transparent;
-    color: var(--colorNeutralForeground1);
-    font: inherit;
-    font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-    cursor: pointer;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    text-align: left;
+    overflow-wrap: anywhere;
 }
 
 .notebook__tab-close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px;
-    border: 0;
-    background: transparent;
-    color: var(--colorNeutralForeground3);
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.notebook__tab-close:hover {
-    color: var(--colorNeutralForeground1);
-}
-
-.notebook__tab-select:focus-visible,
-.notebook__tab-close:focus-visible {
-    outline: 2px solid var(--colorStrokeFocus2);
-    outline-offset: -2px;
-    border-radius: var(--app-radius-sm);
+    flex: none;
 }
 
 .notebook__editor {
@@ -67,10 +44,6 @@
     flex-direction: column;
     gap: 12px;
     padding: 16px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
 }
 
 .notebook__editor textarea {
@@ -92,7 +65,7 @@
     background: var(--colorNeutralBackground2);
     font-family: var(--fontFamilyMonospace);
     font-size: 14px;
-    overflow-x: auto;
+    overflow-wrap: anywhere;
 }
 
 .notebook__result:empty {

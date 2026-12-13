@@ -1,5 +1,14 @@
 import { useRef, useState } from "react";
-import { Button, Card, Radio, RadioGroup, Switch, Text } from "@fluentui/react-components";
+import {
+    Button,
+    Card,
+    MessageBar,
+    MessageBarBody,
+    Radio,
+    RadioGroup,
+    Switch,
+    Text,
+} from "@fluentui/react-components";
 import { APP_DB_STORES, getAppDb } from "../../storage/appDb.js";
 import type { StorageBackend } from "../../storage/IndexedDBManager.js";
 import {
@@ -129,7 +138,9 @@ export function SettingsContent({
     return (
         <>
             <section className="settings__section" aria-label="Appearance">
-                <h3 className="settings__heading">Appearance</h3>
+                <Text as="h3" className="settings__heading">
+                    Appearance
+                </Text>
                 <Switch label="Dark theme" checked={theme === "dark"} onChange={onToggleTheme} />
                 <RadioGroup
                     aria-label="Text size"
@@ -145,7 +156,9 @@ export function SettingsContent({
                 </RadioGroup>
             </section>
             <section className="settings__section" aria-label="Data">
-                <h3 className="settings__heading">Data</h3>
+                <Text as="h3" className="settings__heading">
+                    Data
+                </Text>
                 <div className="settings__actions">
                     <Button onClick={handleExport} disabled={busy}>
                         Export snapshot
@@ -173,12 +186,12 @@ export function SettingsContent({
                     }}
                 />
                 {status ? (
-                    <p
+                    <MessageBar
+                        intent={status.intent === "error" ? "error" : "success"}
                         role={status.intent === "error" ? "alert" : "status"}
-                        className={`settings__status settings__status--${status.intent}`}
                     >
-                        {status.message}
-                    </p>
+                        <MessageBarBody>{status.message}</MessageBarBody>
+                    </MessageBar>
                 ) : null}
                 {confirmClear ? (
                     <Card

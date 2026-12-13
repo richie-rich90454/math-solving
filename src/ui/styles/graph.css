@@ -120,6 +120,7 @@
     margin: 8px 0 0;
     color: var(--colorNeutralForeground3);
     font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .graph-expression-list {
@@ -140,7 +141,9 @@
 }
 
 .graph-expression-color {
+    flex: none;
     width: 34px;
+    min-width: 34px;
     height: 32px;
     padding: 2px;
     border: 1px solid var(--colorNeutralStroke2);
@@ -151,9 +154,14 @@
 
 .graph-parameters {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
     align-items: end;
     gap: 12px;
+}
+
+.graph-parameters > *,
+.graph-ranges > * {
+    min-width: 0;
 }
 
 .graph-parameter-range {
@@ -163,18 +171,37 @@
     margin-top: 6px;
 }
 
+.graph-parameter-range .fui-Input {
+    min-width: 0;
+}
+
 .graph-trace {
     margin: 0 0 8px;
     min-height: 20px;
     color: var(--colorNeutralForeground2);
     font-family: var(--fontFamilyMonospace);
     font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .graph-panels {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 16px;
+}
+
+.graph-plot__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.graph-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
 }
 
 .graph-features {
@@ -206,12 +233,14 @@
 }
 
 .graph-features__list li {
+    max-width: 100%;
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--colorNeutralBackground2);
     color: var(--colorNeutralForeground2);
     font-family: var(--fontFamilyMonospace);
     font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .graph-features__empty,
@@ -281,6 +310,7 @@
     color: var(--colorNeutralForeground2);
     font-family: var(--fontFamilyMonospace);
     font-size: 13px;
+    overflow-wrap: anywhere;
 }
 
 .graph-expression-row,
