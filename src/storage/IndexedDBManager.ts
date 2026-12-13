@@ -1,14 +1,49 @@
-export class IndexedDBManager {
+import { applyMigrations, type MigrationStep } from "./migrations.js";
+
+export interface PageOptions {
+    index?: string;
+    direction?: IDBCursorDirection;
+    limit: number;
+    upper?: IDBValidKey;
+    lower?: IDBValidKey;
+    upperOpen?: boolean;
+    lowerOpen?: boolean;
+}
+
+export interface StorageBackend {
+    put<T>(store: string, value: T & { id: string }): Promise<void>;
+    get<T>(store: string, id: string): Promise<T | undefined>;
+    getAll<T>(store: string): Promise<T[]>;
+    getPage<T>(store: string, options: PageOptions): Promise<T[]>;
+    delete(store: string, id: string): Promise<void>;
+    clear(store: string): Promise<void>;
+}
+
+export interface IndexedDBManagerOptions {
+    migrations?: MigrationStep[];
+    afterOpen?: (db: IDBDatabase) => Promise<void>;
+}
+
+export class IndexedDBManager implements StorageBackend {
     #db: IDBDatabase | null = null;
     #opening: Promise<IDBDatabase> | null = null;
     #name: string;
     #version: number;
     #stores: string[];
+    #migrations: MigrationStep[] | undefined;
+    #afterOpen: ((db: IDBDatabase) => Promise<void>) | undefined;
 
-    constructor(name: string, version: number, stores: string[]) {
+    constructor(
+        name: string,
+        version: number,
+        stores: string[],
+        options: IndexedDBManagerOptions = {},
+    ) {
         this.#name = name;
         this.#version = version;
         this.#stores = stores;
+        this.#migrations = options.migrations;
+        this.#afterOpen = options.afterOpen;
     }
 
     async open(): Promise<IDBDatabase> {
@@ -26,8 +61,12 @@ export class IndexedDBManager {
                 reject(e);
                 return;
             }
-            req.onupgradeneeded = () => {
+            req.onupgradeneeded = (event) => {
                 const db = req.result;
+                const tx = req.transaction;
+                if (this.#migrations && this.#migrations.length > 0 && tx) {
+                    applyMigrations(db, tx, event.oldVersion, this.#version, this.#migrations);
+                }
                 for (const store of this.#stores) {
                     if (!db.objectStoreNames.contains(store)) {
                         db.createObjectStore(store, { keyPath: "id" });
@@ -42,7 +81,16 @@ export class IndexedDBManager {
                     this.#opening = null;
                 };
                 this.#db = db;
-                resolve(db);
+                const afterOpen = this.#afterOpen;
+                if (!afterOpen) {
+                    resolve(db);
+                    return;
+                }
+                // Legacy migration is best effort: a failure must not block the app.
+                afterOpen(db).then(
+                    () => resolve(db),
+                    () => resolve(db),
+                );
             };
             req.onerror = () => reject(req.error ?? new Error("Could not open the database."));
             req.onblocked = () =>
@@ -88,6 +136,48 @@ export class IndexedDBManager {
             req.onerror = () => reject(req.error ?? new Error("Read failed."));
             tx.onabort = () => reject(tx.error ?? new Error("Read aborted."));
         });
+    }
+
+    async getPage<T>(store: string, options: PageOptions): Promise<T[]> {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, "readonly");
+            const objectStore = tx.objectStore(store);
+            const source: IDBObjectStore | IDBIndex = options.index
+                ? objectStore.index(options.index)
+                : objectStore;
+            const req = source.openCursor(this.#range(options), options.direction ?? "next");
+            const page: T[] = [];
+            req.onsuccess = () => {
+                const cursor = req.result;
+                if (!cursor || page.length >= options.limit) {
+                    resolve(page);
+                    return;
+                }
+                page.push(cursor.value as T);
+                cursor.continue();
+            };
+            req.onerror = () => reject(req.error ?? new Error("Read failed."));
+            tx.onabort = () => reject(tx.error ?? new Error("Read aborted."));
+        });
+    }
+
+    #range(options: PageOptions): IDBKeyRange | undefined {
+        if (options.lower !== undefined && options.upper !== undefined) {
+            return IDBKeyRange.bound(
+                options.lower,
+                options.upper,
+                options.lowerOpen,
+                options.upperOpen,
+            );
+        }
+        if (options.upper !== undefined) {
+            return IDBKeyRange.upperBound(options.upper, options.upperOpen);
+        }
+        if (options.lower !== undefined) {
+            return IDBKeyRange.lowerBound(options.lower, options.lowerOpen);
+        }
+        return undefined;
     }
 
     async delete(store: string, id: string): Promise<void> {
