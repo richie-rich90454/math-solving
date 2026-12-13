@@ -40,3 +40,29 @@ describe("AlgebraSolver - CAS fallback", () => {
         expect(() => r).not.toThrow();
     });
 });
+
+function rootSet(raw: string): string[] {
+    return raw
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => (part.includes("=") ? part.slice(part.indexOf("=") + 1).trim() : part))
+        .sort();
+}
+
+describe("AlgebraSolver - equation symmetry", () => {
+    const pairs: Array<[string, string]> = [
+        ["2x+4=0", "0=2x+4"],
+        ["x^2-3x+2=0", "0=x^2-3x+2"],
+        ["x^2=9", "9=x^2"],
+        ["x+5=3", "3=x+5"],
+    ];
+    for (const [forward, reverse] of pairs) {
+        it(`${forward} matches ${reverse}`, () => {
+            const left = s.solve(forward);
+            const right = s.solve(reverse);
+            expect(rootSet(left.raw)).toEqual(rootSet(right.raw));
+            expect(rootSet(left.raw).length).toBeGreaterThan(0);
+        });
+    }
+});

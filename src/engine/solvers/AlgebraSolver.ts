@@ -1,7 +1,7 @@
 import Algebrite from "algebrite";
 import nerdamer from "nerdamer";
 import { toLatex } from "../latex.js";
-import { findRoots, polynomialCoefficients, realPolynomialRoots } from "../numeric.js";
+import { findRoots, parseNumber, polynomialCoefficients, realPolynomialRoots } from "../numeric.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 const MAX_SOLVE_DEGREE = 8;
@@ -15,6 +15,8 @@ const TEXT_RESULTS = new Set([
 ]);
 
 export class AlgebraSolver {
+    #variableCache = new Map<string, string | null>();
+
     solve(expression: string): SolverResult {
         const expr = expression.replace(/\s+/g, "");
         const steps: SolutionStep[] = [];
@@ -366,7 +368,7 @@ export class AlgebraSolver {
             swapped = true;
         }
         if (expEq) {
-            const b = this.#parseNumber(expEq[swapped ? 1 : 2]!);
+            const b = parseNumber(expEq[swapped ? 1 : 2]!);
             const a = parseFloat(expEq[swapped ? 2 : 1]!);
             if (a > 0 && b > 0) {
                 const x = Math.log(b) / Math.log(a);
@@ -602,14 +604,23 @@ export class AlgebraSolver {
     }
 
     #numericRoots(coefficients: number[], steps: SolutionStep[]): string | null {
-        const real = realPolynomialRoots(coefficients);
         const degree = coefficients.length - 1;
-        const complexCount = Math.max(0, degree - real.length);
-        if (real.length === 0 && complexCount === 0) return null;
+        const real = realPolynomialRoots(coefficients).filter((root) =>
+            this.#residualIsSmall(coefficients, root),
+        );
+        if (real.length === 0 && degree < 1) return null;
+
+        let realMultiplicity = 0;
+        for (const root of real) realMultiplicity += this.#multiplicity(coefficients, root);
+        const complexCount = Math.max(0, degree - realMultiplicity);
+        const complexPairs = Math.floor(complexCount / 2);
+
         const realText = real.length
             ? real.map((value) => `x = ${this.#fmtNum(value)}`).join(", ")
             : "no real roots";
-        const text = complexCount ? `${realText} (${complexCount} complex roots)` : realText;
+        const text = complexPairs
+            ? `${realText} (${complexPairs * 2} complex roots in ${complexPairs} conjugate pair${complexPairs === 1 ? "" : "s"})`
+            : realText;
         steps.push({
             index: steps.length,
             description: "Find roots numerically",
@@ -617,6 +628,34 @@ export class AlgebraSolver {
             latex: toLatex(text),
         });
         return text;
+    }
+
+    #residualIsSmall(coefficients: number[], root: number): boolean {
+        let value = 0;
+        let scale = 0;
+        const magnitude = Math.abs(root);
+        for (let i = coefficients.length - 1; i >= 0; i--) {
+            value = value * root + (coefficients[i] ?? 0);
+            scale = scale * magnitude + Math.abs(coefficients[i] ?? 0);
+        }
+        return Math.abs(value) <= 1e-6 * Math.max(1, scale);
+    }
+
+    #multiplicity(coefficients: number[], root: number): number {
+        let polynomial = coefficients.slice();
+        for (let order = 0; order < coefficients.length; order++) {
+            let value = 0;
+            let scale = 0;
+            const magnitude = Math.abs(root);
+            for (let i = polynomial.length - 1; i >= 0; i--) {
+                value = value * root + (polynomial[i] ?? 0);
+                scale = scale * magnitude + Math.abs(polynomial[i] ?? 0);
+            }
+            if (Math.abs(value) > 1e-6 * Math.max(1, scale)) return order;
+            if (polynomial.length <= 1) return order + 1;
+            polynomial = polynomial.slice(1).map((c, i) => c * (i + 1));
+        }
+        return coefficients.length - 1;
     }
 
     #numericTranscendental(expr: string, steps: SolutionStep[]): string | null {
@@ -648,18 +687,8 @@ export class AlgebraSolver {
         return max;
     }
 
-    #parseNumber(raw: string): number {
-        const parts = raw.split("/");
-        let value = parseFloat(parts[0] ?? "");
-        for (const part of parts.slice(1)) {
-            const divisor = parseFloat(part);
-            if (!divisor) return NaN;
-            value /= divisor;
-        }
-        return value;
-    }
-
     #detectVariable(expr: string): string | null {
+        if (this.#variableCache.has(expr)) return this.#variableCache.get(expr) ?? null;
         const cleaned = expr
             .replace(
                 /\b(sin|cos|tan|csc|sec|cot|asin|acos|atan|sinh|cosh|tanh|ln|log10|log2|log|sqrt|abs|exp|floor|ceil|round)\b/gi,
@@ -667,7 +696,9 @@ export class AlgebraSolver {
             )
             .replace(/\b(e|pi|i)\b/gi, "");
         const m = cleaned.match(/[a-zA-Z]/);
-        return m ? m[0] : null;
+        const variable = m ? m[0] : null;
+        if (this.#variableCache.size < 512) this.#variableCache.set(expr, variable);
+        return variable;
     }
 
     #formatRoots(value: string): string {
@@ -734,7 +765,7 @@ export class AlgebraSolver {
         );
         if (m) {
             return {
-                a: this.#pF(m[1]) ?? 1,
+                a: this.#pLeading(m[1]),
                 b: this.#pF((m[2] ?? "") + (m[3] ?? "")) ?? 0,
                 c: this.#pF((m[4] ?? "") + (m[5] ?? "")) ?? 0,
             };
@@ -757,7 +788,11 @@ export class AlgebraSolver {
         }
         m = s.match(/^([+-]?\d*\.?\d*)\*?x\^2\s*([+-])\s*(\d+\.?\d*)\*?x$/i);
         if (m) {
-            return { a: this.#pF(m[1]) ?? 1, b: this.#pF((m[2] ?? "") + (m[3] ?? "")) ?? 0, c: 0 };
+            return {
+                a: this.#pLeading(m[1]),
+                b: this.#pF((m[2] ?? "") + (m[3] ?? "")) ?? 0,
+                c: 0,
+            };
         }
         m = s.match(/^x\^2\s*([+-])\s*(\d+\.?\d*)\s*(\*?x)?$/i);
         if (m) {
@@ -770,6 +805,13 @@ export class AlgebraSolver {
         if (!s || s === "+" || s === "-") return undefined;
         const n = parseFloat(s);
         return isNaN(n) ? undefined : n;
+    }
+
+    #pLeading(s: string | undefined): number {
+        if (!s || s === "+") return 1;
+        if (s === "-") return -1;
+        const n = parseFloat(s);
+        return isNaN(n) ? 1 : n;
     }
 
     #simplifyExpression(expr: string, steps: SolutionStep[], inputLatex: string): SolverResult {

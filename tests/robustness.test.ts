@@ -30,6 +30,51 @@ describe("SolverEngine robustness", () => {
         expect(failures).toEqual([]);
     });
 
+    it("never throws on a fuzz corpus", () => {
+        const engine = new SolverEngine();
+        const rand = rng(2024);
+        const corpus: string[] = [
+            "",
+            "=",
+            "==",
+            "x=",
+            "=x",
+            "1/",
+            "/1",
+            "()",
+            "((",
+            "))",
+            "^",
+            "x^",
+            "x^^2",
+            "sin()",
+            "log(-1)",
+            "sqrt(-4)",
+            "0/0",
+            "x=x=x",
+            "a=b=c",
+            "2x=3x",
+            "x^0=1",
+            "00=0",
+            "--x",
+            "x--1=0",
+            "x+-1=0",
+            "1..2",
+            ".=.",
+            "\u03c0=\u03c0",
+            "x!=0",
+        ];
+        for (let n = 0; n < 200; n++) {
+            const length = 1 + Math.floor(rand() * 32);
+            let input = "";
+            for (let i = 0; i < length; i++) input += CHARS[Math.floor(rand() * CHARS.length)];
+            corpus.push(input);
+        }
+        for (const input of corpus) {
+            expect(() => engine.solve(input)).not.toThrow();
+        }
+    });
+
     it("never throws and stays fast on pathological input", () => {
         const engine = new SolverEngine();
         const cases: string[] = [

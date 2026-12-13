@@ -68,3 +68,47 @@ describe("findRoots", () => {
         expect(findRoots((x) => x * x + 1, -10, 10)).toEqual([]);
     });
 });
+
+function rng(seed: number): () => number {
+    let state = seed;
+    return () => {
+        state = (state * 1664525 + 1013904223) % 4294967296;
+        return state / 4294967296;
+    };
+}
+
+function evaluate(coefficients: number[], x: number): number {
+    let value = 0;
+    for (let i = coefficients.length - 1; i >= 0; i--) value = value * x + (coefficients[i] ?? 0);
+    return value;
+}
+
+describe("realPolynomialRoots properties", () => {
+    it("only returns actual roots of the polynomial", () => {
+        const rand = rng(7);
+        for (let trial = 0; trial < 60; trial++) {
+            const degree = 1 + Math.floor(rand() * 6);
+            const coefficients = Array.from(
+                { length: degree + 1 },
+                () => Math.round((rand() * 4 - 2) * 10) / 10,
+            );
+            if (Math.abs(coefficients[degree] ?? 0) < 0.5) coefficients[degree] = 1;
+            const roots = realPolynomialRoots(coefficients);
+            expect(roots.length).toBeLessThanOrEqual(degree);
+            for (const root of roots) {
+                let scale = 0;
+                for (let i = 0; i <= degree; i++) {
+                    scale += Math.abs(coefficients[i] ?? 0) * Math.pow(Math.abs(root) + 1, i);
+                }
+                expect(Math.abs(evaluate(coefficients, root))).toBeLessThan(
+                    1e-6 * Math.max(1, scale),
+                );
+            }
+        }
+    });
+
+    it("returns roots in ascending order", () => {
+        const roots = realPolynomialRoots([-6, 11, -6, 1]);
+        expect(roots).toEqual([...roots].sort((a, b) => a - b));
+    });
+});
