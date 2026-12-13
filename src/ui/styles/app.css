@@ -139,6 +139,13 @@ body {
     justify-content: space-around;
 }
 
+.offline-indicator {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 8px 16px 0;
+}
+
 /* Page scaffolding --------------------------------------------------------- */
 
 .page {

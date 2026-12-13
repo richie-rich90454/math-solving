@@ -4,6 +4,7 @@ import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { Sidebar } from "./Sidebar.js";
 import { BottomTabs } from "./BottomTabs.js";
 import { TopBar } from "./TopBar.js";
+import { OfflineIndicator } from "../components/OfflineIndicator.js";
 import { TOAST_ID } from "../lib/toast.js";
 import type { AppRoute } from "../routes.js";
 import type { FontSize } from "../hooks/usePreferences.js";
@@ -51,6 +52,7 @@ export function AppShell({
                 />
             )}
             <main className="app-main">
+                <OfflineIndicator />
                 <div className="app-content">{children}</div>
             </main>
             {wide ? null : <BottomTabs routes={routes} path={path} onNavigate={onNavigate} />}

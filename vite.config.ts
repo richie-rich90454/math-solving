@@ -7,7 +7,8 @@ export default defineConfig({
     plugins: [
         react(),
         VitePWA({
-            registerType: "autoUpdate",
+            registerType: "prompt",
+            injectRegister: false,
             workbox: {
                 maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
                 globPatterns: ["**/*.{js,css,html,woff2,svg,png,ico,wasm,gz}"],
@@ -29,6 +30,15 @@ export default defineConfig({
                 theme_color: "#00A6A6",
                 background_color: "#ffffff",
                 display: "standalone",
+                display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
+                lang: "en",
+                dir: "ltr",
+                categories: ["education", "productivity", "utilities"],
+                share_target: {
+                    action: "/",
+                    method: "GET",
+                    params: { title: "title", text: "text", url: "url" },
+                },
                 icons: [
                     { src: "icon-192.png", sizes: "192x192", type: "image/png" },
                     { src: "icon-512.png", sizes: "512x512", type: "image/png" },
