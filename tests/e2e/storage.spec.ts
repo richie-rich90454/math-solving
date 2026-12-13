@@ -10,7 +10,7 @@ const LEGACY_EXPRESSION = "legacy expression";
 
 test.describe("storage migration", () => {
     test("copies a legacy openmathsolver database into kalveriel", async ({ page }) => {
-        await page.goto("/#/solve");
+        await page.goto("/solve");
 
         await page.evaluate(async () => {
             await new Promise<void>((resolve, reject) => {

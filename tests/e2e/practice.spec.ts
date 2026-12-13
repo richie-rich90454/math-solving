@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("practice page", () => {
     test("runs a full session and shows the summary", async ({ page }) => {
-        await page.goto("/#/practice");
+        await page.goto("/practice");
 
         await page.getByLabel("Problems").click();
         await page.getByRole("option", { name: "5 problems", exact: true }).click();
@@ -24,7 +24,7 @@ test.describe("practice page", () => {
     });
 
     test("saves custom sets and reviews mistakes", async ({ page }) => {
-        await page.goto("/#/practice");
+        await page.goto("/practice");
 
         await page.getByLabel("Set name").fill("Quick drills");
         await page.getByRole("button", { name: "Save set" }).click();

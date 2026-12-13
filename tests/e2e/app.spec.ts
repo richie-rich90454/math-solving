@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("app shell", () => {
     test("persists the theme across reloads", async ({ page }) => {
-        await page.goto("/#/solve");
+        await page.goto("/solve");
         await page.getByRole("button", { name: "Toggle theme" }).click();
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
         await page.reload();
@@ -10,7 +10,7 @@ test.describe("app shell", () => {
     });
 
     test("opens the scan panel", async ({ page }) => {
-        await page.goto("/#/solve");
+        await page.goto("/solve");
         await page.getByRole("button", { name: "Scan from photo" }).click();
         await expect(
             page.getByRole("button", { name: "Take photo or choose image" }),
@@ -18,7 +18,7 @@ test.describe("app shell", () => {
     });
 
     test("draws and clears handwriting", async ({ page }) => {
-        await page.goto("/#/solve");
+        await page.goto("/solve");
         await page.getByRole("button", { name: "Write by hand" }).click();
         const canvas = page.locator(".ink-canvas__canvas");
         await expect(canvas).toBeVisible();
@@ -33,7 +33,7 @@ test.describe("app shell", () => {
     });
 
     test("changes the text size", async ({ page }) => {
-        await page.goto("/#/solve");
+        await page.goto("/solve");
         await page.getByLabel("Math expression").fill("x^2");
         const block = page.locator(".math-block").first();
         const before = parseFloat(await block.evaluate((el) => getComputedStyle(el).fontSize));
@@ -48,7 +48,7 @@ test.describe("app shell", () => {
 
     test("reads a scanned image", async ({ page }) => {
         test.setTimeout(120_000);
-        await page.goto("/#/solve");
+        await page.goto("/solve");
         await page.getByRole("button", { name: "Scan from photo" }).click();
 
         const dataUrl = await page.evaluate(() => {

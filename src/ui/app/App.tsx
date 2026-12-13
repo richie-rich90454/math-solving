@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from "react";
 import { FluentProvider, type Theme } from "@fluentui/react-components";
 import { AppShell } from "../layout/AppShell.js";
-import { ROUTES } from "../routes.js";
+import { NAV_ROUTES, ROUTES } from "../routes.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { Suspense } from "react";
-import { useHashRoute } from "../hooks/useHashRoute.js";
+import { usePathRoute } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
 import { useNotify } from "../lib/toast.js";
 import { darkTheme, lightTheme } from "../theme.js";
@@ -25,7 +25,7 @@ function scaleTheme(base: Theme, scale: number): Theme {
 }
 
 export function App(): React.ReactElement {
-    const { path, navigate } = useHashRoute();
+    const { path, navigate } = usePathRoute();
     const { theme, fontSize, setTheme, setFontSize } = usePreferences();
     const notify = useNotify();
     const route = ROUTES.find((item) => item.path === path) ?? ROUTES[0]!;
@@ -58,7 +58,7 @@ export function App(): React.ReactElement {
             style={{ height: "100%", backgroundColor: "var(--colorNeutralBackground2)" }}
         >
             <AppShell
-                routes={ROUTES}
+                routes={NAV_ROUTES}
                 path={route.path}
                 onNavigate={navigate}
                 theme={theme}
