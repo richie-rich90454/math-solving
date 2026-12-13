@@ -9,7 +9,8 @@ const fmt = (n: number) => (Math.abs(n) < 1e-10 ? "0" : parseFloat(n.toFixed(4))
 export class TriangleSolver {
     solve(input: TriangleInput): TriangleSolution {
         const steps: string[] = [];
-        const failed = (msg: string): TriangleSolution => ({            sideA: 0,
+        const failed = (msg: string): TriangleSolution => ({
+            sideA: 0,
             sideB: 0,
             sideC: 0,
             angleA: 0,
@@ -24,7 +25,8 @@ export class TriangleSolver {
         for (const [key, value] of Object.entries(given)) {
             if (value === undefined) continue;
             if (!Number.isFinite(value)) return failed(`Invalid value for ${key}.`);
-            if (key.startsWith("side") && value <= 0) return failed(`Side ${key.slice(4)} must be positive.`);
+            if (key.startsWith("side") && value <= 0)
+                return failed(`Side ${key.slice(4)} must be positive.`);
             if (key.startsWith("angle") && (value <= 0 || value >= 180))
                 return failed(`Angle ${key.slice(5)} must be between 0 and 180 degrees.`);
         }
@@ -165,8 +167,11 @@ export class TriangleSolver {
         }
 
         if (!(a && b && c && A && B && C)) {
-            if (A && B && C) return failed("Angles alone do not determine a triangle. Enter at least one side.");
-            return failed("Not enough information. Enter at least three values, including one side.");
+            if (A && B && C)
+                return failed("Angles alone do not determine a triangle. Enter at least one side.");
+            return failed(
+                "Not enough information. Enter at least three values, including one side.",
+            );
         }
 
         let area = 0;

@@ -39,10 +39,8 @@ describe("PracticeSessionManager - answer equivalence", () => {
     it("accepts x = 3 for 3", () => expect(check("3", "x = 3")).toBe(true));
     it("accepts 1/2 for 0.5", () => expect(check("1/2", "0.5")).toBe(true));
     it("accepts sqrt(2) for 1.414", () => expect(check("sqrt(2)", "1.414")).toBe(true));
-    it("accepts reordered answer sets", () =>
-        expect(check("x = 2 or x = 3", "3, 2")).toBe(true));
-    it("rejects sets of different size", () =>
-        expect(check("x = 2 or x = 3", "2")).toBe(false));
+    it("accepts reordered answer sets", () => expect(check("x = 2 or x = 3", "3, 2")).toBe(true));
+    it("rejects sets of different size", () => expect(check("x = 2 or x = 3", "2")).toBe(false));
     it("matches no-solution wording", () =>
         expect(check("No real solutions", "no solution")).toBe(true));
     it("matches equivalent symbolic expressions", () =>

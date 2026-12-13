@@ -1,13 +1,16 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
     plugins: [
+        react(),
         VitePWA({
             registerType: "autoUpdate",
             workbox: {
-                globPatterns: ["**/*.{js,css,html,woff2,svg,png,ico}"],
+                maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+                globPatterns: ["**/*.{js,css,html,woff2,svg,png,ico,wasm,gz}"],
                 runtimeCaching: [
                     {
                         urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
@@ -38,11 +41,14 @@ export default defineConfig({
             output: {
                 manualChunks(id) {
                     if (id.includes("tesseract.js")) return "tesseract";
+                    if (id.includes("@fluentui")) return "fluent";
                 },
             },
         },
     },
     test: {
-        include: ["tests/**/*.test.ts"],
+        include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
+        environment: "jsdom",
+        setupFiles: ["tests/setup.ts"],
     },
 });

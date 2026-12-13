@@ -47,7 +47,9 @@ export class IndexedDBManager {
             req.onerror = () => reject(req.error ?? new Error("Could not open the database."));
             req.onblocked = () =>
                 reject(
-                    new Error("The database is blocked by another open tab. Close it and try again."),
+                    new Error(
+                        "The database is blocked by another open tab. Close it and try again.",
+                    ),
                 );
         }).catch((e) => {
             this.#opening = null;
@@ -96,6 +98,17 @@ export class IndexedDBManager {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error ?? new Error("Delete failed."));
             tx.onabort = () => reject(tx.error ?? new Error("Delete aborted."));
+        });
+    }
+
+    async clear(store: string): Promise<void> {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, "readwrite");
+            tx.objectStore(store).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error ?? new Error("Clear failed."));
+            tx.onabort = () => reject(tx.error ?? new Error("Clear aborted."));
         });
     }
 }

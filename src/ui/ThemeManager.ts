@@ -1,39 +1,53 @@
+export type ThemeMode = "light" | "dark";
+
 export class ThemeManager {
     #key = "openmathsolver-theme";
-    #current: "light" | "dark" = "light";
+    #current: ThemeMode = "light";
     #provider: HTMLElement | null = null;
 
-    init(provider: HTMLElement): void {
-        this.#provider = provider;
-        const saved = localStorage.getItem(this.#key) as "light" | "dark" | null;
-        this.apply(saved ?? this.#systemPref());
-    }
-
-    get current(): "light" | "dark" {
+    get current(): ThemeMode {
         return this.#current;
     }
 
-    toggle(): void {
-        this.apply(this.#current === "light" ? "dark" : "light");
+    init(provider?: HTMLElement): ThemeMode {
+        this.#provider = provider ?? null;
+        this.#apply(this.#read() ?? this.#systemPref());
+        return this.#current;
     }
 
-    private apply(theme: "light" | "dark"): void {
-        this.#current = theme;
-        localStorage.setItem(this.#key, theme);
-        if (!this.#provider) return;
+    toggle(): ThemeMode {
+        this.#apply(this.#current === "light" ? "dark" : "light");
+        return this.#current;
+    }
 
-        if (theme === "dark") {
-            this.#provider.setAttribute("fill-color", "#1a1a1a");
-            this.#provider.setAttribute("base-layer-luminance", "0.15");
-            this.#provider.setAttribute("accent-base-color", "#00A6A6");
-        } else {
-            this.#provider.setAttribute("fill-color", "#ffffff");
-            this.#provider.setAttribute("base-layer-luminance", "1");
-            this.#provider.setAttribute("accent-base-color", "#00A6A6");
+    set(theme: ThemeMode): void {
+        this.#apply(theme);
+    }
+
+    #read(): ThemeMode | null {
+        try {
+            const value = localStorage.getItem(this.#key);
+            return value === "light" || value === "dark" ? value : null;
+        } catch {
+            return null;
         }
     }
 
-    #systemPref(): "light" | "dark" {
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    #apply(theme: ThemeMode): void {
+        this.#current = theme;
+        try {
+            localStorage.setItem(this.#key, theme);
+        } catch {
+            // storage can be unavailable in private modes
+        }
+        document.documentElement.dataset.theme = theme;
+        if (!this.#provider) return;
+        this.#provider.setAttribute("fill-color", theme === "dark" ? "#1a1a1a" : "#ffffff");
+        this.#provider.setAttribute("base-layer-luminance", theme === "dark" ? "0.15" : "1");
+        this.#provider.setAttribute("accent-base-color", "#00A6A6");
+    }
+
+    #systemPref(): ThemeMode {
+        return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
 }

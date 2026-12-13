@@ -15,5 +15,5 @@
     "jsxSingleQuote": false,
     "embeddedLanguageFormatting": "auto",
     "singleAttributePerLine": false,
-    "ignorePatterns": ["public/clubs.json", "pnpm-lock.yaml"]
+    "ignorePatterns": ["public/clubs.json", "public/tesseract/**", "pnpm-lock.yaml"]
 }

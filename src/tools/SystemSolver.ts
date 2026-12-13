@@ -17,7 +17,9 @@ export class SystemSolver {
         ) {
             return {
                 values: {},
-                steps: ["Invalid system: the coefficient matrix must be square and match the constants."],
+                steps: [
+                    "Invalid system: the coefficient matrix must be square and match the constants.",
+                ],
             };
         }
 

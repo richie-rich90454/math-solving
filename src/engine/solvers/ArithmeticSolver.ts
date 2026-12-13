@@ -102,13 +102,19 @@ export class ArithmeticSolver {
                 continue;
             }
 
-            if (ch === "-" && (!prevType || prevType === "op" || prevType === "uop" || prevType === "lparen")) {
+            if (
+                ch === "-" &&
+                (!prevType || prevType === "op" || prevType === "uop" || prevType === "lparen")
+            ) {
                 tokens.push({ type: "uop", value: "u-", prec: 4 });
                 prevType = "uop";
                 i++;
                 continue;
             }
-            if (ch === "+" && (!prevType || prevType === "op" || prevType === "uop" || prevType === "lparen")) {
+            if (
+                ch === "+" &&
+                (!prevType || prevType === "op" || prevType === "uop" || prevType === "lparen")
+            ) {
                 i++;
                 continue;
             }
@@ -127,7 +133,8 @@ export class ArithmeticSolver {
         }
 
         if (depth !== 0) return { tokens, error: "Mismatched parentheses." };
-        if (prevType === "op" || prevType === "uop") return { tokens, error: "Incomplete expression." };
+        if (prevType === "op" || prevType === "uop")
+            return { tokens, error: "Incomplete expression." };
         return { tokens };
     }
 
@@ -143,7 +150,8 @@ export class ArithmeticSolver {
                 } else if (tok.type === "lparen") {
                     ops.push(tok);
                 } else if (tok.type === "rparen") {
-                    while (ops.length && ops[ops.length - 1]!.type !== "lparen") out.push(ops.pop()!);
+                    while (ops.length && ops[ops.length - 1]!.type !== "lparen")
+                        out.push(ops.pop()!);
                     ops.pop();
                 } else if (tok.type === "uop") {
                     ops.push(tok);
@@ -185,8 +193,10 @@ export class ArithmeticSolver {
                 } else {
                     const b = stack.pop();
                     const a = stack.pop();
-                    if (a === undefined || b === undefined) return { value: NaN, error: "Incomplete expression." };
-                    if (tok.value === "/" && b === 0) return { value: NaN, error: "Division by zero." };
+                    if (a === undefined || b === undefined)
+                        return { value: NaN, error: "Incomplete expression." };
+                    if (tok.value === "/" && b === 0)
+                        return { value: NaN, error: "Division by zero." };
                     let result: number;
                     switch (tok.value) {
                         case "+":

@@ -65,6 +65,24 @@ export class InkCanvas {
         return paths.join(" ");
     }
 
+    get isEmpty(): boolean {
+        return this.#strokes.length === 0 && this.#points.length === 0;
+    }
+
+    toDataURL(): string {
+        const out = document.createElement("canvas");
+        out.width = this.#canvas.width;
+        out.height = this.#canvas.height;
+        const ctx = out.getContext("2d")!;
+        ctx.drawImage(this.#canvas, 0, 0);
+        ctx.fillStyle = "#00A6A6";
+        for (const path of Array.from(this.#svg.querySelectorAll("path"))) {
+            const d = path.getAttribute("d");
+            if (d) ctx.fill(new Path2D(d));
+        }
+        return out.toDataURL("image/png");
+    }
+
     #onPointerDown = (e: PointerEvent): void => {
         this.#drawing = true;
         this.#points = [{ x: e.offsetX, y: e.offsetY, pressure: e.pressure || 0.5 }];

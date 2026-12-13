@@ -1,0 +1,128 @@
+import { describe, it, expect } from "vitest";
+import { MatrixCalculator } from "../src/tools/MatrixCalculator.js";
+
+const mc = new MatrixCalculator();
+
+describe("MatrixCalculator", () => {
+    it("adds 2x2 matrices", () => {
+        expect(
+            mc.add(
+                [
+                    [1, 2],
+                    [3, 4],
+                ],
+                [
+                    [5, 6],
+                    [7, 8],
+                ],
+            ),
+        ).toEqual([
+            [6, 8],
+            [10, 12],
+        ]);
+    });
+
+    it("add rejects mismatched dimensions", () => {
+        expect(() => mc.add([[1, 2]], [[1], [2]])).toThrow(/different dimensions/);
+    });
+
+    it("multiplies 2x2 matrices", () => {
+        expect(
+            mc.multiply(
+                [
+                    [1, 2],
+                    [3, 4],
+                ],
+                [
+                    [5, 6],
+                    [7, 8],
+                ],
+            ),
+        ).toEqual([
+            [19, 22],
+            [43, 50],
+        ]);
+    });
+
+    it("multiply rejects incompatible dimensions", () => {
+        expect(() => mc.multiply([[1, 2, 3]], [[1, 2]])).toThrow(/must match/);
+    });
+
+    it("computes 2x2 determinant", () => {
+        expect(
+            mc.determinant([
+                [1, 2],
+                [3, 4],
+            ]),
+        ).toBeCloseTo(-2, 10);
+    });
+
+    it("computes 3x3 determinant", () => {
+        expect(
+            mc.determinant([
+                [6, 1, 1],
+                [4, -2, 5],
+                [2, 8, 7],
+            ]),
+        ).toBeCloseTo(-306, 8);
+    });
+
+    it("determinant rejects non-square matrices", () => {
+        expect(() => mc.determinant([[1, 2, 3]])).toThrow(/non-square/);
+    });
+
+    it("inverts a 2x2 matrix", () => {
+        const inv = mc.inverse([
+            [4, 7],
+            [2, 6],
+        ]);
+        const expected = [
+            [0.6, -0.7],
+            [-0.2, 0.4],
+        ];
+        for (let i = 0; i < 2; i++) {
+            for (let j = 0; j < 2; j++) {
+                expect(inv[i]![j]!).toBeCloseTo(expected[i]![j]!, 10);
+            }
+        }
+    });
+
+    it("inverts a 3x3 matrix", () => {
+        const inv = mc.inverse([
+            [2, -1, 0],
+            [-1, 2, -1],
+            [0, -1, 2],
+        ]);
+        const identity = mc.multiply(
+            [
+                [2, -1, 0],
+                [-1, 2, -1],
+                [0, -1, 2],
+            ],
+            inv,
+        );
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                expect(identity[i]![j]!).toBeCloseTo(i === j ? 1 : 0, 8);
+            }
+        }
+    });
+
+    it("inverse throws for a singular matrix", () => {
+        expect(() =>
+            mc.inverse([
+                [1, 2],
+                [2, 4],
+            ]),
+        ).toThrow(/singular/);
+    });
+
+    it("inverse throws for a non-square matrix", () => {
+        expect(() => mc.inverse([[1, 2, 3]])).toThrow(/non-square/);
+    });
+
+    it("rejects ragged and empty matrices", () => {
+        expect(() => mc.determinant([[1, 2], [3]])).toThrow(/ragged/);
+        expect(() => mc.determinant([])).toThrow(/non-empty/);
+    });
+});

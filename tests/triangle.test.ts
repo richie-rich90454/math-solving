@@ -62,7 +62,9 @@ describe("TriangleSolver - SSA", () => {
 
 describe("TriangleSolver - validation", () => {
     it("rejects angles alone", () => {
-        expect(ts.solve({ angleA: 50, angleB: 60, angleC: 70 }).error).toMatch(/at least one side/i);
+        expect(ts.solve({ angleA: 50, angleB: 60, angleC: 70 }).error).toMatch(
+            /at least one side/i,
+        );
     });
     it("rejects too little information", () => {
         expect(ts.solve({ sideA: 5 }).error).toMatch(/not enough information/i);
@@ -71,9 +73,7 @@ describe("TriangleSolver - validation", () => {
         expect(ts.solve({ angleA: 200, sideA: 1 }).error).toMatch(/between 0 and 180/i);
     });
     it("rejects angles that do not sum to 180", () => {
-        expect(ts.solve({ angleA: 90, angleB: 90, angleC: 90, sideA: 1 }).error).toMatch(
-            /180/,
-        );
+        expect(ts.solve({ angleA: 90, angleB: 90, angleC: 90, sideA: 1 }).error).toMatch(/180/);
     });
     it("rejects negative sides", () => {
         expect(ts.solve({ sideA: -1, sideB: 2, sideC: 2 }).error).toMatch(/positive/i);
