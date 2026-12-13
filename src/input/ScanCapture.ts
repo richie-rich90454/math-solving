@@ -24,7 +24,7 @@ export class ScanCapture {
                 }
             },
         });
-        await this.#worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+        await this.#worker.setParameters({ preserve_interword_spaces: "1" });
     }
 
     onProgress(cb: (p: number) => void): void {
@@ -40,10 +40,14 @@ export class ScanCapture {
         }
     }
 
-    async recognizeFromDataUrl(dataUrl: string): Promise<string> {
+    async recognizeFromDataUrl(dataUrl: string, singleLine = false): Promise<string> {
         if (!this.#worker) await this.init();
+        const worker = this.#worker!;
+        await worker.setParameters({
+            tessedit_pageseg_mode: singleLine ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK,
+        });
         const prepared = await this.#preprocess(dataUrl);
-        const { data } = await this.#worker!.recognize(prepared);
+        const { data } = await worker.recognize(prepared);
         return data.text.trim();
     }
 

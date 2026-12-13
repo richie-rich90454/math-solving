@@ -28,13 +28,14 @@ describe("preprocessForOcr", () => {
         expect([...out.data].every((v) => v === 255)).toBe(true);
     });
 
-    it("crops to the ink and scales it up", () => {
+    it("crops to the ink, scales it, and adds a border", () => {
         const src = image(40, 40, (x, y) =>
             x >= 10 && x < 14 && y >= 12 && y < 16 ? [0, 0, 0, 255] : [255, 255, 255, 255],
         );
         const out = preprocessForOcr(src, { padding: 2, minHeight: 64 });
-        expect(out.height).toBe(64);
-        expect(out.width).toBe(64);
+        // 4px ink + 2px margin each side = 8px, scale is capped at 4
+        expect(out.width).toBe(36);
+        expect(out.height).toBe(36);
         expect(out.data[0]).toBe(255);
         expect([...out.data].some((v) => v === 0)).toBe(true);
     });
@@ -44,7 +45,22 @@ describe("preprocessForOcr", () => {
             x >= 5 && x < 10 && y >= 5 && y < 10 ? [0, 0, 0, 255] : [0, 0, 0, 0],
         );
         const out = preprocessForOcr(src, { padding: 0, minHeight: 10 });
-        expect(out.width).toBe(10);
-        expect(out.height).toBe(10);
+        expect(out.width).toBe(18);
+        expect(out.height).toBe(18);
+    });
+
+    it("inverts light text on a dark background", () => {
+        const src = image(30, 30, (x, y) =>
+            x >= 10 && x < 20 && y >= 10 && y < 20 ? [255, 255, 255, 255] : [0, 0, 0, 255],
+        );
+        const out = preprocessForOcr(src, { padding: 0, minHeight: 20 });
+        expect(out.data[0]).toBe(255);
+        expect([...out.data].some((v) => v === 0)).toBe(true);
+    });
+
+    it("binarizes to black and white only", () => {
+        const src = image(20, 20, (x) => (x < 10 ? [40, 40, 40, 255] : [220, 220, 220, 255]));
+        const out = preprocessForOcr(src, { padding: 0, minHeight: 20 });
+        expect([...out.data].every((v) => v === 0 || v === 255)).toBe(true);
     });
 });

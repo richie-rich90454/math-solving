@@ -90,7 +90,7 @@ export interface TriangleInput {
     angleC?: number;
 }
 
-export interface TriangleSolution {
+export interface TriangleValues {
     sideA: number;
     sideB: number;
     sideC: number;
@@ -99,7 +99,11 @@ export interface TriangleSolution {
     angleC: number;
     area: number;
     steps: string[];
+}
+
+export interface TriangleSolution extends TriangleValues {
     error?: string;
+    alternate?: TriangleValues;
 }
 
 export interface SystemEquation {

@@ -49,10 +49,13 @@ describe("TriangleSolver - ASA and AAS", () => {
 });
 
 describe("TriangleSolver - SSA", () => {
-    it("reports the ambiguous case", () => {
+    it("reports the ambiguous case as a second solution", () => {
         const r = ts.solve({ sideA: 10, sideB: 15, angleA: 30 });
         expect(r.error).toBeUndefined();
-        expect(r.steps.join(" ")).toMatch(/Ambiguous case/);
+        expect(r.alternate).toBeDefined();
+        expect(r.alternate!.angleB).toBeCloseTo(131.41, 1);
+        expect(r.alternate!.angleC).toBeCloseTo(18.59, 1);
+        expect(r.alternate!.sideC).toBeGreaterThan(0);
     });
     it("rejects impossible sine", () => {
         const r = ts.solve({ sideA: 2, sideB: 10, angleA: 30 });

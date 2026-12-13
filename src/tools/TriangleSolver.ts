@@ -1,8 +1,11 @@
-import type { TriangleInput, TriangleSolution } from "../types/index.js";
+import type { TriangleInput, TriangleSolution, TriangleValues } from "../types/index.js";
 
 const toRad = (d: number) => (d * Math.PI) / 180;
 const toDeg = (r: number) => (r * 180) / Math.PI;
 const EPS = 1e-9;
+
+type Key = "A" | "B" | "C";
+const KEYS: Key[] = ["A", "B", "C"];
 
 const fmt = (n: number) => (Math.abs(n) < 1e-10 ? "0" : parseFloat(n.toFixed(4)).toString());
 
@@ -37,6 +40,9 @@ export class TriangleSolver {
         let A = input.angleA ?? 0;
         let B = input.angleB ?? 0;
         let C = input.angleC ?? 0;
+
+        const givenSides: Record<Key, number> = { A: a, B: b, C: c };
+        const givenAngles: Record<Key, number> = { A, B, C };
 
         for (let pass = 0; pass < 8; pass++) {
             const before = `${a},${b},${c},${A},${B},${C}`;
@@ -179,7 +185,84 @@ export class TriangleSolver {
         area = Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c)));
         steps.push(`Area = sqrt(s(s-a)(s-b)(s-c)) with s = ${fmt(s)} = ${fmt(area)}`);
 
-        return { sideA: a, sideB: b, sideC: c, angleA: A, angleB: B, angleC: C, area, steps };
+        const alternate = this.#secondSolution(
+            givenSides,
+            givenAngles,
+            { A, B, C },
+            { A: a, B: b, C: c },
+        );
+        if (alternate) {
+            steps.push(
+                `Second solution: B = ${fmt(alternate.angleB)} degrees, C = ${fmt(alternate.angleC)} degrees`,
+            );
+        }
+
+        return {
+            sideA: a,
+            sideB: b,
+            sideC: c,
+            angleA: A,
+            angleB: B,
+            angleC: C,
+            area,
+            steps,
+            ...(alternate ? { alternate } : {}),
+        };
+    }
+
+    #secondSolution(
+        givenSides: Record<Key, number>,
+        givenAngles: Record<Key, number>,
+        angles: Record<Key, number>,
+        sides: Record<Key, number>,
+    ): TriangleValues | undefined {
+        const sideKeys = KEYS.filter((k) => givenSides[k] > 0);
+        const angleKeys = KEYS.filter((k) => givenAngles[k] > 0);
+        if (sideKeys.length !== 2 || angleKeys.length !== 1) return undefined;
+
+        const givenAngle = angleKeys[0]!;
+        if (!sideKeys.includes(givenAngle)) return undefined;
+        const otherSide = sideKeys.find((k) => k !== givenAngle)!;
+        const third = KEYS.find((k) => k !== givenAngle && k !== otherSide)!;
+
+        const secondAngle = 180 - angles[otherSide];
+        if (secondAngle <= 0 || Math.abs(secondAngle - angles[otherSide]) < 1e-6) return undefined;
+        if (angles[givenAngle] + secondAngle >= 180 - 1e-6) return undefined;
+
+        const thirdAngle = 180 - angles[givenAngle] - secondAngle;
+        const thirdSide =
+            (sides[givenAngle] * Math.sin(toRad(thirdAngle))) / Math.sin(toRad(angles[givenAngle]));
+        if (!Number.isFinite(thirdSide) || thirdSide <= 0) return undefined;
+
+        const altSides: Record<Key, number> = { ...sides, [third]: thirdSide };
+        const altAngles: Record<Key, number> = {
+            ...angles,
+            [otherSide]: secondAngle,
+            [third]: thirdAngle,
+        };
+        const half = (altSides.A + altSides.B + altSides.C) / 2;
+        const altArea = Math.sqrt(
+            Math.max(0, half * (half - altSides.A) * (half - altSides.B) * (half - altSides.C)),
+        );
+
+        return {
+            sideA: altSides.A,
+            sideB: altSides.B,
+            sideC: altSides.C,
+            angleA: altAngles.A,
+            angleB: altAngles.B,
+            angleC: altAngles.C,
+            area: altArea,
+            steps: [
+                `The ambiguous case has a second triangle: angle ${otherSide} = 180 - ${fmt(
+                    angles[otherSide],
+                )} = ${fmt(secondAngle)} degrees.`,
+                `Then angle ${third} = 180 - ${fmt(angles[givenAngle])} - ${fmt(
+                    secondAngle,
+                )} = ${fmt(thirdAngle)} degrees.`,
+                `Side ${third.toLowerCase()} = ${fmt(thirdSide)} by the law of sines.`,
+            ],
+        };
     }
 }
 

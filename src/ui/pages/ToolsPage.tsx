@@ -510,6 +510,40 @@ export function ToolsPage(): React.ReactElement {
                                         </span>
                                         <span>Area = {formatNumber(triangleSolution.area)}</span>
                                     </p>
+                                    {triangleSolution.alternate ? (
+                                        <div className="tool-alternate">
+                                            <p className="tool-result">
+                                                <span>
+                                                    a ={" "}
+                                                    {formatNumber(triangleSolution.alternate.sideA)}
+                                                    , b ={" "}
+                                                    {formatNumber(triangleSolution.alternate.sideB)}
+                                                    , c ={" "}
+                                                    {formatNumber(triangleSolution.alternate.sideC)}
+                                                </span>
+                                                <span>
+                                                    A ={" "}
+                                                    {formatNumber(
+                                                        triangleSolution.alternate.angleA,
+                                                    )}
+                                                    °, B ={" "}
+                                                    {formatNumber(
+                                                        triangleSolution.alternate.angleB,
+                                                    )}
+                                                    °, C ={" "}
+                                                    {formatNumber(
+                                                        triangleSolution.alternate.angleC,
+                                                    )}
+                                                    °
+                                                </span>
+                                                <span>
+                                                    Area ={" "}
+                                                    {formatNumber(triangleSolution.alternate.area)}
+                                                </span>
+                                            </p>
+                                            <Steps steps={triangleSolution.alternate.steps} />
+                                        </div>
+                                    ) : null}
                                     <Steps steps={triangleSolution.steps} />
                                 </>
                             ) : null}

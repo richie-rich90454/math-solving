@@ -6,7 +6,7 @@ export interface OcrState {
     progress: number;
     error: string;
     recognizeFile: (file: File) => Promise<string | null>;
-    recognizeDataUrl: (dataUrl: string) => Promise<string | null>;
+    recognizeDataUrl: (dataUrl: string, singleLine?: boolean) => Promise<string | null>;
 }
 
 export function useTesseract(): OcrState {
@@ -55,7 +55,8 @@ export function useTesseract(): OcrState {
 
     const recognizeFile = useCallback((file: File) => run((c) => c.recognizeFromFile(file)), [run]);
     const recognizeDataUrl = useCallback(
-        (dataUrl: string) => run((c) => c.recognizeFromDataUrl(dataUrl)),
+        (dataUrl: string, singleLine = false) =>
+            run((c) => c.recognizeFromDataUrl(dataUrl, singleLine)),
         [run],
     );
 

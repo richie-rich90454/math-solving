@@ -192,7 +192,7 @@ export function SolvePage(): React.ReactElement {
                             <InkPanel
                                 busy={ocr.busy}
                                 onRecognize={(dataUrl) => {
-                                    void ocr.recognizeDataUrl(dataUrl).then(applyOcr);
+                                    void ocr.recognizeDataUrl(dataUrl, true).then(applyOcr);
                                 }}
                                 onClose={() => setShowInk(false)}
                             />

@@ -23,8 +23,8 @@ export default defineConfig({
                 ],
             },
             manifest: {
-                name: "Lemma",
-                short_name: "Lemma",
+                name: "Solvara",
+                short_name: "Solvara",
                 description: "Offline-first math problem solver",
                 theme_color: "#00A6A6",
                 background_color: "#ffffff",
