@@ -16,6 +16,7 @@ import {
     createSnapshot,
     exportSnapshot,
     importSnapshot,
+    MAX_SNAPSHOT_LENGTH,
     MAX_SNAPSHOT_RECORDS,
     mergeSnapshot,
     parseSnapshot,
@@ -352,6 +353,14 @@ describe("snapshots", () => {
         expect(invalid.ok).toBe(false);
         if (invalid.ok) return;
         expect(invalid.errors).toContain("history[0] is invalid.");
+    });
+
+    it("rejects an oversized snapshot before parsing it", () => {
+        const oversized = "x".repeat(MAX_SNAPSHOT_LENGTH + 1);
+        const result = parseSnapshot(oversized);
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.errors[0]).toContain("Snapshot is too large");
     });
 
     it("treats missing collections as empty", () => {

@@ -24,6 +24,13 @@ export const SNAPSHOT_VERSION = 1;
 /** Upper bound per collection so a hostile backup cannot exhaust memory. */
 export const MAX_SNAPSHOT_RECORDS = 10_000;
 
+/**
+ * Upper bound on the raw snapshot text, checked before JSON.parse so a hostile
+ * file cannot exhaust memory while being parsed. Measured in UTF-16 code units,
+ * which is a cheap lower bound on the file size and the dominant cost in memory.
+ */
+export const MAX_SNAPSHOT_LENGTH = 25 * 1024 * 1024;
+
 export type SnapshotValidation =
     | { ok: true; snapshot: StorageSnapshot }
     | { ok: false; errors: string[] };
@@ -63,6 +70,14 @@ export function serializeSnapshot(snapshot: StorageSnapshot): string {
 }
 
 export function parseSnapshot(json: string): SnapshotValidation {
+    if (json.length > MAX_SNAPSHOT_LENGTH) {
+        return {
+            ok: false,
+            errors: [
+                `Snapshot is too large: ${json.length} characters exceeds the ${MAX_SNAPSHOT_LENGTH} character limit.`,
+            ],
+        };
+    }
     let value: unknown;
     try {
         value = JSON.parse(json);
