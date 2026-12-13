@@ -191,7 +191,16 @@ body {
     flex-wrap: wrap;
 }
 
+.page-header__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+}
+
 .page-header__title {
+    display: block;
     margin: 0;
     font-size: 26px;
     font-weight: 600;
@@ -199,9 +208,12 @@ body {
 }
 
 .page-header__subtitle {
-    margin: 4px 0 0;
+    display: block;
+    margin: 0;
     color: var(--colorNeutralForeground2);
     font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .page-header__actions {
@@ -576,9 +588,7 @@ body {
     font-family: var(--fontFamilyMonospace);
     font-size: 13px;
     text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 

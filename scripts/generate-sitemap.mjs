@@ -41,9 +41,22 @@ const lastmod = pages
     .map((page) => page.updated)
     .sort()
     .at(-1);
+const APP_ROUTES = [
+    "solve",
+    "graph",
+    "practice",
+    "formulas",
+    "tools",
+    "science",
+    "notebook",
+    "guide",
+    "settings",
+    "about",
+];
 const entries = [
     { loc: BASE_URL, lastmod },
     ...pages.map((page) => ({ loc: `${BASE_URL}${page.slug}/`, lastmod: page.updated })),
+    ...APP_ROUTES.map((route) => ({ loc: `${BASE_URL}${route}`, lastmod })),
 ];
 
 const urls = entries
