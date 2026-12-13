@@ -6,6 +6,14 @@ import "@fontsource/noto-sans/latin-600.css";
 import "./ui/styles/tokens.css";
 import "./ui/styles/app.css";
 import { App } from "./ui/app/App.js";
+import { readSharedText } from "./ui/lib/useServiceWorkerUpdate.js";
+
+const shared = readSharedText();
+const sharedProblem = shared ? shared.text || shared.url || shared.title : "";
+if (sharedProblem) {
+    const params = new URLSearchParams({ q: sharedProblem });
+    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}solve?${params.toString()}`);
+}
 
 createRoot(document.getElementById("app")!).render(
     <StrictMode>

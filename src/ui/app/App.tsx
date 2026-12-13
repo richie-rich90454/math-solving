@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { FluentProvider, type Theme } from "@fluentui/react-components";
+import {
+    Button,
+    FluentProvider,
+    MessageBar,
+    MessageBarActions,
+    MessageBarBody,
+    type Theme,
+} from "@fluentui/react-components";
 import { AppShell } from "../layout/AppShell.js";
 import { NAV_ROUTES, ROUTES } from "../routes.js";
 import { CommandPalette } from "../components/CommandPalette.js";
@@ -7,6 +14,7 @@ import { StateMessage } from "../components/StateMessage.js";
 import { Suspense } from "react";
 import { usePathRoute } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
+import { useServiceWorkerUpdate } from "../lib/useServiceWorkerUpdate.js";
 import { useNotify } from "../lib/toast.js";
 import { darkTheme, lightTheme } from "../theme.js";
 
@@ -28,6 +36,7 @@ function scaleTheme(base: Theme, scale: number): Theme {
 export function App(): React.ReactElement {
     const { path, navigate } = usePathRoute();
     const { theme, fontSize, setTheme, setFontSize } = usePreferences();
+    const { updateAvailable, applyUpdate } = useServiceWorkerUpdate();
     const notify = useNotify();
     const [paletteOpen, setPaletteOpen] = useState(false);
     const route = ROUTES.find((item) => item.path === path) ?? ROUTES[0]!;
@@ -89,6 +98,25 @@ export function App(): React.ReactElement {
                     <Page />
                 </Suspense>
             </AppShell>
+            {updateAvailable ? (
+                <MessageBar
+                    intent="info"
+                    style={{
+                        position: "fixed",
+                        right: 16,
+                        bottom: 16,
+                        zIndex: 1000,
+                        maxWidth: 360,
+                    }}
+                >
+                    <MessageBarBody>A new version is available.</MessageBarBody>
+                    <MessageBarActions>
+                        <Button appearance="primary" size="small" onClick={applyUpdate}>
+                            Update
+                        </Button>
+                    </MessageBarActions>
+                </MessageBar>
+            ) : null}
             <CommandPalette
                 open={paletteOpen}
                 routes={ROUTES}
