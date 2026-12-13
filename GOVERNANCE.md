@@ -1,6 +1,6 @@
 # Governance
 
-Solvara is a small, maintainer-led project.
+Kalveriel is a small, maintainer-led project.
 
 ## Roles
 

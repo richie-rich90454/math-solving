@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/favicon.svg" width="72" height="72" alt="Solvara" />
+  <img src="public/favicon.svg" width="72" height="72" alt="Kalveriel" />
 </p>
 
-<h1 align="center">Solvara</h1>
+<h1 align="center">Kalveriel</h1>
 
 <p align="center">
   An offline-first math solver with step-by-step explanations, graphing, practice, and a tools suite.

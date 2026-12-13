@@ -1,18 +1,104 @@
+const TICKS = [30, 60, 120, 150, 210, 240, 300, 330];
+const MAJOR_TICKS = [0, 90, 180, 270];
+
 export function BrandMark(): React.ReactElement {
     return (
         <div className="brand">
-            <svg className="brand__mark" viewBox="0 0 64 64" role="img" aria-label="Solvara">
-                <rect width="64" height="64" rx="16" fill="var(--colorBrandBackground)" />
-                <path
-                    d="M23 16v32M23 32h23"
+            <svg className="brand__mark" viewBox="0 0 64 64" role="img" aria-label="Kalveriel">
+                <defs>
+                    <linearGradient id="brand-bg" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#18cfcf" />
+                        <stop offset="0.55" stopColor="#00a6a6" />
+                        <stop offset="1" stopColor="#007878" />
+                    </linearGradient>
+                    <radialGradient id="brand-glow" cx="0.5" cy="0.22" r="0.8">
+                        <stop offset="0" stopColor="#ffffff" stopOpacity="0.26" />
+                        <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id="brand-rim" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
+                        <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.1" />
+                        <stop offset="1" stopColor="#ffffff" stopOpacity="0.28" />
+                    </linearGradient>
+                </defs>
+
+                <rect width="64" height="64" rx="15" fill="url(#brand-bg)" />
+                <rect width="64" height="64" rx="15" fill="url(#brand-glow)" />
+
+                <circle
+                    cx="32"
+                    cy="32"
+                    r="23"
                     fill="none"
                     stroke="#ffffff"
-                    strokeWidth="6"
-                    strokeLinecap="round"
+                    strokeOpacity="0.18"
+                    strokeWidth="1"
                 />
-                <circle cx="51" cy="32" r="4" fill="#ffffff" />
+                <circle
+                    cx="32"
+                    cy="32"
+                    r="18.5"
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeOpacity="0.1"
+                    strokeWidth="1"
+                />
+
+                <g stroke="#ffffff" strokeLinecap="round">
+                    <g strokeOpacity="0.32" strokeWidth="1">
+                        {TICKS.map((angle) => (
+                            <line
+                                key={angle}
+                                x1="32"
+                                y1="9"
+                                x2="32"
+                                y2="12"
+                                transform={`rotate(${angle} 32 32)`}
+                            />
+                        ))}
+                    </g>
+                    <g strokeOpacity="0.45" strokeWidth="1.2">
+                        {MAJOR_TICKS.map((angle) => (
+                            <line
+                                key={angle}
+                                x1="32"
+                                y1="9"
+                                x2="32"
+                                y2="13.5"
+                                transform={`rotate(${angle} 32 32)`}
+                            />
+                        ))}
+                    </g>
+                </g>
+
+                <g
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <path d="M23 16v32" />
+                    <path d="M23 32l14-13" />
+                    <path d="M23 32l14 13" />
+                </g>
+
+                <circle cx="40" cy="16.5" r="3.2" fill="#ffffff" />
+                <circle cx="40" cy="47.5" r="3.2" fill="#ffffff" />
+                <circle cx="23" cy="32" r="2" fill="#ffffff" />
+
+                <rect
+                    x="1"
+                    y="1"
+                    width="62"
+                    height="62"
+                    rx="14"
+                    fill="none"
+                    stroke="url(#brand-rim)"
+                    strokeWidth="1.2"
+                />
             </svg>
-            <span className="brand__name">Solvara</span>
+            <span className="brand__name">Kalveriel</span>
         </div>
     );
 }

@@ -1,4 +1,4 @@
-# Contributing to Solvara
+# Contributing to Kalveriel
 
 Thanks for taking the time to contribute. This guide covers the setup, the standards, and the review process.
 

@@ -1,7 +1,8 @@
 export type ThemeMode = "light" | "dark";
 
 export class ThemeManager {
-    #key = "openmathsolver-theme";
+    #key = "kalveriel-theme";
+    #legacyKey = "openmathsolver-theme";
     #current: ThemeMode = "light";
     #provider: HTMLElement | null = null;
 
@@ -26,7 +27,7 @@ export class ThemeManager {
 
     #read(): ThemeMode | null {
         try {
-            const value = localStorage.getItem(this.#key);
+            const value = localStorage.getItem(this.#key) ?? localStorage.getItem(this.#legacyKey);
             return value === "light" || value === "dark" ? value : null;
         } catch {
             return null;

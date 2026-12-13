@@ -23,8 +23,8 @@ export default defineConfig({
                 ],
             },
             manifest: {
-                name: "Solvara",
-                short_name: "Solvara",
+                name: "Kalveriel",
+                short_name: "Kalveriel",
                 description: "Offline-first math problem solver",
                 theme_color: "#00A6A6",
                 background_color: "#ffffff",

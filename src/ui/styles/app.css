@@ -68,16 +68,10 @@ body {
 }
 
 .brand__mark {
-    display: grid;
-    place-items: center;
+    display: block;
+    flex: none;
     width: 32px;
     height: 32px;
-    border-radius: 9px;
-    background: var(--colorBrandBackground);
-    color: #fff;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1;
 }
 
 .brand__name {

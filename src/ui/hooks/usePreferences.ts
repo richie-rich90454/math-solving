@@ -5,7 +5,8 @@ import { getAppDb } from "../../storage/appDb.js";
 
 export type FontSize = 14 | 16 | 18;
 
-const FONT_KEY = "openmathsolver-font-size";
+const FONT_KEY = "kalveriel-font-size";
+const LEGACY_FONT_KEY = "openmathsolver-font-size";
 const DEFAULT_FONT: FontSize = 16;
 
 const isFontSize = (value: number): value is FontSize =>
@@ -13,7 +14,9 @@ const isFontSize = (value: number): value is FontSize =>
 
 function readFont(): FontSize {
     try {
-        const value = parseInt(localStorage.getItem(FONT_KEY) ?? "");
+        const value = parseInt(
+            localStorage.getItem(FONT_KEY) ?? localStorage.getItem(LEGACY_FONT_KEY) ?? "",
+        );
         return isFontSize(value) ? value : DEFAULT_FONT;
     } catch {
         return DEFAULT_FONT;
