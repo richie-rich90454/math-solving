@@ -61,6 +61,21 @@ describe("PracticeSessionManager - answer equivalence", () => {
     it("rejects an empty answer", () => expect(check("3", "   ")).toBe(false));
 });
 
+describe("PracticeSessionManager - CAS guard", () => {
+    it("returns quickly on pathological input", () => {
+        const started = Date.now();
+        expect(check("x", "9^(9^9)")).toBe(false);
+        expect(check("x", "9^9^9")).toBe(false);
+        expect(check("x", "2^999999999")).toBe(false);
+        expect(check("x", "((((((((((x))))))))))")).toBe(false);
+        expect(check("x", "y".repeat(100))).toBe(false);
+        expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it("still matches equivalent expressions within the guard", () =>
+        expect(check("(x+1)^2", "x^2+2x+1")).toBe(true));
+});
+
 describe("PracticeSessionManager - numeric tolerance", () => {
     it("rejects an off-by-one answer to a large number", () =>
         expect(check("1000", "1001")).toBe(false));

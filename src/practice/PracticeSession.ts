@@ -51,6 +51,54 @@ function sameNumber(a: number, b: number): boolean {
     return diff <= 1e-3 || diff <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 }
 
+// The CAS can blow up on inputs like 9^(9^9), so it only sees small expressions.
+const CAS_MAX_LENGTH = 60;
+const CAS_MAX_NESTING = 4;
+const CAS_MAX_LITERAL = 10_000;
+const CAS_MAX_EXPONENT = 12;
+
+/** Text of the exponent operand starting at `from`, up to the next low-precedence operator. */
+function exponentTerm(expr: string, from: number): string {
+    let depth = 0;
+    let end = from;
+    for (; end < expr.length; end++) {
+        const ch = expr[end]!;
+        if (ch === "(") {
+            depth++;
+        } else if (ch === ")") {
+            if (depth === 0) break;
+            depth--;
+        } else if (depth === 0 && "+-*/,=".includes(ch)) {
+            break;
+        }
+    }
+    return expr.slice(from, end);
+}
+
+function isSafeForCas(expr: string): boolean {
+    if (expr.length > CAS_MAX_LENGTH) return false;
+    let depth = 0;
+    for (const ch of expr) {
+        if (ch === "(" && ++depth > CAS_MAX_NESTING) return false;
+        if (ch === ")" && --depth < 0) return false;
+    }
+    for (const match of expr.matchAll(/\d+(?:\.\d+)?/g)) {
+        if (Number(match[0]) > CAS_MAX_LITERAL) return false;
+    }
+    for (let i = 0; i < expr.length; i++) {
+        if (expr[i] !== "^") continue;
+        const term = exponentTerm(expr, i + 1).trim();
+        const value = term ? evaluate(term) : null;
+        if (value === null) {
+            // An exponent we cannot measure (e.g. another tower) is treated as unsafe.
+            if (term.includes("^")) return false;
+        } else if (Math.abs(value) > CAS_MAX_EXPONENT) {
+            return false;
+        }
+    }
+    return true;
+}
+
 export class PracticeSessionManager {
     #problems: PracticeProblem[] = [];
     #answers: {
@@ -180,6 +228,8 @@ export class PracticeSessionManager {
         const un = evaluate(user);
         const an = evaluate(answer);
         if (un !== null && an !== null) return sameNumber(un, an);
+        // Pathological input can hang the CAS; the string/number comparison above is the fallback.
+        if (!isSafeForCas(user) || !isSafeForCas(answer)) return false;
         return this.#symbolicEqual(user, answer);
     }
 
