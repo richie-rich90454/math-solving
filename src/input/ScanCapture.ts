@@ -16,7 +16,8 @@ export class ScanCapture {
     #onProgress: ((p: number) => void) | null = null;
 
     async init(): Promise<void> {
-        this.#worker = await createWorker("eng", 1, {
+        if (this.#worker) return;
+        const worker = await createWorker("eng", 1, {
             ...TESSERACT_PATHS,
             logger: (m) => {
                 if (m.status === "recognizing text" && this.#onProgress) {
@@ -24,7 +25,15 @@ export class ScanCapture {
                 }
             },
         });
-        await this.#worker.setParameters({ preserve_interword_spaces: "1" });
+        try {
+            await worker.setParameters({ preserve_interword_spaces: "1" });
+        } catch (error) {
+            // Do not keep a half-configured worker around: the next call would
+            // skip init and use it without the parameters set above.
+            await worker.terminate().catch(() => {});
+            throw error;
+        }
+        this.#worker = worker;
     }
 
     onProgress(cb: (p: number) => void): void {
@@ -69,6 +78,11 @@ export class ScanCapture {
         const canvas = document.createElement("canvas");
         canvas.width = image.naturalWidth || image.width;
         canvas.height = image.naturalHeight || image.height;
+        if (canvas.width === 0 || canvas.height === 0) {
+            // getImageData throws on an empty canvas (e.g. a video that has not
+            // produced a frame yet, or a corrupt file).
+            throw new Error("The image is empty.");
+        }
         const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);

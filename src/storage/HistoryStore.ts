@@ -8,9 +8,14 @@ export interface HistoryEntry {
     createdAt: number;
 }
 
+export interface HistoryCursor {
+    createdAt: number;
+    id: string;
+}
+
 export interface HistoryPage {
     entries: HistoryEntry[];
-    nextCursor: number | null;
+    nextCursor: HistoryCursor | null;
 }
 
 export type HistoryWriteResult =
@@ -33,21 +38,39 @@ export class HistoryStore {
 
     async list(): Promise<HistoryEntry[]> {
         const all = await this.#db.getAll<HistoryEntry>("history");
-        return all.sort((a, b) => b.createdAt - a.createdAt);
+        // A corrupted record (from an old schema or a bad manual edit) would make
+        // the sort comparator produce NaN and break cursor paging.
+        return all
+            .filter(
+                (entry): entry is HistoryEntry =>
+                    typeof entry?.id === "string" &&
+                    typeof entry.expression === "string" &&
+                    typeof entry.resultLatex === "string" &&
+                    Number.isFinite(entry.createdAt),
+            )
+            .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
     }
 
-    /** One page from the newest entries, using the createdAt index cursor. */
-    async page(limit = 20, before?: number): Promise<HistoryPage> {
-        const entries = await this.#db.getPage<HistoryEntry>("history", {
-            index: "by_createdAt",
-            direction: "prev",
-            limit,
-            ...(before !== undefined ? { upper: before, upperOpen: true } : {}),
-        });
+    /** One page from the newest entries, continuing strictly after `before`. */
+    async page(limit = 20, before?: HistoryCursor): Promise<HistoryPage> {
+        const all = await this.list();
+        let start = 0;
+        if (before) {
+            start = all.findIndex(
+                (entry) =>
+                    entry.createdAt < before.createdAt ||
+                    (entry.createdAt === before.createdAt && entry.id < before.id),
+            );
+            if (start < 0) start = all.length;
+        }
+        const entries = all.slice(start, start + limit);
         const last = entries[entries.length - 1];
         return {
             entries,
-            nextCursor: entries.length === limit && last ? last.createdAt : null,
+            nextCursor:
+                entries.length === limit && last
+                    ? { createdAt: last.createdAt, id: last.id }
+                    : null,
         };
     }
 
@@ -93,6 +116,9 @@ export class HistoryStore {
                 if (!isQuotaExceededError(error)) {
                     return { ok: false, reason: "error", error: messageOf(error) };
                 }
+                // Trimming on the last attempt would only destroy data: the
+                // retry that could have used the freed space never happens.
+                if (attempt === QUOTA_ATTEMPTS - 1) break;
                 const removed = await this.#trimOldest(Math.max(1, Math.ceil(this.#limit / 5)));
                 if (removed === 0) {
                     return { ok: false, reason: "quota", error: "Storage is full." };

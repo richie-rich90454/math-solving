@@ -4,6 +4,8 @@ interface Stroke {
     points: { x: number; y: number; pressure: number }[];
 }
 
+const STROKE_OPTIONS = { size: 4, thinning: 0.5, smoothing: 0.5, streamline: 0.5 } as const;
+
 export class InkCanvas {
     #canvas: HTMLCanvasElement;
     #ctx: CanvasRenderingContext2D;
@@ -43,6 +45,7 @@ export class InkCanvas {
         this.#canvas.addEventListener("pointerdown", this.#onPointerDown);
         this.#canvas.addEventListener("pointermove", this.#onPointerMove);
         this.#canvas.addEventListener("pointerup", this.#onPointerUp);
+        this.#canvas.addEventListener("pointercancel", this.#onPointerCancel);
         this.#canvas.addEventListener("pointerleave", this.#onPointerUp);
     }
 
@@ -60,7 +63,7 @@ export class InkCanvas {
     getSVGPathData(): string {
         if (this.#strokes.length === 0) return "";
         const paths = this.#strokes.map((s) =>
-            getSvgPathFromStroke(getStroke(s.points, { size: 4, thinning: 0.5 })),
+            getSvgPathFromStroke(getStroke(s.points, STROKE_OPTIONS)),
         );
         return paths.join(" ");
     }
@@ -99,9 +102,20 @@ export class InkCanvas {
         this.#drawing = false;
         if (this.#points.length > 1) {
             this.#strokes.push({ points: [...this.#points] });
-            this.#points = [];
             this.#redrawSvg();
+        } else {
+            // A tap leaves a single point behind; drop it so isEmpty stays true
+            // and the temporary canvas is cleared.
+            this.#ctx.clearRect(0, 0, this.#canvas.width, this.#canvas.height);
         }
+        this.#points = [];
+    };
+
+    #onPointerCancel = (): void => {
+        if (!this.#drawing) return;
+        this.#drawing = false;
+        this.#points = [];
+        this.#redrawSvg();
     };
 
     #drawTemporary(): void {
@@ -124,12 +138,7 @@ export class InkCanvas {
         this.#svg.innerHTML = "";
         for (const stroke of this.#strokes) {
             const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            const outlinePoints = getStroke(stroke.points, {
-                size: 4,
-                thinning: 0.5,
-                smoothing: 0.5,
-                streamline: 0.5,
-            });
+            const outlinePoints = getStroke(stroke.points, STROKE_OPTIONS);
             const d = getSvgPathFromStroke(outlinePoints);
             path.setAttribute("d", d);
             path.setAttribute("fill", "#00A6A680");

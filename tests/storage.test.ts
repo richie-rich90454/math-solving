@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HistoryStore, type HistoryEntry } from "../src/storage/HistoryStore.js";
-import type { PageOptions, StorageBackend } from "../src/storage/IndexedDBManager.js";
+import type { PageOptions, StorageBackend, StorageEntry } from "../src/storage/IndexedDBManager.js";
+import { PreferencesStore } from "../src/storage/PreferencesStore.js";
 import {
     applyMigrations,
     isQuotaExceededError,
@@ -78,8 +79,20 @@ class MemoryBackend implements StorageBackend {
         this.#bucket(store).delete(id);
     }
 
+    async putAll(entries: StorageEntry[]): Promise<void> {
+        for (const { store, value } of entries) {
+            this.#bucket(store).set(value.id, structuredClone(value));
+        }
+    }
+
     async clear(store: string): Promise<void> {
         this.#bucket(store).clear();
+    }
+}
+
+class FailingPutAllBackend extends MemoryBackend {
+    async putAll(): Promise<void> {
+        throw new Error("Storage is full.");
     }
 }
 
@@ -215,15 +228,58 @@ describe("HistoryStore", () => {
 
         const first = await store.page(2);
         expect(first.entries.map((entry) => entry.createdAt)).toEqual([4, 3]);
-        expect(first.nextCursor).toBe(3);
+        expect(first.nextCursor).toEqual({ createdAt: 3, id: "h3" });
 
         const second = await store.page(2, first.nextCursor ?? undefined);
         expect(second.entries.map((entry) => entry.createdAt)).toEqual([2, 1]);
-        expect(second.nextCursor).toBe(1);
+        expect(second.nextCursor).toEqual({ createdAt: 1, id: "h1" });
 
         const last = await store.page(2, second.nextCursor ?? undefined);
         expect(last.entries.map((entry) => entry.createdAt)).toEqual([0]);
         expect(last.nextCursor).toBeNull();
+    });
+
+    it("does not drop or duplicate entries that share a createdAt", async () => {
+        const backend = new MemoryBackend();
+        for (const [id, createdAt] of [
+            ["a", 5],
+            ["b", 4],
+            ["c", 4],
+            ["d", 4],
+            ["e", 3],
+        ] as const) {
+            await backend.put("history", historyEntry(id, createdAt));
+        }
+        const store = new HistoryStore(backend);
+
+        const seen: string[] = [];
+        let cursor = await store.page(2);
+        seen.push(...cursor.entries.map((entry) => entry.id));
+        while (cursor.nextCursor) {
+            cursor = await store.page(2, cursor.nextCursor);
+            seen.push(...cursor.entries.map((entry) => entry.id));
+        }
+        expect(seen.sort()).toEqual(["a", "b", "c", "d", "e"]);
+    });
+
+    it("ignores corrupted history records when listing and paging", async () => {
+        const backend = new MemoryBackend();
+        await backend.put("history", historyEntry("good-1", 2));
+        await backend.put("history", { id: "missing-fields" } as unknown as HistoryEntry);
+        await backend.put("history", {
+            id: "bad-date",
+            expression: "1+1",
+            resultLatex: "2",
+            createdAt: "nope",
+        } as unknown as HistoryEntry);
+        await backend.put("history", historyEntry("good-2", 1));
+        const store = new HistoryStore(backend);
+
+        expect((await store.list()).map((entry) => entry.id)).toEqual(["good-1", "good-2"]);
+        expect((await store.page(10)).entries.map((entry) => entry.id)).toEqual([
+            "good-1",
+            "good-2",
+        ]);
     });
 
     it("trims the oldest entries and retries after a quota error", async () => {
@@ -239,6 +295,18 @@ describe("HistoryStore", () => {
         expect(await backend.get("history", "h0")).toBeUndefined();
         expect(await backend.get("history", "h10")).toBeDefined();
         expect(result.entry.expression).toBe("2+2");
+    });
+
+    it("does not trim on the final quota attempt that cannot succeed", async () => {
+        const backend = new MemoryBackend();
+        for (let i = 0; i < 50; i++) await backend.put("history", historyEntry(`h${i}`, i));
+        backend.quotaFailures = 5;
+        const store = new HistoryStore(backend);
+
+        const result = await store.addWithResult("2+2", "4");
+        expect(result).toEqual({ ok: false, reason: "quota", error: "Storage is full." });
+        // Four retries trimmed ten each; the fifth failure must not delete more.
+        expect(await backend.getAll("history")).toHaveLength(10);
     });
 
     it("returns a typed quota result when nothing can be trimmed", async () => {
@@ -335,5 +403,46 @@ describe("snapshots", () => {
         const result = await importSnapshot(target, JSON.stringify({ history: [{ id: 1 }] }));
         expect(result.ok).toBe(false);
         expect(await target.getAll("history")).toEqual([]);
+    });
+
+    it("rejects an array as the snapshot root", () => {
+        expect(validateSnapshot([]).ok).toBe(false);
+    });
+
+    it("does not pollute prototypes from hostile keys", () => {
+        const json =
+            '{"history":[{"id":"__proto__","expression":"x","resultLatex":"y","createdAt":1,"__proto__":{"polluted":true}}],"__proto__":{"polluted":true}}';
+        const parsed = parseSnapshot(json);
+        expect(parsed.ok).toBe(true);
+        expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+        expect(Object.prototype).not.toHaveProperty("polluted");
+    });
+
+    it("writes nothing when the batched import fails", async () => {
+        const target = new FailingPutAllBackend();
+        const snapshot = serializeSnapshot(
+            createSnapshot({
+                history: [historyEntry("h1", 1)],
+                sessions: [session],
+                preferences: [preferences],
+            }),
+        );
+        const result = await importSnapshot(target, snapshot);
+        expect(result).toEqual({ ok: false, errors: ["Storage is full."] });
+        expect([...target.data.values()].every((bucket) => bucket.size === 0)).toBe(true);
+    });
+});
+
+describe("PreferencesStore", () => {
+    it("returns valid saved preferences", async () => {
+        const backend = new MemoryBackend();
+        await backend.put("preferences", { id: "user", theme: "dark", fontSize: 18 });
+        expect(await new PreferencesStore(backend).load()).toEqual({ theme: "dark", fontSize: 18 });
+    });
+
+    it("ignores corrupted saved values", async () => {
+        const backend = new MemoryBackend();
+        await backend.put("preferences", { id: "user", theme: 42, fontSize: "big" });
+        expect(await new PreferencesStore(backend).load()).toBeUndefined();
     });
 });

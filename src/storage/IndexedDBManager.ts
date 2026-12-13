@@ -10,6 +10,11 @@ export interface PageOptions {
     lowerOpen?: boolean;
 }
 
+export interface StorageEntry {
+    store: string;
+    value: { id: string };
+}
+
 export interface StorageBackend {
     put<T>(store: string, value: T & { id: string }): Promise<void>;
     get<T>(store: string, id: string): Promise<T | undefined>;
@@ -17,6 +22,8 @@ export interface StorageBackend {
     getPage<T>(store: string, options: PageOptions): Promise<T[]>;
     delete(store: string, id: string): Promise<void>;
     clear(store: string): Promise<void>;
+    /** Writes every entry in one transaction when the backend supports it. */
+    putAll?(entries: StorageEntry[]): Promise<void>;
 }
 
 export interface IndexedDBManagerOptions {
@@ -55,6 +62,7 @@ export class IndexedDBManager implements StorageBackend {
     #openDatabase(): Promise<IDBDatabase> {
         return new Promise<IDBDatabase>((resolve, reject) => {
             let req: IDBOpenDBRequest;
+            let upgradeError: unknown;
             try {
                 req = indexedDB.open(this.#name, this.#version);
             } catch (e) {
@@ -64,13 +72,20 @@ export class IndexedDBManager implements StorageBackend {
             req.onupgradeneeded = (event) => {
                 const db = req.result;
                 const tx = req.transaction;
-                if (this.#migrations && this.#migrations.length > 0 && tx) {
-                    applyMigrations(db, tx, event.oldVersion, this.#version, this.#migrations);
-                }
-                for (const store of this.#stores) {
-                    if (!db.objectStoreNames.contains(store)) {
-                        db.createObjectStore(store, { keyPath: "id" });
+                try {
+                    if (this.#migrations && this.#migrations.length > 0 && tx) {
+                        applyMigrations(db, tx, event.oldVersion, this.#version, this.#migrations);
                     }
+                    for (const store of this.#stores) {
+                        if (!db.objectStoreNames.contains(store)) {
+                            db.createObjectStore(store, { keyPath: "id" });
+                        }
+                    }
+                } catch (error) {
+                    // An exception here would otherwise let the upgrade commit
+                    // with a half-applied schema. Abort and surface the cause.
+                    upgradeError = error;
+                    tx?.abort();
                 }
             };
             req.onsuccess = () => {
@@ -92,7 +107,8 @@ export class IndexedDBManager implements StorageBackend {
                     () => resolve(db),
                 );
             };
-            req.onerror = () => reject(req.error ?? new Error("Could not open the database."));
+            req.onerror = () =>
+                reject(upgradeError ?? req.error ?? new Error("Could not open the database."));
             req.onblocked = () =>
                 reject(
                     new Error(
@@ -110,6 +126,20 @@ export class IndexedDBManager implements StorageBackend {
         return new Promise((resolve, reject) => {
             const tx = db.transaction(store, "readwrite");
             tx.objectStore(store).put(value);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error ?? new Error("Write failed."));
+            tx.onabort = () => reject(tx.error ?? new Error("Write aborted."));
+        });
+    }
+
+    /** All entries land in a single transaction: a failure writes nothing. */
+    async putAll(entries: StorageEntry[]): Promise<void> {
+        if (entries.length === 0) return;
+        const db = await this.open();
+        const storeNames = [...new Set(entries.map((entry) => entry.store))];
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeNames, "readwrite");
+            for (const { store, value } of entries) tx.objectStore(store).put(value);
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error ?? new Error("Write failed."));
             tx.onabort = () => reject(tx.error ?? new Error("Write aborted."));

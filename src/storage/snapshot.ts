@@ -139,11 +139,20 @@ export async function importSnapshot(db: StorageBackend, json: string): Promise<
         db.getAll<PreferencesRecord>("preferences"),
     ]);
     const merged = mergeSnapshot({ history, sessions, preferences }, parsed.snapshot);
-    await Promise.all([
-        ...merged.history.map((record) => db.put("history", record)),
-        ...merged.sessions.map((record) => db.put("sessions", record)),
-        ...merged.preferences.map((record) => db.put("preferences", record)),
-    ]);
+    const entries = [
+        ...merged.history.map((value) => ({ store: "history", value })),
+        ...merged.sessions.map((value) => ({ store: "sessions", value })),
+        ...merged.preferences.map((value) => ({ store: "preferences", value })),
+    ];
+    try {
+        if (db.putAll) {
+            await db.putAll(entries);
+        } else {
+            for (const { store, value } of entries) await db.put(store, value);
+        }
+    } catch (error) {
+        return { ok: false, errors: [error instanceof Error ? error.message : "Import failed."] };
+    }
     return { ok: true, stats: merged.stats };
 }
 
@@ -189,7 +198,7 @@ function collect<T>(
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
+    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {
