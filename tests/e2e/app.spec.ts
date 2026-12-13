@@ -45,4 +45,34 @@ test.describe("app shell", () => {
             )
             .toBeGreaterThan(before);
     });
+
+    test("reads a scanned image", async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.goto("/#/solve");
+        await page.getByRole("button", { name: "Scan from photo" }).click();
+
+        const dataUrl = await page.evaluate(() => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 400;
+            canvas.height = 160;
+            const ctx = canvas.getContext("2d")!;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, 400, 160);
+            ctx.fillStyle = "#000000";
+            ctx.font = "bold 96px Arial";
+            ctx.textBaseline = "middle";
+            ctx.fillText("2+3", 90, 84);
+            return canvas.toDataURL("image/png");
+        });
+
+        await page.locator("input[type=file]").setInputFiles({
+            name: "problem.png",
+            mimeType: "image/png",
+            buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
+        });
+
+        await expect
+            .poll(() => page.getByLabel("Math expression").inputValue(), { timeout: 90_000 })
+            .not.toBe("");
+    });
 });
