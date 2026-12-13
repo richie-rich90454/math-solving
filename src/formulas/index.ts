@@ -63,3 +63,323 @@ export function searchFormulas(query: string): Formula[] {
 export function getFormula(id: string): Formula | undefined {
     return FORMULAS.find((formula) => formula.id === id);
 }
+
+const LATEX_SYMBOLS: Record<string, string> = {
+    alpha: "α",
+    beta: "β",
+    gamma: "γ",
+    delta: "δ",
+    epsilon: "ε",
+    varepsilon: "ε",
+    zeta: "ζ",
+    eta: "η",
+    theta: "θ",
+    iota: "ι",
+    kappa: "κ",
+    lambda: "λ",
+    mu: "μ",
+    nu: "ν",
+    xi: "ξ",
+    pi: "π",
+    rho: "ρ",
+    sigma: "σ",
+    tau: "τ",
+    upsilon: "υ",
+    phi: "φ",
+    varphi: "φ",
+    chi: "χ",
+    psi: "ψ",
+    omega: "ω",
+    Gamma: "Γ",
+    Delta: "Δ",
+    Theta: "Θ",
+    Lambda: "Λ",
+    Xi: "Ξ",
+    Pi: "Π",
+    Sigma: "Σ",
+    Upsilon: "Υ",
+    Phi: "Φ",
+    Psi: "Ψ",
+    Omega: "Ω",
+    pm: "±",
+    mp: "∓",
+    times: "×",
+    div: "÷",
+    cdot: "·",
+    cdots: "⋯",
+    ldots: "…",
+    dots: "…",
+    le: "≤",
+    leq: "≤",
+    ge: "≥",
+    geq: "≥",
+    ne: "≠",
+    neq: "≠",
+    approx: "≈",
+    equiv: "≡",
+    sim: "∼",
+    simeq: "≃",
+    propto: "∝",
+    ll: "≪",
+    gg: "≫",
+    infty: "∞",
+    partial: "∂",
+    nabla: "∇",
+    sum: "Σ",
+    prod: "∏",
+    int: "∫",
+    oint: "∮",
+    rightarrow: "→",
+    to: "→",
+    leftarrow: "←",
+    Rightarrow: "⇒",
+    Leftarrow: "⇐",
+    leftrightarrow: "↔",
+    Leftrightarrow: "⇔",
+    mapsto: "↦",
+    in: "∈",
+    notin: "∉",
+    subset: "⊂",
+    subseteq: "⊆",
+    supset: "⊃",
+    supseteq: "⊇",
+    cup: "∪",
+    cap: "∩",
+    emptyset: "∅",
+    forall: "∀",
+    exists: "∃",
+    neg: "¬",
+    angle: "∠",
+    perp: "⊥",
+    parallel: "∥",
+    circ: "∘",
+    degree: "°",
+    prime: "′",
+    therefore: "∴",
+    because: "∵",
+    langle: "⟨",
+    rangle: "⟩",
+    lfloor: "⌊",
+    rfloor: "⌋",
+    lceil: "⌈",
+    rceil: "⌉",
+};
+
+const WRAPPER_COMMANDS = new Set([
+    "text",
+    "textrm",
+    "mathrm",
+    "operatorname",
+    "mathit",
+    "mathbf",
+    "mathsf",
+    "mathcal",
+    "mathbb",
+    "hat",
+    "bar",
+    "vec",
+    "dot",
+    "ddot",
+    "tilde",
+    "overline",
+    "underline",
+    "widehat",
+    "widetilde",
+]);
+
+const SKIP_COMMANDS = new Set([
+    "displaystyle",
+    "textstyle",
+    "limits",
+    "nolimits",
+    "big",
+    "Big",
+    "bigg",
+    "Bigg",
+    "bigl",
+    "bigr",
+    "Bigl",
+    "Bigr",
+    "left",
+    "right",
+    "middle",
+    "not",
+]);
+
+const SUPERSCRIPTS: Record<string, string> = {
+    "0": "⁰",
+    "1": "¹",
+    "2": "²",
+    "3": "³",
+    "4": "⁴",
+    "5": "⁵",
+    "6": "⁶",
+    "7": "⁷",
+    "8": "⁸",
+    "9": "⁹",
+    "+": "⁺",
+    "-": "⁻",
+    "=": "⁼",
+    "(": "⁽",
+    ")": "⁾",
+    a: "ᵃ",
+    b: "ᵇ",
+    c: "ᶜ",
+    d: "ᵈ",
+    e: "ᵉ",
+    i: "ⁱ",
+    j: "ʲ",
+    k: "ᵏ",
+    l: "ˡ",
+    m: "ᵐ",
+    n: "ⁿ",
+    o: "ᵒ",
+    p: "ᵖ",
+    r: "ʳ",
+    s: "ˢ",
+    t: "ᵗ",
+    u: "ᵘ",
+    v: "ᵛ",
+    w: "ʷ",
+    x: "ˣ",
+    y: "ʸ",
+};
+
+const SUBSCRIPTS: Record<string, string> = {
+    "0": "₀",
+    "1": "₁",
+    "2": "₂",
+    "3": "₃",
+    "4": "₄",
+    "5": "₅",
+    "6": "₆",
+    "7": "₇",
+    "8": "₈",
+    "9": "₉",
+    "+": "₊",
+    "-": "₋",
+    "=": "₌",
+    "(": "₍",
+    ")": "₎",
+    a: "ₐ",
+    e: "ₑ",
+    h: "ₕ",
+    i: "ᵢ",
+    j: "ⱼ",
+    k: "ₖ",
+    l: "ₗ",
+    m: "ₘ",
+    n: "ₙ",
+    o: "ₒ",
+    p: "ₚ",
+    r: "ᵣ",
+    s: "ₛ",
+    t: "ₜ",
+    u: "ᵤ",
+    v: "ᵥ",
+    x: "ₓ",
+};
+
+function readGroup(src: string, start: number): { text: string; next: number } {
+    let i = start;
+    while (src[i] === " ") i++;
+    if (src[i] !== "{") return { text: src[i] ?? "", next: i + 1 };
+    let depth = 1;
+    let end = i + 1;
+    while (end < src.length && depth > 0) {
+        if (src[end] === "{") depth++;
+        else if (src[end] === "}") depth--;
+        if (depth > 0) end++;
+    }
+    return { text: src.slice(i + 1, end), next: end + 1 };
+}
+
+function toScript(text: string, map: Record<string, string>, marker: string): string {
+    const trimmed = text.trim();
+    const mapped = [...trimmed].map((ch) => map[ch]);
+    if (trimmed.length > 0 && mapped.every((ch) => ch !== undefined)) return mapped.join("");
+    return `${marker}(${trimmed})`;
+}
+
+function wrapFraction(text: string): string {
+    return /^[\w.²³⁴ⁿ√]+$/u.test(text) && !text.includes(" ") ? text : `(${text})`;
+}
+
+function convertLatex(src: string): string {
+    let out = "";
+    let i = 0;
+    while (i < src.length) {
+        const ch = src[i] ?? "";
+        if (ch === "\\") {
+            const command = /^\\([a-zA-Z]+)/.exec(src.slice(i));
+            if (!command) {
+                const next = src[i + 1] ?? "";
+                if (next === "\\" || ",;:".includes(next)) out += " ";
+                else if (next !== "!") out += next;
+                i += 2;
+                continue;
+            }
+            const name = command[1]!;
+            i += name.length + 1;
+            if (name === "frac" || name === "dfrac" || name === "tfrac") {
+                const numerator = readGroup(src, i);
+                i = numerator.next;
+                const denominator = readGroup(src, i);
+                i = denominator.next;
+                out += `${wrapFraction(convertLatex(numerator.text))}/${wrapFraction(
+                    convertLatex(denominator.text),
+                )}`;
+            } else if (name === "sqrt") {
+                let index = "";
+                if (src[i] === "[") {
+                    const end = src.indexOf("]", i);
+                    index = src.slice(i + 1, end);
+                    i = end + 1;
+                }
+                const group = readGroup(src, i);
+                i = group.next;
+                const root = index ? toScript(convertLatex(index), SUPERSCRIPTS, "^") : "";
+                out += `${root}√(${convertLatex(group.text)})`;
+            } else if (WRAPPER_COMMANDS.has(name)) {
+                const group = readGroup(src, i);
+                i = group.next;
+                out += convertLatex(group.text);
+            } else if (name === "begin" || name === "end") {
+                const group = readGroup(src, i);
+                i = group.next;
+            } else if (SKIP_COMMANDS.has(name)) {
+                // Structural commands carry no visible text.
+            } else if (name === "quad" || name === "qquad") {
+                out += " ";
+            } else {
+                out += LATEX_SYMBOLS[name] ?? name;
+            }
+        } else if (ch === "^" || ch === "_") {
+            const group = readGroup(src, i + 1);
+            i = group.next;
+            const text = convertLatex(group.text);
+            out += ch === "^" ? toScript(text, SUPERSCRIPTS, "^") : toScript(text, SUBSCRIPTS, "_");
+        } else if (ch === "{") {
+            const group = readGroup(src, i);
+            i = group.next;
+            out += convertLatex(group.text);
+        } else if (ch === "}") {
+            i++;
+        } else if (ch === "&") {
+            out += "  ";
+            i++;
+        } else if (ch === "~") {
+            out += " ";
+            i++;
+        } else {
+            out += ch;
+            i++;
+        }
+    }
+    return out;
+}
+
+/** Plain-text standard notation for a LaTeX formula, e.g. "Δ = b² − 4ac". */
+export function latexToPlainText(latex: string): string {
+    return convertLatex(latex).replace(/\s+/g, " ").replace(/-/g, "−").trim();
+}
