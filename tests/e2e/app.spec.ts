@@ -11,7 +11,7 @@ test.describe("app shell", () => {
 
     test("opens the scan panel", async ({ page }) => {
         await page.goto("/solve");
-        await page.getByRole("button", { name: "Scan from photo" }).click();
+        await page.getByRole("tab", { name: "Scan" }).click();
         await expect(
             page.getByRole("button", { name: "Take photo or choose image" }),
         ).toBeVisible();
@@ -19,7 +19,7 @@ test.describe("app shell", () => {
 
     test("draws and clears handwriting", async ({ page }) => {
         await page.goto("/solve");
-        await page.getByRole("button", { name: "Write by hand" }).click();
+        await page.getByRole("tab", { name: "Handwrite" }).click();
         const canvas = page.locator(".ink-canvas__canvas");
         await expect(canvas).toBeVisible();
         const box = (await canvas.boundingBox())!;
@@ -100,7 +100,8 @@ test.describe("app shell", () => {
     test("reads a scanned image", async ({ page }) => {
         test.setTimeout(120_000);
         await page.goto("/solve");
-        await page.getByRole("button", { name: "Scan from photo" }).click();
+        await page.getByRole("tab", { name: "Scan" }).click();
+        await page.getByRole("button", { name: "Take photo or choose image" }).click();
 
         const dataUrl = await page.evaluate(() => {
             const canvas = document.createElement("canvas");

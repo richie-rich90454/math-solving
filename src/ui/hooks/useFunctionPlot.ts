@@ -86,7 +86,7 @@ function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
     layer.setAttribute("class", "graph-inequality-layer");
 
     for (const spec of specs) {
-        let d = "";
+        let d: string;
         if (spec.orientation === "none") {
             d = regionPath({
                 evaluate: createRegionEvaluator(spec.fn, spec.scope),

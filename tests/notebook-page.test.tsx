@@ -66,11 +66,11 @@ describe("Notebook page", () => {
         const user = userEvent.setup();
         render(<NotebookPage />);
         await user.click(screen.getByRole("button", { name: "Clear all" }));
-        expect(screen.getByText("Clear all notes?")).toBeInTheDocument();
+        expect(await screen.findByText("Clear all notes?")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Cancel" }));
         expect(screen.getAllByRole("tab")).toHaveLength(1);
         await user.click(screen.getByRole("button", { name: "Clear all" }));
-        await user.click(screen.getByRole("button", { name: "Clear all notes" }));
+        await user.click(await screen.findByRole("button", { name: "Clear all notes" }));
         expect(screen.queryAllByRole("tab")).toHaveLength(0);
         expect(screen.getByText(/No notes are open/)).toBeInTheDocument();
     });
