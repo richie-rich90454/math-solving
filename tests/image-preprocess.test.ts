@@ -63,4 +63,26 @@ describe("preprocessForOcr", () => {
         const out = preprocessForOcr(src, { padding: 0, minHeight: 20 });
         expect([...out.data].every((v) => v === 0 || v === 255)).toBe(true);
     });
+
+    it("preprocesses a 4000x3000 RGBA image within a generous bound", () => {
+        const width = 4000;
+        const height = 3000;
+        const data = new Uint8ClampedArray(width * height * 4).fill(255);
+        for (let y = 1000; y < 1100; y++) {
+            for (let x = 1000; x < 1100; x++) {
+                const i = (y * width + x) * 4;
+                data[i] = 0;
+                data[i + 1] = 0;
+                data[i + 2] = 0;
+                data[i + 3] = 255;
+            }
+        }
+        const start = performance.now();
+        const out = preprocessForOcr({ data, width, height });
+        const elapsed = performance.now() - start;
+        // 100px ink + 2px margin each side = 104px, scale 2, padding 16 each side.
+        expect(out.width).toBe(240);
+        expect(out.height).toBe(240);
+        expect(elapsed).toBeLessThan(5000);
+    }, 30000);
 });

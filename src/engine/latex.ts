@@ -1,7 +1,7 @@
 const isTokenChar = (ch: string): boolean => /[0-9a-zA-Z.]/.test(ch);
 
 export function toLatex(expr: string): string {
-    let out = "";
+    const parts: string[] = [];
     for (let i = 0; i < expr.length; i++) {
         const ch = expr[i]!;
         if (ch === "^" || ch === "_") {
@@ -28,55 +28,69 @@ export function toLatex(expr: string): string {
             } else if (first !== undefined && isTokenChar(first)) {
                 while (j < expr.length && isTokenChar(expr[j]!)) content += expr[j++];
             } else {
-                out += ch;
+                parts.push(ch);
                 continue;
             }
-            out += ch === "^" ? `^{${content}}` : `_{${content}}`;
+            parts.push(ch === "^" ? `^{${content}}` : `_{${content}}`);
             i = j - 1;
             continue;
         }
         if (ch === "*") {
-            out += " \\cdot ";
+            parts.push(" \\cdot ");
             continue;
         }
-        out += ch;
+        parts.push(ch);
     }
 
-    let latex = out;
-    latex = convertSqrt(latex);
-    return latex
+    return convertSqrt(parts.join(""))
         .replace(/(?<![a-zA-Z])pi(?![a-zA-Z])/gi, "\\pi")
         .replace(/(?<![a-zA-Z])(infinity|infty)(?![a-zA-Z])/gi, "\\infty");
 }
 
 function convertSqrt(input: string): string {
-    let out = "";
+    // ASCII-only lowercasing keeps indices aligned with `input`.
+    const lower = input.replace(/[A-Z]/g, (c) => c.toLowerCase());
+    const out: string[] = [];
+    // Each frame tracks the paren depth opened by its own `sqrt(`; plain
+    // parentheses inside a frame adjust that depth so only the matching
+    // close ends the sqrt.
+    const stack: { start: number; depth: number; parts: string[] }[] = [];
+    const emit = (s: string): void => {
+        const top = stack[stack.length - 1];
+        if (top) top.parts.push(s);
+        else out.push(s);
+    };
+
     let i = 0;
     while (i < input.length) {
-        if (!/^sqrt\(/i.test(input.slice(i))) {
-            out += input[i]!;
-            i++;
+        if (lower.startsWith("sqrt(", i)) {
+            stack.push({ start: i, depth: 1, parts: [] });
+            i += 5;
             continue;
         }
-        const start = i + 5;
-        let depth = 0;
-        let end = -1;
-        for (let j = start - 1; j < input.length; j++) {
-            if (input[j] === "(") depth++;
-            if (input[j] === ")") {
-                depth--;
-                if (depth === 0) {
-                    end = j;
-                    break;
-                }
+        const ch = input[i]!;
+        const top = stack[stack.length - 1];
+        if (ch === "(" && top) {
+            top.depth++;
+            top.parts.push(ch);
+        } else if (ch === ")" && top) {
+            top.depth--;
+            if (top.depth === 0) {
+                stack.pop();
+                emit(`\\sqrt{${top.parts.join("")}}`);
+            } else {
+                top.parts.push(ch);
             }
+        } else {
+            emit(ch);
         }
-        if (end === -1) {
-            out += input.slice(i);
-            break;
-        }
-        out += `\\sqrt{${convertSqrt(input.slice(start, end))}}`;
-        i = end + 1;
+        i++;
     }
-    return out;
+
+    if (stack.length > 0) {
+        // Unterminated sqrt: the outermost open one emits the rest verbatim,
+        // leaving any inner conversions undone (matching the recursive form).
+        out.push(input.slice(stack[0]!.start));
+    }
+    return out.join("");
 }

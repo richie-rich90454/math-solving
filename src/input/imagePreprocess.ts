@@ -25,12 +25,14 @@ function whiteImage(width: number, height: number): RgbaImage {
     return { data, width, height };
 }
 
-function otsu(values: number[]): number {
-    const histogram = new Array<number>(256).fill(0);
-    for (const value of values) histogram[value]!++;
-    const total = values.length;
+function otsu(histogram: number[]): number {
+    let total = 0;
     let sum = 0;
-    for (let i = 0; i < 256; i++) sum += i * histogram[i]!;
+    for (let i = 0; i < 256; i++) {
+        const count = histogram[i]!;
+        total += count;
+        sum += i * count;
+    }
 
     let sumBackground = 0;
     let weightBackground = 0;
@@ -105,17 +107,20 @@ export function preprocessForOcr(image: RgbaImage, options: PreprocessOptions = 
     const outHeight = contentHeight + padding * 2;
 
     const grays = new Uint8Array(contentWidth * contentHeight);
+    const histogram = new Array<number>(256).fill(0);
     for (let y = 0; y < contentHeight; y++) {
         const sourceY = minY + Math.floor(y / scale);
         for (let x = 0; x < contentWidth; x++) {
             const sourceX = minX + Math.floor(x / scale);
             let value = luminanceAt(data, (sourceY * width + sourceX) * 4);
             if (darkBackground) value = 255 - value;
-            grays[y * contentWidth + x] = Math.round(value);
+            const index = y * contentWidth + x;
+            grays[index] = Math.round(value);
+            histogram[grays[index]!]!++;
         }
     }
 
-    const cut = threshold ?? otsu(Array.from(grays));
+    const cut = threshold ?? otsu(histogram);
     const out = new Uint8ClampedArray(outWidth * outHeight * 4).fill(255);
     for (let y = 0; y < contentHeight; y++) {
         for (let x = 0; x < contentWidth; x++) {

@@ -29,4 +29,13 @@ describe("toLatex", () => {
     it("leaves plain expressions alone", () => {
         expect(toLatex("2x+3")).toBe("2x+3");
     });
+    it("converts a 100 KB expression quickly", () => {
+        const chunk = "sqrt(x+1)+2*pi+x^2*y-3*";
+        const expr = chunk.repeat(Math.ceil(100_000 / chunk.length)).slice(0, 100_000);
+        const start = performance.now();
+        const out = toLatex(expr);
+        const elapsed = performance.now() - start;
+        expect(out).toContain("\\sqrt{x+1}");
+        expect(elapsed).toBeLessThan(200);
+    });
 });
