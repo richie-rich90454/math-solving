@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HistoryStore, type HistoryEntry } from "../src/storage/HistoryStore.js";
 import type { PageOptions, StorageBackend, StorageEntry } from "../src/storage/IndexedDBManager.js";
 import { PreferencesStore } from "../src/storage/PreferencesStore.js";
+import { PracticeStore } from "../src/storage/PracticeStore.js";
 import {
     applyMigrations,
     isQuotaExceededError,
@@ -15,6 +16,7 @@ import {
     createSnapshot,
     exportSnapshot,
     importSnapshot,
+    MAX_SNAPSHOT_RECORDS,
     mergeSnapshot,
     parseSnapshot,
     serializeSnapshot,
@@ -409,6 +411,30 @@ describe("snapshots", () => {
         expect(validateSnapshot([]).ok).toBe(false);
     });
 
+    it("rejects collections above the record cap with a clear reason", async () => {
+        const history = Array.from({ length: MAX_SNAPSHOT_RECORDS + 1 }, (_, i) =>
+            historyEntry(`h${i}`, i),
+        );
+        const result = validateSnapshot({ history });
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.errors).toContain(
+            `history must contain at most ${MAX_SNAPSHOT_RECORDS} records, got ${MAX_SNAPSHOT_RECORDS + 1}.`,
+        );
+
+        const target = new MemoryBackend();
+        const imported = await importSnapshot(target, JSON.stringify({ history }));
+        expect(imported.ok).toBe(false);
+        expect(await target.getAll("history")).toEqual([]);
+    });
+
+    it("accepts exactly the record cap", () => {
+        const history = Array.from({ length: MAX_SNAPSHOT_RECORDS }, (_, i) =>
+            historyEntry(`h${i}`, i),
+        );
+        expect(validateSnapshot({ history }).ok).toBe(true);
+    });
+
     it("does not pollute prototypes from hostile keys", () => {
         const json =
             '{"history":[{"id":"__proto__","expression":"x","resultLatex":"y","createdAt":1,"__proto__":{"polluted":true}}],"__proto__":{"polluted":true}}';
@@ -444,5 +470,39 @@ describe("PreferencesStore", () => {
         const backend = new MemoryBackend();
         await backend.put("preferences", { id: "user", theme: 42, fontSize: "big" });
         expect(await new PreferencesStore(backend).load()).toBeUndefined();
+    });
+});
+
+describe("PracticeStore", () => {
+    const session = (id: string, date: number): PracticeSession => ({
+        id,
+        date,
+        problems: [],
+        score: 0,
+    });
+
+    it("keeps only the 500 most recent sessions", async () => {
+        const backend = new MemoryBackend();
+        const store = new PracticeStore(backend);
+        for (let i = 0; i < 505; i++) await store.save(session(`s${i}`, i));
+
+        const all = await store.getAll();
+        expect(all).toHaveLength(500);
+        const dates = all.map((entry) => entry.date).sort((a, b) => a - b);
+        expect(dates[0]).toBe(5);
+        expect(dates[dates.length - 1]).toBe(504);
+        expect(await backend.get("sessions", "s0")).toBeUndefined();
+        expect(await backend.get("sessions", "s504")).toBeDefined();
+    });
+
+    it("drops a newly saved session older than the retained window", async () => {
+        const backend = new MemoryBackend();
+        const store = new PracticeStore(backend);
+        for (let i = 0; i < 500; i++) await store.save(session(`s${i}`, i + 1));
+
+        await store.save(session("old", 0));
+
+        expect(await backend.get("sessions", "old")).toBeUndefined();
+        expect(await store.getAll()).toHaveLength(500);
     });
 });

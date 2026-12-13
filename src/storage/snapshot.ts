@@ -21,6 +21,9 @@ export interface StorageSnapshot extends SnapshotContents {
 
 export const SNAPSHOT_VERSION = 1;
 
+/** Upper bound per collection so a hostile backup cannot exhaust memory. */
+export const MAX_SNAPSHOT_RECORDS = 10_000;
+
 export type SnapshotValidation =
     | { ok: true; snapshot: StorageSnapshot }
     | { ok: false; errors: string[] };
@@ -187,6 +190,12 @@ function collect<T>(
     if (input === undefined) return [];
     if (!Array.isArray(input)) {
         errors.push(`${label} must be an array.`);
+        return [];
+    }
+    if (input.length > MAX_SNAPSHOT_RECORDS) {
+        errors.push(
+            `${label} must contain at most ${MAX_SNAPSHOT_RECORDS} records, got ${input.length}.`,
+        );
         return [];
     }
     const out: T[] = [];
