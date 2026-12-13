@@ -99,6 +99,24 @@ describe("formula catalog", () => {
         }
     });
 
+    it("contains at least 1580 formulas", () => {
+        expect(FORMULAS.length).toBeGreaterThanOrEqual(1580);
+    });
+
+    it("has no duplicate equations across files", () => {
+        const normalize = (latex: string): string =>
+            latex.replace(/\\left|\\right/g, "").replace(/\s+/g, "").toLowerCase();
+        const seen = new Map<string, string>();
+        const duplicates: string[] = [];
+        for (const formula of FORMULAS) {
+            const key = normalize(formula.latex);
+            const existing = seen.get(key);
+            if (existing) duplicates.push(`${existing} == ${formula.id}: ${formula.latex}`);
+            else seen.set(key, formula.id);
+        }
+        expect(duplicates).toEqual([]);
+    });
+
     it("mentions every variable symbol in the LaTeX", () => {
         for (const formula of FORMULAS) {
             for (const variable of formula.variables) {
