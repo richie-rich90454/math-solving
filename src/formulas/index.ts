@@ -163,6 +163,31 @@ const LATEX_SYMBOLS: Record<string, string> = {
     rfloor: "⌋",
     lceil: "⌈",
     rceil: "⌉",
+    hbar: "ℏ",
+    ell: "ℓ",
+    mid: "|",
+    vert: "|",
+    lvert: "|",
+    rvert: "|",
+    lVert: "‖",
+    rVert: "‖",
+    top: "⊤",
+    bot: "⊥",
+    dagger: "†",
+    ddagger: "‡",
+    lor: "∨",
+    land: "∧",
+    setminus: "∖",
+    odot: "⊙",
+    oplus: "⊕",
+    otimes: "⊗",
+    rightleftharpoons: "⇌",
+    iff: "⇔",
+    implies: "⇒",
+    gets: "←",
+    ast: "∗",
+    star: "⋆",
+    bullet: "•",
 };
 
 const WRAPPER_COMMANDS = new Set([
@@ -243,6 +268,9 @@ const SUPERSCRIPTS: Record<string, string> = {
     w: "ʷ",
     x: "ˣ",
     y: "ʸ",
+    "∞": "∞",
+    "′": "′",
+    "∘": "°",
 };
 
 const SUBSCRIPTS: Record<string, string> = {
@@ -278,6 +306,7 @@ const SUBSCRIPTS: Record<string, string> = {
     u: "ᵤ",
     v: "ᵥ",
     x: "ₓ",
+    "∞": "∞",
 };
 
 function readGroup(src: string, start: number): { text: string; next: number } {
@@ -294,14 +323,39 @@ function readGroup(src: string, start: number): { text: string; next: number } {
     return { text: src.slice(i + 1, end), next: end + 1 };
 }
 
+/** One argument: a braced group, a whole command such as `\pi`, or a single character. */
+function readToken(src: string, start: number): { text: string; next: number } {
+    let i = start;
+    while (src[i] === " ") i++;
+    if (src[i] === "{") return readGroup(src, i);
+    if (src[i] === "\\") {
+        const command = /^\\([a-zA-Z]+)/.exec(src.slice(i));
+        if (command) {
+            const name = command[1]!;
+            let end = i + name.length + 1;
+            // Wrapper commands such as \mathrm{max} are one token with their group.
+            if (WRAPPER_COMMANDS.has(name)) {
+                let after = end;
+                while (src[after] === " ") after++;
+                if (src[after] === "{") end = readGroup(src, after).next;
+            }
+            return { text: src.slice(i, end), next: end };
+        }
+        return { text: src.slice(i, i + 2), next: i + 2 };
+    }
+    return { text: src[i] ?? "", next: i + 1 };
+}
+
 function toScript(text: string, map: Record<string, string>, marker: string): string {
     const trimmed = text.trim();
+    if (!trimmed) return "";
     const mapped = [...trimmed].map((ch) => map[ch]);
-    if (trimmed.length > 0 && mapped.every((ch) => ch !== undefined)) return mapped.join("");
+    if (mapped.every((ch) => ch !== undefined)) return mapped.join("");
     return `${marker}(${trimmed})`;
 }
 
 function wrapFraction(text: string): string {
+    if (text.length <= 1) return text;
     return /^[\w.²³⁴ⁿ√]+$/u.test(text) && !text.includes(" ") ? text : `(${text})`;
 }
 
@@ -322,13 +376,29 @@ function convertLatex(src: string): string {
             const name = command[1]!;
             i += name.length + 1;
             if (name === "frac" || name === "dfrac" || name === "tfrac") {
-                const numerator = readGroup(src, i);
+                const numerator = readToken(src, i);
                 i = numerator.next;
-                const denominator = readGroup(src, i);
+                const denominator = readToken(src, i);
                 i = denominator.next;
                 out += `${wrapFraction(convertLatex(numerator.text))}/${wrapFraction(
                     convertLatex(denominator.text),
                 )}`;
+            } else if (name === "binom") {
+                const count = readToken(src, i);
+                i = count.next;
+                const chosen = readToken(src, i);
+                i = chosen.next;
+                out += `C(${convertLatex(count.text)}, ${convertLatex(chosen.text)})`;
+            } else if (name === "pmod" || name === "bmod") {
+                const modulus = readToken(src, i);
+                i = modulus.next;
+                const text = convertLatex(modulus.text);
+                out += name === "pmod" ? ` (mod ${text})` : ` mod ${text}`;
+            } else if (name === "xrightarrow") {
+                const label = readGroup(src, i);
+                i = label.next;
+                const text = convertLatex(label.text);
+                out += text ? `→[${text}]` : "→";
             } else if (name === "sqrt") {
                 let index = "";
                 if (src[i] === "[") {
@@ -336,7 +406,7 @@ function convertLatex(src: string): string {
                     index = src.slice(i + 1, end);
                     i = end + 1;
                 }
-                const group = readGroup(src, i);
+                const group = readToken(src, i);
                 i = group.next;
                 const root = index ? toScript(convertLatex(index), SUPERSCRIPTS, "^") : "";
                 out += `${root}√(${convertLatex(group.text)})`;
@@ -348,14 +418,15 @@ function convertLatex(src: string): string {
                 const group = readGroup(src, i);
                 i = group.next;
             } else if (SKIP_COMMANDS.has(name)) {
-                // Structural commands carry no visible text.
+                // Structural commands carry no visible text; \left. and \right. hide their dot.
+                if (src[i] === "." && (name === "left" || name === "right")) i++;
             } else if (name === "quad" || name === "qquad") {
                 out += " ";
             } else {
                 out += LATEX_SYMBOLS[name] ?? name;
             }
         } else if (ch === "^" || ch === "_") {
-            const group = readGroup(src, i + 1);
+            const group = readToken(src, i + 1);
             i = group.next;
             const text = convertLatex(group.text);
             out += ch === "^" ? toScript(text, SUPERSCRIPTS, "^") : toScript(text, SUBSCRIPTS, "_");

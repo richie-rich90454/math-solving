@@ -272,7 +272,7 @@ export const ENGINEERING_FORMULAS: Formula[] = [
         "Stress based on instantaneous area.",
         [
             v("σ", "True stress", "Pa"),
-            v("σ", "Engineering stress", "Pa"),
+            v("σ_0", "Engineering stress", "Pa"),
             v("ε", "Engineering strain", "dimensionless"),
         ],
         "Incompressible plastic flow",
@@ -424,7 +424,11 @@ export const ENGINEERING_FORMULAS: Formula[] = [
         "Mechanical",
         "\\sigma_v = \\sqrt{\\sigma_1^2 - \\sigma_1\\sigma_2 + \\sigma_2^2}",
         "Equivalent stress for ductile yielding.",
-        [v("σ", "Stress", "Pa"), v("σ", "Principal stress", "Pa")],
+        [
+            v("σ_v", "Equivalent stress", "Pa"),
+            v("σ_1", "First principal stress", "Pa"),
+            v("σ_2", "Second principal stress", "Pa"),
+        ],
         "Plane stress; ductile material",
         "Failure criteria",
     ),
@@ -1163,7 +1167,7 @@ export const ENGINEERING_FORMULAS: Formula[] = [
         "Open-channel velocity.",
         [
             v("v", "Velocity", "m/s"),
-            v("n", "Manning roughness", "s/m^{1/3}"),
+            v("n", "Manning roughness", "s/m^(1/3)"),
             v("R", "Hydraulic radius", "m"),
             v("S", "Channel slope", "dimensionless"),
         ],

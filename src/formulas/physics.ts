@@ -903,7 +903,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "Observed length of a moving object.",
         [
             v("L", "Observed length", "m"),
-            v("L", "Proper length", "m"),
+            v("L_0", "Proper length", "m"),
             v("v", "Relative speed", "m/s"),
             v("c", "Speed of light", "m/s"),
         ],
@@ -943,7 +943,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "Composition of collinear velocities.",
         [
             v("u", "Resulting velocity", "m/s"),
-            v("u", "Velocity in the moving frame", "m/s"),
+            v("u'", "Velocity in the moving frame", "m/s"),
             v("v", "Frame velocity", "m/s"),
             v("c", "Speed of light", "m/s"),
         ],
@@ -2394,12 +2394,12 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "phys.fluids.pipe-power",
         "Hydraulic power",
         "Fluids",
-        "P = Q\\Delta P",
+        "P = Q\\Delta p",
         "Power delivered by a fluid flow.",
         [
             v("P", "Power", "W"),
             v("Q", "Volume flow rate", "m³/s"),
-            v("P", "Pressure difference", "Pa"),
+            v("p", "Pressure difference", "Pa"),
         ],
         "Incompressible flow",
         "Fox & McDonald, Introduction to Fluid Mechanics",
@@ -3075,7 +3075,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "f' = f\\frac{v}{v - v_s}",
         "Observed frequency for a source approaching a stationary observer.",
         [
-            v("f", "Observed frequency", "Hz"),
+            v("f'", "Observed frequency", "Hz"),
             v("f", "Emitted frequency", "Hz"),
             v("v", "Sound speed", "m/s"),
             v("v_s", "Source speed", "m/s"),
@@ -4314,10 +4314,10 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("ε", "Induced emf", "V"),
             v("B", "Magnetic field", "T"),
-            v("l", "Conductor length", "m"),
+            v("ℓ", "Conductor length", "m"),
             v("v", "Velocity", "m/s"),
         ],
-        "B, l and v mutually perpendicular",
+        "B, ℓ and v mutually perpendicular",
         "Halliday, Resnick & Walker",
     ),
     p(
@@ -4550,7 +4550,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("x", "Position uncertainty", "m"),
             v("p", "Momentum uncertainty", "kg·m/s"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
         ],
         "Any quantum state",
         "Griffiths, Introduction to Quantum Mechanics",
@@ -4564,7 +4564,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("E", "Energy uncertainty", "J"),
             v("t", "Time uncertainty", "s"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
         ],
         "Any quantum state",
         "Griffiths, Introduction to Quantum Mechanics",
@@ -4576,7 +4576,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "i\\hbar\\frac{\\partial\\Psi}{\\partial t} = \\hat{H}\\Psi",
         "Evolution of a quantum state.",
         [
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
             v("Ψ", "Wave function", "varies"),
             v("H", "Hamiltonian operator", "J"),
             v("t", "Time", "s"),
@@ -4660,7 +4660,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("E", "Energy", "J"),
             v("n", "Quantum number", "dimensionless"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
             v("ω", "Angular frequency", "rad/s"),
         ],
         "One-dimensional oscillator; n = 0, 1, …",
@@ -4685,7 +4685,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("a", "Bohr radius", "m"),
             v("ε", "Vacuum permittivity", "F/m"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
             v("m", "Electron mass", "kg"),
             v("e", "Elementary charge", "C"),
         ],
@@ -4716,7 +4716,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("L", "Angular momentum", "J·s"),
             v("l", "Orbital quantum number", "dimensionless"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
         ],
         "Central potential; l = 0, 1, …",
         "Griffiths, Introduction to Quantum Mechanics",
@@ -4757,7 +4757,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "Highest occupied level of a Fermi gas at zero temperature.",
         [
             v("E", "Fermi energy", "J"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
             v("m", "Particle mass", "kg"),
             v("N", "Number of particles", "dimensionless"),
             v("V", "Volume", "m³"),
@@ -4774,7 +4774,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         [
             v("S", "Spin projection", "J·s"),
             v("m", "Spin quantum number", "dimensionless"),
-            v("h", "Reduced Planck constant", "J·s"),
+            v("ℏ", "Reduced Planck constant", "J·s"),
         ],
         "Electron; m_s = ±1/2",
         "Griffiths, Introduction to Quantum Mechanics",

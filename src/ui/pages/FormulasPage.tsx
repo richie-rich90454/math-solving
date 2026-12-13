@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
     Body1,
     Button,
@@ -41,6 +41,7 @@ const ALL_SUBCATEGORIES = "all";
 const CARDS_VIEW = "cards";
 const SHEET_VIEW = "sheet";
 const PAGE_SIZE = 40;
+const COPIED_RESET_MS = 2000;
 
 type View = typeof CARDS_VIEW | typeof SHEET_VIEW;
 
@@ -77,8 +78,13 @@ function writeCompact(compact: boolean): void {
     }
 }
 
+const CATEGORY_COUNTS = new Map<FormulaCategory, number>();
+for (const formula of FORMULAS) {
+    CATEGORY_COUNTS.set(formula.category, (CATEGORY_COUNTS.get(formula.category) ?? 0) + 1);
+}
+
 function categoryCount(category: FormulaCategory): number {
-    return FORMULAS.filter((formula) => formula.category === category).length;
+    return CATEGORY_COUNTS.get(category) ?? 0;
 }
 
 function groupBySubcategory(formulas: Formula[]): Array<[string, Formula[]]> {
@@ -253,7 +259,7 @@ export function FormulasPage(): React.ReactElement {
     const [compact, setCompact] = useState(readCompact);
 
     const searching = query.trim().length > 0;
-    const subcategories = formulaSubcategories(category);
+    const subcategories = useMemo(() => formulaSubcategories(category), [category]);
 
     const results = useMemo(
         () =>
@@ -293,6 +299,12 @@ export function FormulasPage(): React.ReactElement {
             setCopiedId(null);
         }
     };
+
+    useEffect(() => {
+        if (copiedId === null) return;
+        const timer = window.setTimeout(() => setCopiedId(null), COPIED_RESET_MS);
+        return () => window.clearTimeout(timer);
+    }, [copiedId]);
 
     return (
         <div className="page">

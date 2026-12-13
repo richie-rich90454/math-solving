@@ -834,7 +834,7 @@ export const ASTRONOMY_FORMULAS: Formula[] = [
         "\\rho_r = \\frac{4\\sigma}{c}T^4",
         "Photon energy density from temperature.",
         [
-            v("ρ", "Density", "kg/m³"),
+            v("ρ", "Energy density", "J/m³"),
             v("σ", "Stefan–Boltzmann constant", "W/(m²·K⁴)"),
             v("c", "Speed of light", "m/s"),
             v("T", "Temperature", "K"),

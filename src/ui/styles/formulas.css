@@ -165,7 +165,7 @@
 
 .formula-sheet__equation code {
     font-family: var(--fontFamilyMonospace);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .formula-sheet__conditions {

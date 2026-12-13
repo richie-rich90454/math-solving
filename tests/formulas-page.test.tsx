@@ -1,13 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
 import { latexToPlainText } from "../src/formulas/index.js";
+
+const SEARCH_PLACEHOLDER = "Name, description, symbol or LaTeX";
 
 function cardFor(name: string): HTMLElement {
     const card = screen.getByRole("heading", { name }).closest(".formula-card");
     if (!(card instanceof HTMLElement)) throw new Error(`No card for ${name}`);
     return card;
+}
+
+function stubClipboard(writeText: (text: string) => Promise<void>): void {
+    Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText },
+    });
 }
 
 describe("latexToPlainText", () => {
@@ -25,11 +34,35 @@ describe("latexToPlainText", () => {
         expect(latexToPlainText("(a+b)^2 = a^2 + 2ab + b^2")).toBe("(a+b)² = a² + 2ab + b²");
         expect(latexToPlainText("\\pi r^2")).toBe("π r²");
     });
+
+    it("converts subscripts that are commands, such as T_\\infty", () => {
+        expect(latexToPlainText("T_\\infty")).toBe("T∞");
+        expect(latexToPlainText("x_\\mathrm{max}")).toBe("xₘₐₓ");
+    });
+
+    it("converts symbol commands that are not greek letters", () => {
+        expect(latexToPlainText("\\binom{n}{k}")).toBe("C(n, k)");
+        expect(latexToPlainText("a \\mid b")).toBe("a | b");
+        expect(latexToPlainText("\\lVert u \\rVert")).toBe("‖ u ‖");
+        expect(latexToPlainText("\\hbar = \\frac{h}{2\\pi}")).toBe("ℏ = h/(2π)");
+        expect(latexToPlainText("\\ell")).toBe("ℓ");
+        expect(latexToPlainText("90^\\circ")).toBe("90°");
+        expect(latexToPlainText("a \\equiv b \\pmod{n}")).toBe("a ≡ b (mod n)");
+    });
+
+    it("handles fractions whose arguments are commands", () => {
+        expect(latexToPlainText("\\frac\\pi2")).toBe("π/2");
+    });
+
+    it("drops invisible delimiters", () => {
+        expect(latexToPlainText("\\left. x \\right|")).toBe("x |");
+    });
 });
 
 describe("Formulas page", () => {
     beforeEach(() => {
         window.localStorage.clear();
+        stubClipboard(() => Promise.resolve());
     });
 
     it("shows category and subcategory without uppercase separators", () => {
@@ -51,13 +84,24 @@ describe("Formulas page", () => {
 
     it("filters the cards by search", () => {
         render(<FormulasPage />);
-        fireEvent.change(screen.getByPlaceholderText("Name, description, symbol or LaTeX"), {
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "Pythagorean" },
         });
         expect(
             screen.queryByRole("heading", { name: "Quadratic formula" }),
         ).not.toBeInTheDocument();
         expect(screen.getAllByRole("heading", { name: /Pythagorean/ }).length).toBeGreaterThan(0);
+    }, 30000);
+
+    it("searches across all categories while a category is selected", () => {
+        render(<FormulasPage />);
+        expect(screen.getByText(/formulas in Mathematics/)).toBeInTheDocument();
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
+            target: { value: "Pythagorean" },
+        });
+        expect(screen.getByText(/across all categories/)).toBeInTheDocument();
+        expect(screen.getByRole("combobox", { name: "Category" })).toBeDisabled();
+        expect(screen.getByRole("combobox", { name: "Subcategory" })).toBeDisabled();
     }, 30000);
 
     it("switches to the formula sheet grouped by subcategory", async () => {
@@ -72,11 +116,22 @@ describe("Formulas page", () => {
         const user = userEvent.setup();
         render(<FormulasPage />);
         await user.click(screen.getByRole("tab", { name: "Sheet" }));
-        fireEvent.change(screen.getByPlaceholderText("Name, description, symbol or LaTeX"), {
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "Pythagorean" },
         });
         expect(screen.queryByText("Quadratic formula")).not.toBeInTheDocument();
         expect(screen.getAllByText(/Pythagorean/).length).toBeGreaterThan(0);
+    }, 30000);
+
+    it("shows the empty state in both views when nothing matches", async () => {
+        const user = userEvent.setup();
+        render(<FormulasPage />);
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
+            target: { value: "zzzz-no-such-formula" },
+        });
+        expect(screen.getByText("No formulas match your filters.")).toBeInTheDocument();
+        await user.click(screen.getByRole("tab", { name: "Sheet" }));
+        expect(screen.getByText("No formulas match your filters.")).toBeInTheDocument();
     }, 30000);
 
     it("compact mode keeps the equation and hides explanations", async () => {
@@ -108,5 +163,106 @@ describe("Formulas page", () => {
 
         expect(container.querySelectorAll(".formula-card")).toHaveLength(80);
         expect(screen.getByText(/Showing 80 of \d+/)).toBeInTheDocument();
+    }, 30000);
+
+    it("resets pagination when the search query changes", async () => {
+        const user = userEvent.setup();
+        const { container } = render(<FormulasPage />);
+        await user.click(screen.getByRole("button", { name: "Show more" }));
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(80);
+
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
+            target: { value: "energy" },
+        });
+
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(40);
+        expect(screen.getByText(/Showing 40 of \d+/)).toBeInTheDocument();
+    }, 30000);
+
+    it("resets pagination when the category changes", async () => {
+        const user = userEvent.setup();
+        const { container } = render(<FormulasPage />);
+        await user.click(screen.getByRole("button", { name: "Show more" }));
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(80);
+
+        await user.click(screen.getByRole("combobox", { name: "Category" }));
+        await user.click(screen.getByRole("option", { name: /Physics/ }));
+
+        expect(screen.getByText(/formulas in Physics/)).toBeInTheDocument();
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(40);
+    }, 30000);
+
+    it("hides the show more control when the results fit on one page", () => {
+        render(<FormulasPage />);
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
+            target: { value: "Pythagorean" },
+        });
+        expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+    }, 30000);
+
+    it("copies the LaTeX and clears the confirmation afterwards", async () => {
+        vi.useFakeTimers();
+        const writeText = vi.fn(() => Promise.resolve());
+        stubClipboard(writeText);
+        try {
+            render(<FormulasPage />);
+            const card = cardFor("Quadratic formula");
+            fireEvent.click(within(card).getByRole("button", { name: /Copy LaTeX/ }));
+            await act(async () => {
+                await Promise.resolve();
+            });
+            expect(writeText).toHaveBeenCalledWith("x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}");
+            expect(within(card).getByRole("button", { name: "Copied" })).toBeInTheDocument();
+
+            act(() => {
+                vi.advanceTimersByTime(2000);
+            });
+
+            expect(within(card).getByRole("button", { name: /Copy LaTeX/ })).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    }, 30000);
+
+    it("persists favorites across mounts", async () => {
+        const user = userEvent.setup();
+        const { unmount } = render(<FormulasPage />);
+        const card = cardFor("Quadratic formula");
+        await user.click(
+            within(card).getByRole("button", { name: "Add Quadratic formula to favorites" }),
+        );
+        expect(
+            within(card).getByRole("button", { name: "Remove Quadratic formula from favorites" }),
+        ).toHaveAttribute("aria-pressed", "true");
+        expect(window.localStorage.getItem("kalveriel-formula-favorites")).toContain(
+            "math.algebra.quadratic",
+        );
+
+        unmount();
+        render(<FormulasPage />);
+
+        expect(
+            within(cardFor("Quadratic formula")).getByRole("button", {
+                name: "Remove Quadratic formula from favorites",
+            }),
+        ).toHaveAttribute("aria-pressed", "true");
+    }, 30000);
+
+    it("filters to favorites only and shows an empty state without favorites", async () => {
+        const user = userEvent.setup();
+        const { container } = render(<FormulasPage />);
+        await user.click(screen.getByRole("checkbox", { name: "Favorites only" }));
+        expect(screen.getByText("No formulas match your filters.")).toBeInTheDocument();
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(0);
+
+        await user.click(screen.getByRole("checkbox", { name: "Favorites only" }));
+        const card = cardFor("Quadratic formula");
+        await user.click(
+            within(card).getByRole("button", { name: "Add Quadratic formula to favorites" }),
+        );
+        await user.click(screen.getByRole("checkbox", { name: "Favorites only" }));
+
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(1);
+        expect(cardFor("Quadratic formula")).toBeInTheDocument();
     }, 30000);
 });
