@@ -49,7 +49,13 @@ function sameNumber(a: number, b: number): boolean {
 
 export class PracticeSessionManager {
     #problems: PracticeProblem[] = [];
-    #answers: { problemId: string; correct: boolean; timeMs: number; index: number }[] = [];
+    #answers: {
+        problemId: string;
+        correct: boolean;
+        timeMs: number;
+        index: number;
+        answer: string;
+    }[] = [];
     #startTime = 0;
     #problemStart = 0;
     #currentIndex = 0;
@@ -92,6 +98,7 @@ export class PracticeSessionManager {
             correct,
             timeMs: Date.now() - this.#problemStart,
             index: this.#currentIndex,
+            answer,
         });
         this.#problemStart = Date.now();
         this.#currentIndex++;
@@ -103,11 +110,18 @@ export class PracticeSessionManager {
         return (this.#answers.filter((a) => a.correct).length / this.#answers.length) * 100;
     }
 
-    getMistakes(): { problem: PracticeProblem; index: number }[] {
+    getMistakes(): { problem: PracticeProblem; index: number; answer: string }[] {
         return this.#answers.flatMap((answer) => {
             if (answer.correct) return [];
             const problem = this.#problems[answer.index];
-            return problem ? [{ problem, index: answer.index + 1 }] : [];
+            return problem ? [{ problem, index: answer.index + 1, answer: answer.answer }] : [];
+        });
+    }
+
+    getResults(): { problem: PracticeProblem; correct: boolean; answer: string }[] {
+        return this.#answers.flatMap((entry) => {
+            const problem = this.#problems[entry.index];
+            return problem ? [{ problem, correct: entry.correct, answer: entry.answer }] : [];
         });
     }
 

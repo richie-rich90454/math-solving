@@ -15,6 +15,20 @@ import { StateMessage } from "../components/StateMessage.js";
 import { useChart } from "../hooks/useChart.js";
 import { PracticeGenerator } from "../../practice/PracticeGenerator.js";
 import { PracticeSessionManager } from "../../practice/PracticeSession.js";
+import { explainProblem } from "../../practice/PracticeExplain.js";
+import type { Explanation } from "../../practice/PracticeExplain.js";
+import {
+    deleteSet,
+    dueCount,
+    dueProblems,
+    loadSets,
+    loadStreak,
+    recordAnswer,
+    recordSessionDay,
+    saveSet,
+    suggestedDifficulty,
+} from "../../practice/PracticeSrs.js";
+import type { PracticeSet, StreakState } from "../../practice/PracticeSrs.js";
 import { PracticeStore } from "../../storage/PracticeStore.js";
 import { getAppDb } from "../../storage/appDb.js";
 import type { PracticeProblem, PracticeSession, SolverCategory } from "../../types/index.js";
@@ -42,15 +56,51 @@ function formatTime(ms: number): string {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function difficultyLabel(value: 1 | 2 | 3): string {
+    return DIFFICULTIES.find((item) => item.value === value)?.label ?? "Easy";
+}
+
+function capitalize(value: string): string {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 interface Feedback {
     correct: boolean;
     answer: string;
 }
 
+interface MistakeReview {
+    problem: PracticeProblem;
+    index: number;
+    answer: string;
+    explanation: Explanation;
+}
+
 interface SummaryData {
     score: number;
     total: number;
-    mistakes: { problem: PracticeProblem; index: number }[];
+    results: { problem: PracticeProblem; correct: boolean }[];
+    mistakes: MistakeReview[];
+}
+
+function ExplanationList({
+    explanation,
+    limit,
+}: {
+    explanation: Explanation;
+    limit?: number;
+}): React.ReactElement {
+    const steps = limit ? explanation.steps.slice(0, limit) : explanation.steps;
+    return (
+        <ol className="practice-explanation">
+            {steps.map((step, index) => (
+                <li key={index}>
+                    <span>{step.description}</span>
+                    {step.latex ? <MathBlock latex={step.latex} display={false} /> : null}
+                </li>
+            ))}
+        </ol>
+    );
 }
 
 export function PracticePage(): React.ReactElement {
@@ -68,11 +118,18 @@ export function PracticePage(): React.ReactElement {
     const [difficulty, setDifficulty] = useState<1 | 2 | 3>(1);
     const [count, setCount] = useState(10);
     const [startError, setStartError] = useState("");
+    const [autoTune, setAutoTune] = useState(false);
+    const [includeReviews, setIncludeReviews] = useState(true);
+    const [due, setDue] = useState(() => dueCount());
+    const [streak, setStreak] = useState<StreakState>(() => loadStreak());
+    const [sets, setSets] = useState<PracticeSet[]>(() => loadSets());
+    const [setName, setSetName] = useState("");
 
     const [problem, setProblem] = useState<PracticeProblem | null>(null);
     const [progress, setProgress] = useState({ current: 1, total: 0 });
     const [answer, setAnswer] = useState("");
     const [feedback, setFeedback] = useState<Feedback | null>(null);
+    const [explanation, setExplanation] = useState<Explanation | null>(null);
     const [hintCount, setHintCount] = useState(0);
     const [elapsed, setElapsed] = useState(0);
 
@@ -80,6 +137,8 @@ export function PracticePage(): React.ReactElement {
     const [saveError, setSaveError] = useState("");
     const [history, setHistory] = useState<PracticeSession[]>([]);
     const [historyError, setHistoryError] = useState("");
+
+    const suggested = autoTune ? suggestedDifficulty(categories, difficulty) : difficulty;
 
     useEffect(
         () => () => {
@@ -98,6 +157,21 @@ export function PracticePage(): React.ReactElement {
 
     const chartData = useMemo(() => {
         if (!summary) return null;
+        const byCategory = new Map<SolverCategory, { correct: number; total: number }>();
+        for (const result of summary.results) {
+            const entry = byCategory.get(result.problem.category) ?? { correct: 0, total: 0 };
+            entry.total += 1;
+            if (result.correct) entry.correct += 1;
+            byCategory.set(result.problem.category, entry);
+        }
+        if (byCategory.size > 1) {
+            return {
+                labels: [...byCategory.keys()].map(capitalize),
+                values: [...byCategory.values()].map((entry) =>
+                    Math.round((entry.correct / entry.total) * 100),
+                ),
+            };
+        }
         const incorrect = summary.mistakes.length;
         return {
             labels: ["Correct", "Incorrect"],
@@ -108,7 +182,11 @@ export function PracticePage(): React.ReactElement {
     useChart(chartRef, phase === "summary" ? chartData : null);
 
     const start = (): void => {
-        const problems = generator.generateBatch(categories, difficulty, count);
+        const reviews = includeReviews ? dueProblems().slice(0, count) : [];
+        const problems = [
+            ...reviews,
+            ...generator.generateBatch(categories, suggested, count - reviews.length),
+        ];
         if (problems.length === 0) {
             setStartError("Select at least one category.");
             return;
@@ -122,6 +200,7 @@ export function PracticePage(): React.ReactElement {
         setProgress(manager.progress);
         setAnswer("");
         setFeedback(null);
+        setExplanation(null);
         setHintCount(0);
         setElapsed(0);
         setSummary(null);
@@ -136,8 +215,17 @@ export function PracticePage(): React.ReactElement {
         setSummary({
             score: manager.getScore(),
             total: manager.progress.total,
-            mistakes: manager.getMistakes(),
+            results: manager.getResults().map(({ problem: item, correct }) => ({
+                problem: item,
+                correct,
+            })),
+            mistakes: manager.getMistakes().map((mistake) => ({
+                ...mistake,
+                explanation: explainProblem(mistake.problem),
+            })),
         });
+        setStreak(recordSessionDay());
+        setDue(dueCount());
         try {
             await manager.finish();
         } catch {
@@ -158,20 +246,26 @@ export function PracticePage(): React.ReactElement {
         if (!manager || !problem || lockedRef.current || !answer.trim()) return;
         lockedRef.current = true;
         const correct = manager.submitAnswer(answer);
+        recordAnswer(problem, correct);
         setFeedback({ correct, answer: problem.answer });
-        timeoutRef.current = window.setTimeout(() => {
-            timeoutRef.current = null;
-            lockedRef.current = false;
-            if (manager.isComplete) {
-                void complete();
-                return;
-            }
-            setProblem(manager.currentProblem);
-            setProgress(manager.progress);
-            setAnswer("");
-            setFeedback(null);
-            setHintCount(0);
-        }, 1200);
+        setExplanation(correct ? null : explainProblem(problem));
+        timeoutRef.current = window.setTimeout(
+            () => {
+                timeoutRef.current = null;
+                lockedRef.current = false;
+                if (manager.isComplete) {
+                    void complete();
+                    return;
+                }
+                setProblem(manager.currentProblem);
+                setProgress(manager.progress);
+                setAnswer("");
+                setFeedback(null);
+                setExplanation(null);
+                setHintCount(0);
+            },
+            correct ? 900 : 1800,
+        );
     };
 
     const restart = (): void => {
@@ -182,10 +276,27 @@ export function PracticePage(): React.ReactElement {
         setProgress({ current: 1, total: 0 });
         setAnswer("");
         setFeedback(null);
+        setExplanation(null);
         setHintCount(0);
         setElapsed(0);
         setSummary(null);
         setSaveError("");
+        setDue(dueCount());
+        setStreak(loadStreak());
+        setSets(loadSets());
+    };
+
+    const saveCurrentSet = (): void => {
+        const name = setName.trim();
+        if (!name) return;
+        setSets(saveSet({ name, categories, difficulty, count }));
+        setSetName("");
+    };
+
+    const loadSet = (set: PracticeSet): void => {
+        setCategories(set.categories);
+        setDifficulty(set.difficulty);
+        setCount(set.count);
     };
 
     return (
@@ -197,6 +308,12 @@ export function PracticePage(): React.ReactElement {
 
             {phase === "setup" ? (
                 <section className="practice-setup">
+                    <div className="practice-streak" aria-label="Practice streak">
+                        <span className="practice-streak__current">
+                            {streak.current}-day streak
+                        </span>
+                        <span className="practice-streak__best">Best: {streak.best}</span>
+                    </div>
                     <div className="practice-categories" role="group" aria-label="Categories">
                         {PRACTICE_CATEGORIES.map((item) => (
                             <Checkbox
@@ -224,10 +341,7 @@ export function PracticePage(): React.ReactElement {
                             </span>
                             <Dropdown
                                 aria-labelledby="practice-difficulty-label"
-                                value={
-                                    DIFFICULTIES.find((item) => item.value === difficulty)?.label ??
-                                    "Easy"
-                                }
+                                value={difficultyLabel(suggested)}
                                 selectedOptions={[String(difficulty)]}
                                 onOptionSelect={(_, data) => {
                                     const next = Number(data.optionValue);
@@ -240,6 +354,16 @@ export function PracticePage(): React.ReactElement {
                                     </Option>
                                 ))}
                             </Dropdown>
+                            <Checkbox
+                                label="Auto-tune difficulty from accuracy"
+                                checked={autoTune}
+                                onChange={(_, data) => setAutoTune(data.checked === true)}
+                            />
+                            {autoTune && suggested !== difficulty ? (
+                                <span className="practice-field__note">
+                                    Suggested: {difficultyLabel(suggested)}
+                                </span>
+                            ) : null}
                         </div>
                         <div className="practice-field">
                             <span className="practice-field__label" id="practice-count-label">
@@ -260,7 +384,56 @@ export function PracticePage(): React.ReactElement {
                                     </Option>
                                 ))}
                             </Dropdown>
+                            {due > 0 ? (
+                                <Checkbox
+                                    label={`Review ${due} due problem${due === 1 ? "" : "s"} first`}
+                                    checked={includeReviews}
+                                    onChange={(_, data) => setIncludeReviews(data.checked === true)}
+                                />
+                            ) : null}
                         </div>
+                    </div>
+                    <div className="practice-sets">
+                        <span className="practice-field__label">Custom sets</span>
+                        <div className="practice-sets__row">
+                            <Input
+                                value={setName}
+                                placeholder="Set name"
+                                aria-label="Set name"
+                                onChange={(_, data) => setSetName(data.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        saveCurrentSet();
+                                    }
+                                }}
+                            />
+                            <Button onClick={saveCurrentSet} disabled={!setName.trim()}>
+                                Save set
+                            </Button>
+                        </div>
+                        {sets.length > 0 ? (
+                            <ul className="practice-sets__list">
+                                {sets.map((set) => (
+                                    <li key={set.id} className="practice-sets__item">
+                                        <span className="practice-sets__name">{set.name}</span>
+                                        <span className="practice-sets__meta">
+                                            {set.count} · {difficultyLabel(set.difficulty)}
+                                        </span>
+                                        <Button size="small" onClick={() => loadSet(set)}>
+                                            Load
+                                        </Button>
+                                        <Button
+                                            size="small"
+                                            appearance="subtle"
+                                            onClick={() => setSets(deleteSet(set.id))}
+                                        >
+                                            Delete
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
                     </div>
                     {startError ? <StateMessage kind="error" title={startError} /> : null}
                     <div className="practice-setup__actions">
@@ -324,15 +497,27 @@ export function PracticePage(): React.ReactElement {
                         role="status"
                         aria-live="polite"
                     >
-                        {feedback
-                            ? feedback.correct
-                                ? "Correct"
-                                : `Answer: ${feedback.answer}`
-                            : ""}
+                        {feedback ? (
+                            feedback.correct ? (
+                                "Correct"
+                            ) : (
+                                <div className="practice-feedback__body">
+                                    <span>Not quite. Answer: {feedback.answer}</span>
+                                    {explanation ? (
+                                        <ExplanationList explanation={explanation} limit={2} />
+                                    ) : null}
+                                </div>
+                            )
+                        ) : (
+                            ""
+                        )}
                     </div>
                     <div className="practice-hints">
                         <div className="practice-hints__head">
-                            <span className="practice-field__label">Hints</span>
+                            <span className="practice-field__label">
+                                Hints
+                                {hintCount > 0 ? ` (${hintCount} of ${problem.hints.length})` : ""}
+                            </span>
                             <Button
                                 appearance="subtle"
                                 size="small"
@@ -365,27 +550,48 @@ export function PracticePage(): React.ReactElement {
                             {summary.total - summary.mistakes.length} of {summary.total} correct
                         </span>
                     </div>
+                    <div className="practice-summary__meta">
+                        <span className="practice-streak__current">
+                            {streak.current}-day streak
+                        </span>
+                        {due > 0 ? (
+                            <span className="practice-summary__due">
+                                {due} problem{due === 1 ? "" : "s"} due for review
+                            </span>
+                        ) : null}
+                    </div>
                     <div className="practice-chart">
-                        <div ref={chartRef} role="img" aria-label="Correct and incorrect answers" />
+                        <div ref={chartRef} role="img" aria-label="Accuracy by category" />
                     </div>
                     {saveError ? <StateMessage kind="error" title={saveError} /> : null}
                     {summary.mistakes.length > 0 ? (
                         <section className="practice-mistakes">
-                            <h2 className="practice-section__title">Mistakes</h2>
+                            <h2 className="practice-section__title">Mistake review</h2>
                             <ul className="practice-mistakes__list">
-                                {summary.mistakes.map(({ problem: missed, index }) => (
-                                    <li key={missed.id} className="practice-mistakes__item">
-                                        <span className="practice-mistakes__index">
-                                            Problem {index}
-                                        </span>
-                                        <span className="practice-mistakes__question">
-                                            {missed.question}
-                                        </span>
-                                        <span className="practice-mistakes__answer">
-                                            Answer: {missed.answer}
-                                        </span>
-                                    </li>
-                                ))}
+                                {summary.mistakes.map(
+                                    ({
+                                        problem: missed,
+                                        index,
+                                        answer: given,
+                                        explanation: why,
+                                    }) => (
+                                        <li key={missed.id} className="practice-mistakes__item">
+                                            <span className="practice-mistakes__index">
+                                                Problem {index}
+                                            </span>
+                                            <span className="practice-mistakes__question">
+                                                {missed.question}
+                                            </span>
+                                            <span className="practice-mistakes__given">
+                                                Your answer: {given.trim() || "(blank)"}
+                                            </span>
+                                            <span className="practice-mistakes__answer">
+                                                Correct answer: {missed.answer}
+                                            </span>
+                                            <ExplanationList explanation={why} />
+                                        </li>
+                                    ),
+                                )}
                             </ul>
                         </section>
                     ) : null}

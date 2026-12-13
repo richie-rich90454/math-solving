@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { PracticeGenerator } from "../src/practice/PracticeGenerator.js";
 import { PracticeSessionManager } from "../src/practice/PracticeSession.js";
+import { explainProblem } from "../src/practice/PracticeExplain.js";
 import type { PracticeStore } from "../src/storage/PracticeStore.js";
 import type { PracticeProblem, SolverCategory } from "../src/types/index.js";
 
@@ -55,5 +56,16 @@ describe("PracticeGenerator", () => {
     it("generateBatch returns no problems for an empty category list", () => {
         const generator = new PracticeGenerator();
         expect(generator.generateBatch([], 1, 5)).toEqual([]);
+    });
+
+    it("explains every generated problem", () => {
+        const generator = new PracticeGenerator();
+        for (const category of categories) {
+            for (const difficulty of difficulties) {
+                const explanation = explainProblem(generator.generate(category, difficulty));
+                expect(explanation.steps.length).toBeGreaterThan(0);
+                expect(explanation.steps.every((step) => step.description.length > 0)).toBe(true);
+            }
+        }
     });
 });

@@ -1,5 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { PracticeSessionManager } from "../src/practice/PracticeSession.js";
+import {
+    dueCount,
+    dueProblems,
+    deleteSet,
+    loadSets,
+    loadStreak,
+    recordAnswer,
+    recordSessionDay,
+    saveSet,
+    suggestedDifficulty,
+} from "../src/practice/PracticeSrs.js";
 import type { PracticeStore } from "../src/storage/PracticeStore.js";
 import type { PracticeProblem } from "../src/types/index.js";
 
@@ -62,6 +73,8 @@ describe("PracticeSessionManager - session flow", () => {
         const mistakes = m.getMistakes();
         expect(mistakes).toHaveLength(1);
         expect(mistakes[0]!.problem.id).toBe("b");
+        expect(mistakes[0]!.answer).toBe("9");
+        expect(m.getResults()).toHaveLength(2);
     });
 
     it("saves the finished session", async () => {
@@ -72,5 +85,53 @@ describe("PracticeSessionManager - session flow", () => {
         const session = await m.finish();
         expect(session.score).toBe(100);
         expect(s.saved).toBe(1);
+    });
+});
+
+describe("PracticeSrs", () => {
+    beforeEach(() => localStorage.clear());
+
+    it("queues a mistaken problem for review", () => {
+        recordAnswer(problem("3"), false, 1000);
+        expect(dueCount(2000)).toBe(1);
+        expect(dueProblems(2000)[0]?.id).toBe("p1");
+    });
+
+    it("schedules a correct review into the future", () => {
+        const p = problem("3");
+        recordAnswer(p, false, 1000);
+        recordAnswer(p, true, 2000);
+        expect(dueCount(2000)).toBe(0);
+        expect(dueCount(2000 + 86_400_000 * 2)).toBe(1);
+    });
+
+    it("raises difficulty after a strong run", () => {
+        for (let i = 0; i < 5; i++) recordAnswer(problem("3"), true);
+        expect(suggestedDifficulty(["algebra"], 1)).toBe(2);
+    });
+
+    it("lowers difficulty after a rough run", () => {
+        for (let i = 0; i < 5; i++) recordAnswer(problem("3"), false);
+        expect(suggestedDifficulty(["algebra"], 2)).toBe(1);
+    });
+
+    it("extends the streak on consecutive days and resets after a gap", () => {
+        const day = 86_400_000;
+        const base = new Date(2026, 0, 10, 12).getTime();
+        expect(recordSessionDay(base).current).toBe(1);
+        expect(recordSessionDay(base + day).current).toBe(2);
+        expect(recordSessionDay(base + day * 2).current).toBe(3);
+        expect(recordSessionDay(base + day * 2).current).toBe(3);
+        expect(recordSessionDay(base + day * 5).current).toBe(1);
+        expect(loadStreak().best).toBe(3);
+    });
+
+    it("persists and deletes custom sets", () => {
+        saveSet({ name: "Warm up", categories: ["algebra"], difficulty: 2, count: 5 });
+        const sets = loadSets();
+        expect(sets).toHaveLength(1);
+        expect(sets[0]!.name).toBe("Warm up");
+        deleteSet(sets[0]!.id);
+        expect(loadSets()).toHaveLength(0);
     });
 });

@@ -1,9 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PracticePage } from "../src/ui/pages/PracticePage.js";
 
 describe("Practice page", () => {
+    beforeEach(() => localStorage.clear());
+
     it("starts a session and reveals hints", async () => {
         const user = userEvent.setup();
         render(<PracticePage />);
@@ -20,5 +22,26 @@ describe("Practice page", () => {
         await user.type(await screen.findByLabelText("Your answer"), "0");
         await user.click(screen.getByRole("button", { name: "Check" }));
         expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
+    });
+
+    it("explains a wrong answer", async () => {
+        const user = userEvent.setup();
+        render(<PracticePage />);
+        await user.click(screen.getByRole("button", { name: "Start" }));
+        await user.type(await screen.findByLabelText("Your answer"), "zzz");
+        await user.click(screen.getByRole("button", { name: "Check" }));
+        expect(screen.getByRole("status")).toHaveTextContent(/Not quite/);
+        expect(
+            document.querySelectorAll("#practice-feedback .practice-explanation li").length,
+        ).toBeGreaterThan(0);
+    });
+
+    it("saves a custom set", async () => {
+        const user = userEvent.setup();
+        render(<PracticePage />);
+        await user.type(screen.getByLabelText("Set name"), "Warm up");
+        await user.click(screen.getByRole("button", { name: "Save set" }));
+        expect(screen.getByText("Warm up")).toBeInTheDocument();
+        expect(JSON.parse(localStorage.getItem("kalveriel-practice-sets") ?? "[]")).toHaveLength(1);
     });
 });
