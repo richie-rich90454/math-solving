@@ -61,4 +61,17 @@ describe("Tools page", () => {
         await user.click(within(card).getByRole("button", { name: "Calculate" }));
         expect(within(card).getByText("12 is not prime.")).toBeInTheDocument();
     });
+
+    it("clears a triangle result after the input changes", async () => {
+        const user = userEvent.setup();
+        render(<ToolsPage />);
+        const card = screen.getByRole("heading", { name: "Triangle solver" }).closest("section")!;
+        await user.type(within(card).getByLabelText("Side a"), "3");
+        await user.type(within(card).getByLabelText("Side b"), "4");
+        await user.type(within(card).getByLabelText("Side c"), "5");
+        await user.click(within(card).getByRole("button", { name: "Solve" }));
+        expect(within(card).getByText(/Area = 6/)).toBeInTheDocument();
+        await user.type(within(card).getByLabelText("Side a"), "0");
+        expect(within(card).queryByText(/Area = 6/)).not.toBeInTheDocument();
+    });
 });

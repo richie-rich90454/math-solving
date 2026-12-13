@@ -527,12 +527,14 @@ const MASS = category("mass", "Mass", [
 
     // Spanish
     u("es-onza", "Onza", "onza", "Spanish", "Castile", "archaic", rat(28756, 1_000_000), ["ounce"]),
-    u("es-libra", "Libra", "libra", "Spanish", "Castile", "archaic", rat(4601, 10_000), ["pound"]),
+    u("es-libra", "Libra", "libra (es)", "Spanish", "Castile", "archaic", rat(4601, 10_000), [
+        "pound",
+    ]),
     u("es-arroba", "Arroba", "arroba", "Spanish", "Castile", "archaic", rat(11502, 1000)),
     u("es-quintal", "Quintal", "quintal", "Spanish", "Castile", "exotic", rat(46008, 1000)),
 
     // Polish
-    u("pl-funt", "Funt", "funt", "Polish", "Polish-Lithuanian", "archaic", rat(4052, 10_000), [
+    u("pl-funt", "Funt", "funt (pl)", "Polish", "Polish-Lithuanian", "archaic", rat(4052, 10_000), [
         "pound",
     ]),
     u("pl-cetnar", "Cetnar", "cetnar", "Polish", "Polish-Lithuanian", "archaic", rat(4052, 100), [
@@ -974,7 +976,7 @@ const PRESSURE = category("pressure", "Pressure", [
         "SI",
         "1954",
         "common",
-        rat(133322387415, 1_000_000),
+        rat(133322387415, 1_000_000_000),
     ),
     u("torr", "Torr", "Torr", "SI", "1954", "archaic", rat(101325, 760)),
     u(

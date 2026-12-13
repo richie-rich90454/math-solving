@@ -6,6 +6,10 @@ export const assertInteger = (value: number, name: string): void => {
     }
 };
 
+const B0 = BigInt(0);
+const B1 = BigInt(1);
+const B2 = BigInt(2);
+
 export function isPrime(n: number): boolean {
     assertInteger(n, "n");
     if (n < 2) return false;
@@ -61,15 +65,18 @@ export function modPow(base: number, exponent: number, modulus: number): number 
     assertInteger(modulus, "Modulus");
     if (modulus <= 0) throw new Error("Modulus must be positive.");
     if (exponent < 0) throw new Error("Exponent must be non-negative.");
-    let result = 1;
-    let b = ((base % modulus) + modulus) % modulus;
-    let e = exponent;
-    while (e > 0) {
-        if (e % 2 === 1) result = (result * b) % modulus;
-        b = (b * b) % modulus;
-        e = Math.floor(e / 2);
+    // BigInt keeps every intermediate product exact; a double loses precision
+    // once result * base exceeds 2^53 (moduli around 1e9 and above).
+    const m = BigInt(modulus);
+    let result = B1;
+    let b = ((BigInt(base) % m) + m) % m;
+    let e = BigInt(exponent);
+    while (e > B0) {
+        if (e % B2 === B1) result = (result * b) % m;
+        b = (b * b) % m;
+        e /= B2;
     }
-    return result;
+    return Number(result);
 }
 
 /** Modular inverse of a modulo m (extended Euclid). Throws when it does not exist. */
@@ -99,23 +106,53 @@ export function chineseRemainder(residues: number[], moduli: number[]): number {
     if (residues.length === 0 || residues.length !== moduli.length) {
         throw new Error("Residues and moduli must be non-empty lists of the same length.");
     }
-    let product = 1;
+    // Every intermediate value is kept in BigInt; products of moduli above the
+    // safe-integer range overflow plain numbers.
+    const bigModuli: bigint[] = [];
+    let product = B1;
     for (const m of moduli) {
         assertInteger(m, "Modulus");
         if (m <= 1) throw new Error("Every modulus must be greater than 1.");
-        if (gcd(product, m) !== 1) {
+        const bm = BigInt(m);
+        if (gcdBigInt(product, bm) !== B1) {
             throw new Error("Moduli must be pairwise coprime.");
         }
-        product *= m;
+        product *= bm;
+        bigModuli.push(bm);
     }
-    let sum = 0;
+    let sum = B0;
     for (let i = 0; i < moduli.length; i++) {
-        const m = moduli[i]!;
         assertInteger(residues[i]!, "Residue");
+        const m = bigModuli[i]!;
         const partial = product / m;
-        const inverse = modInverse(partial, m);
-        const residue = ((residues[i]! % m) + m) % m;
+        const inverse = modInverseBigInt(partial, m);
+        const residue = ((BigInt(residues[i]!) % m) + m) % m;
         sum = (sum + residue * partial * inverse) % product;
     }
-    return ((sum % product) + product) % product;
+    const solution = ((sum % product) + product) % product;
+    if (solution > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new Error("The Chinese remainder solution exceeds the safe integer range.");
+    }
+    return Number(solution);
+}
+
+function gcdBigInt(a: bigint, b: bigint): bigint {
+    let x = a < B0 ? -a : a;
+    let y = b < B0 ? -b : b;
+    while (y) {
+        [x, y] = [y, x % y];
+    }
+    return x;
+}
+
+function modInverseBigInt(a: bigint, modulus: bigint): bigint {
+    let [oldR, r] = [((a % modulus) + modulus) % modulus, modulus];
+    let [oldS, s] = [B1, B0];
+    while (r !== B0) {
+        const quotient = oldR / r;
+        [oldR, r] = [r, oldR - quotient * r];
+        [oldS, s] = [s, oldS - quotient * s];
+    }
+    if (oldR !== B1) throw new Error("The value has no modular inverse.");
+    return ((oldS % modulus) + modulus) % modulus;
 }

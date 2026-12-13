@@ -44,7 +44,7 @@ export function loanSummary(principal: number, annualRate: number, years: number
     assertMoney(principal, "Loan amount");
     assertRate(annualRate);
     assertMoney(years, "Years");
-    const months = Math.round(years * 12);
+    const months = Math.max(1, Math.round(years * 12));
     const monthlyRate = annualRate / 12;
     const monthlyPayment =
         monthlyRate === 0

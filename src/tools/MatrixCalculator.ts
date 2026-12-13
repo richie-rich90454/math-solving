@@ -161,7 +161,8 @@ export class MatrixCalculator {
             return [u + v + shift];
         }
         if (Math.abs(p2) < EPS) {
-            return [Math.cbrt(-q2) + shift];
+            const root = Math.cbrt(-q2) + shift;
+            return [root, root, root];
         }
         const radius = 2 * Math.sqrt(-p2 / 3);
         const arg = Math.max(-1, Math.min(1, ((3 * q2) / (2 * p2)) * Math.sqrt(-3 / p2)));

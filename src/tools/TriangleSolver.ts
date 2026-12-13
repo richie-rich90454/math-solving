@@ -49,12 +49,24 @@ export class TriangleSolver {
 
             if (A && B && !C) {
                 C = 180 - A - B;
+                if (C <= 0)
+                    return failed(
+                        "No triangle: angles A and B already sum to 180 degrees or more.",
+                    );
                 steps.push(`Angle C = 180 - A - B = ${fmt(C)} degrees`);
             } else if (A && C && !B) {
                 B = 180 - A - C;
+                if (B <= 0)
+                    return failed(
+                        "No triangle: angles A and C already sum to 180 degrees or more.",
+                    );
                 steps.push(`Angle B = 180 - A - C = ${fmt(B)} degrees`);
             } else if (B && C && !A) {
                 A = 180 - B - C;
+                if (A <= 0)
+                    return failed(
+                        "No triangle: angles B and C already sum to 180 degrees or more.",
+                    );
                 steps.push(`Angle A = 180 - B - C = ${fmt(A)} degrees`);
             }
 
@@ -167,7 +179,12 @@ export class TriangleSolver {
         }
 
         if (a && b && c) {
-            if (a + b <= c + EPS || a + c <= b + EPS || b + c <= a + EPS) {
+            const scale = Math.max(a, b, c);
+            if (
+                a + b <= c + 1e-9 * scale ||
+                a + c <= b + 1e-9 * scale ||
+                b + c <= a + 1e-9 * scale
+            ) {
                 return failed("These sides do not form a triangle.");
             }
         }

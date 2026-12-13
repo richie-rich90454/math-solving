@@ -14,15 +14,15 @@ const assertCount = (k: number, n: number): void => {
     if (!Number.isInteger(k) || k < 0) throw new Error("k must be a non-negative integer.");
 };
 
-const factorial = (n: number): number => {
-    let result = 1;
-    for (let i = 2; i <= n; i++) result *= i;
-    return result;
-};
-
 const combinations = (n: number, k: number): number => {
     if (k < 0 || k > n) return 0;
-    return factorial(n) / (factorial(k) * factorial(n - k));
+    // Multiplicative form: n! overflows to Infinity for n >= 171.
+    const kk = Math.min(k, n - k);
+    let result = 1;
+    for (let i = 1; i <= kk; i++) {
+        result = (result * (n - kk + i)) / i;
+    }
+    return Math.round(result);
 };
 
 export function erf(x: number): number {
@@ -76,7 +76,11 @@ const assertTrial = (k: number): void => {
 export function poissonPmf(k: number, lambda: number): number {
     assertTrial(k);
     assertLambda(lambda);
-    return (Math.exp(-lambda) * lambda ** k) / factorial(k);
+    // Multiply term by term so lambda^k / k! never overflows for large k.
+    // shortcut: exp(-lambda) underflows to 0 for lambda > ~745, so the pmf reads 0 there.
+    let term = Math.exp(-lambda);
+    for (let i = 1; i <= k; i++) term *= lambda / i;
+    return term;
 }
 
 export function poissonCdf(k: number, lambda: number): number {

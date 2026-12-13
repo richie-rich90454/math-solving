@@ -504,9 +504,11 @@ function ParameterToolCard({
                             <Input
                                 inputMode="decimal"
                                 value={values[field] ?? ""}
-                                onChange={(_, data) =>
-                                    setValues((prev) => ({ ...prev, [field]: data.value }))
-                                }
+                                onChange={(_, data) => {
+                                    setValues((prev) => ({ ...prev, [field]: data.value }));
+                                    setResult("");
+                                    setError("");
+                                }}
                             />
                         </Field>
                     ))}
@@ -644,6 +646,8 @@ export function ToolsPage(): React.ReactElement {
 
     const setTriangleValue = (key: keyof TriangleInput, value: string): void => {
         setTriangleValues((prev) => ({ ...prev, [key]: value }));
+        setTriangleSolution(null);
+        setTriangleError("");
     };
 
     const solveTriangle = (): void => {
@@ -676,6 +680,8 @@ export function ToolsPage(): React.ReactElement {
         setSystemSize(size);
         setSystemCoeffs((prev) => resizeStringMatrix(prev, size));
         setSystemConstants((prev) => Array.from({ length: size }, (_, i) => prev[i] ?? "0"));
+        setSystemSolution(null);
+        setSystemError("");
     };
 
     const updateSystemCoeff = (row: number, col: number, value: string): void => {
@@ -684,10 +690,14 @@ export function ToolsPage(): React.ReactElement {
                 r === row ? cells.map((cell, c) => (c === col ? value : cell)) : cells,
             ),
         );
+        setSystemSolution(null);
+        setSystemError("");
     };
 
     const updateSystemConstant = (index: number, value: string): void => {
         setSystemConstants((prev) => prev.map((cell, i) => (i === index ? value : cell)));
+        setSystemSolution(null);
+        setSystemError("");
     };
 
     const solveSystem = (): void => {
@@ -742,7 +752,7 @@ export function ToolsPage(): React.ReactElement {
             setStatsError("Use comma or space separated numbers.");
             return;
         }
-        const result = statisticsSolver.solve(`${statsOp}(${list})`);
+        const result = statisticsSolver.solve(`${statsOp}(${values.join(", ")})`);
         if (result.error) {
             setStatsError(result.error);
             return;
@@ -765,6 +775,8 @@ export function ToolsPage(): React.ReactElement {
                 r === row ? cells.map((cell, c) => (c === col ? value : cell)) : cells,
             ),
         );
+        setMatrixOutput(null);
+        setMatrixError("");
     };
 
     const parseMatrix = (cells: string[][]): number[][] | null => {
@@ -1166,7 +1178,11 @@ export function ToolsPage(): React.ReactElement {
                             <Input
                                 placeholder="e.g. 3, 8, 8, 12"
                                 value={statsList}
-                                onChange={(_, data) => setStatsList(data.value)}
+                                onChange={(_, data) => {
+                                    setStatsList(data.value);
+                                    setStatsResult(null);
+                                    setStatsError("");
+                                }}
                             />
                         </Field>
                         <Field label="Operation" className="tool-field">
@@ -1175,7 +1191,11 @@ export function ToolsPage(): React.ReactElement {
                                 value={statLabel(statsOp)}
                                 onOptionSelect={(_, data) => {
                                     const next = STAT_OPS.find((op) => op === data.optionValue);
-                                    if (next) setStatsOp(next);
+                                    if (next) {
+                                        setStatsOp(next);
+                                        setStatsResult(null);
+                                        setStatsError("");
+                                    }
                                 }}
                             >
                                 {STAT_OPS.map((op) => (
@@ -1233,7 +1253,11 @@ export function ToolsPage(): React.ReactElement {
                                         const next = MATRIX_OPS.find(
                                             (op) => op.value === data.optionValue,
                                         );
-                                        if (next) setMatrixOp(next.value);
+                                        if (next) {
+                                            setMatrixOp(next.value);
+                                            setMatrixOutput(null);
+                                            setMatrixError("");
+                                        }
                                     }}
                                 >
                                     {MATRIX_OPS.map((op) => (
@@ -1317,14 +1341,20 @@ export function ToolsPage(): React.ReactElement {
                             <Input
                                 placeholder="e.g. 2x + 3y = 6"
                                 value={equation}
-                                onChange={(_, data) => setEquation(data.value)}
+                                onChange={(_, data) => {
+                                    setEquation(data.value);
+                                    setRearranged(null);
+                                }}
                             />
                         </Field>
                         <Field label="Variable" className="tool-field">
                             <Input
                                 placeholder="e.g. y"
                                 value={variable}
-                                onChange={(_, data) => setVariable(data.value)}
+                                onChange={(_, data) => {
+                                    setVariable(data.value);
+                                    setRearranged(null);
+                                }}
                             />
                         </Field>
                         <div className="tool-actions">
