@@ -4,3 +4,7 @@
 *.ico binary
 *.wasm binary
 *.gz binary
+
+# Keep bundled third-party assets out of the GitHub language breakdown.
+public/** linguist-vendored
+public/tesseract/** linguist-generated
