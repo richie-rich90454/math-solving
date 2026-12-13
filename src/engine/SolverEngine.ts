@@ -21,18 +21,39 @@ export class SolverEngine {
                 error: "Enter an expression to solve.",
             };
         }
-        const cat = category ?? this.#detect(expression);
-        switch (cat) {
-            case "algebra":
-                return this.#algebra.solve(expression);
-            case "calculus":
-                return this.#calculus.solve(expression);
-            case "arithmetic":
-                return this.#arithmetic.solve(expression);
-            case "trigonometry":
-                return this.#algebra.solve(expression);
-            case "statistics":
-                return this.#statistics.solve(expression);
+        if (expression.length > 2000) {
+            return {
+                expression,
+                latex: "",
+                resultLatex: "",
+                steps: [],
+                raw: "",
+                error: "Input is too long. Keep it under 2000 characters.",
+            };
+        }
+        try {
+            const cat = category ?? this.#detect(expression);
+            switch (cat) {
+                case "algebra":
+                    return this.#algebra.solve(expression);
+                case "calculus":
+                    return this.#calculus.solve(expression);
+                case "arithmetic":
+                    return this.#arithmetic.solve(expression);
+                case "trigonometry":
+                    return this.#algebra.solve(expression);
+                case "statistics":
+                    return this.#statistics.solve(expression);
+            }
+        } catch {
+            return {
+                expression,
+                latex: "",
+                resultLatex: "",
+                steps: [],
+                raw: "",
+                error: "The solver could not process that input. Try simplifying it.",
+            };
         }
     }
 

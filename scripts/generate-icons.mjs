@@ -1,80 +1,75 @@
-import { createGzip } from "node:zlib";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
 
-function createPNG(size, outPath) {
-    const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const svg = readFileSync("public/favicon.svg", "utf8");
+const browser = await chromium.launch();
+const page = await browser.newPage();
 
-    const ihdrData = Buffer.alloc(13);
-    ihdrData.writeUInt32BE(size, 0);
-    ihdrData.writeUInt32BE(size, 4);
-    ihdrData[8] = 8;
-    ihdrData[9] = 2;
-    ihdrData[10] = 0;
-    ihdrData[11] = 0;
-    ihdrData[12] = 0;
-    const ihdr = makeChunk("IHDR", ihdrData);
+async function render(size, { background = null, scale = 1 } = {}) {
+    await page.setViewportSize({ width: size, height: size });
+    const content = size * scale;
+    const offset = (size - content) / 2;
+    await page.setContent(
+        `<style>
+            html, body { margin: 0; width: ${size}px; height: ${size}px; overflow: hidden; ${
+                background ? `background: ${background};` : ""
+            } }
+            svg { display: block; width: ${content}px; height: ${content}px; margin: ${offset}px; }
+        </style>${svg}`,
+    );
+    return page.screenshot({ omitBackground: !background });
+}
 
-    const rawData = Buffer.alloc(size * size * 3 + size);
-    const turq = [0, 0xa6, 0xa6];
-    const white = [0xff, 0xff, 0xff];
+function write(path, buffer) {
+    writeFileSync(path, buffer);
+    console.log(`${path} ${buffer.length} bytes`);
+}
 
-    for (let y = 0; y < size; y++) {
-        rawData[y * (size * 3 + 1)] = 0;
-        for (let x = 0; x < size; x++) {
-            const cx = size / 2,
-                cy = size / 2,
-                scale = size / 3;
-            const mx = Math.abs(x - cx) / scale;
-            const my = (y - cy) / scale;
-            const isM =
-                y >= size * 0.2 &&
-                y <= size * 0.8 &&
-                ((Math.abs(x - cx) < (my + 0.8) * scale * 0.4 &&
-                    Math.abs(x - cx) > (my + 0.8) * scale * 0.15 &&
-                    my < 0 &&
-                    my > -0.6) ||
-                    (my > 0 && my < 0.6 && Math.abs(x - cx) < scale * 0.3));
-
-            const [r, g, b] = isM ? white : turq;
-            const off = y * (size * 3 + 1) + 1 + x * 3;
-            rawData[off] = r;
-            rawData[off + 1] = g;
-            rawData[off + 2] = b;
-        }
+function buildIco(images) {
+    const header = Buffer.alloc(6);
+    header.writeUInt16LE(0, 0);
+    header.writeUInt16LE(1, 2);
+    header.writeUInt16LE(images.length, 4);
+    const entries = [];
+    const payloads = [];
+    let offset = 6 + images.length * 16;
+    for (const image of images) {
+        const entry = Buffer.alloc(16);
+        entry.writeUInt8(image.size >= 256 ? 0 : image.size, 0);
+        entry.writeUInt8(image.size >= 256 ? 0 : image.size, 1);
+        entry.writeUInt8(0, 2);
+        entry.writeUInt8(0, 3);
+        entry.writeUInt16LE(1, 4);
+        entry.writeUInt16LE(32, 6);
+        entry.writeUInt32LE(image.buffer.length, 8);
+        entry.writeUInt32LE(offset, 12);
+        offset += image.buffer.length;
+        entries.push(entry);
+        payloads.push(image.buffer);
     }
-
-    const gzip = createGzip({ level: 6 });
-    const chunks = [];
-    gzip.on("data", (chunk) => chunks.push(chunk));
-    gzip.on("end", () => {
-        const idat = makeChunk("IDAT", Buffer.concat(chunks));
-        const iend = makeChunk("IEND", Buffer.alloc(0));
-        writeFileSync(outPath, Buffer.concat([signature, ihdr, idat, iend]));
-        console.log(`Created ${outPath} (${size}x${size})`);
-    });
-    gzip.end(rawData);
+    return Buffer.concat([header, ...entries, ...payloads]);
 }
 
-function makeChunk(type, data) {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length, 0);
-    const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
-    const crc = crc32(typeAndData);
-    const crcBuf = Buffer.alloc(4);
-    crcBuf.writeUInt32BE(crc, 0);
-    return Buffer.concat([len, typeAndData, crcBuf]);
-}
+const favicon16 = await render(16);
+const favicon32 = await render(32);
+const favicon48 = await render(48);
+write("public/favicon-16x16.png", favicon16);
+write("public/favicon-32x32.png", favicon32);
+write("public/favicon-48x48.png", favicon48);
+write(
+    "public/favicon.ico",
+    buildIco([
+        { size: 16, buffer: favicon16 },
+        { size: 32, buffer: favicon32 },
+        { size: 48, buffer: favicon48 },
+    ]),
+);
 
-function crc32(buf) {
-    let crc = 0xffffffff;
-    for (let i = 0; i < buf.length; i++) {
-        crc ^= buf[i];
-        for (let j = 0; j < 8; j++) {
-            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-        }
-    }
-    return (crc ^ 0xffffffff) >>> 0;
-}
+write("public/apple-touch-icon.png", await render(180, { background: "#00a6a6" }));
+write("public/icon-192.png", await render(192));
+write("public/icon-512.png", await render(512));
+write("public/maskable-192.png", await render(192, { background: "#00a6a6", scale: 0.76 }));
+write("public/maskable-512.png", await render(512, { background: "#00a6a6", scale: 0.76 }));
+write("public/mstile-150x150.png", await render(150, { background: "#00a6a6", scale: 0.86 }));
 
-createPNG(192, "public/icon-192.png");
-createPNG(512, "public/icon-512.png");
+await browser.close();

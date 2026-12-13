@@ -3,6 +3,9 @@ import nerdamer from "nerdamer";
 import { toLatex } from "../latex.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
+const MAX_SOLVE_DEGREE = 8;
+const MAX_INPUT_LENGTH = 2000;
+
 const TEXT_RESULTS = new Set([
     "No real solutions",
     "No solution",
@@ -16,6 +19,17 @@ export class AlgebraSolver {
         const steps: SolutionStep[] = [];
         const inputLatex = toLatex(expression);
 
+        if (expression.length > MAX_INPUT_LENGTH) {
+            return {
+                expression,
+                latex: "",
+                resultLatex: "",
+                steps,
+                raw: "",
+                error: `Input is too long. Keep it under ${MAX_INPUT_LENGTH} characters.`,
+            };
+        }
+
         if (expr.includes("=")) {
             return this.#solveEquation(expr, steps, inputLatex);
         }
@@ -26,6 +40,26 @@ export class AlgebraSolver {
         const [left, right] = eq.split("=");
         const lhs = left?.trim() ?? "0";
         const rhs = right?.trim() ?? "0";
+
+        if (lhs !== rhs) {
+            const degree = this.#maxDegree(`${lhs}+${rhs}`);
+            if (degree > MAX_SOLVE_DEGREE) {
+                steps.push({
+                    index: steps.length,
+                    description: `Degree ${degree} is too high to solve exactly`,
+                    expression: eq,
+                    latex: `\\text{Degree ${degree} is too high to solve exactly}`,
+                });
+                return {
+                    expression: eq,
+                    latex: inputLatex,
+                    resultLatex: `\\text{Degree ${degree} is too high for an exact solution}`,
+                    steps,
+                    raw: eq,
+                    error: `This equation has degree ${degree}. Exact solving is limited to degree ${MAX_SOLVE_DEGREE}. Try factoring it first.`,
+                };
+            }
+        }
 
         steps.push({
             index: 0,
@@ -81,6 +115,24 @@ export class AlgebraSolver {
 
         const factored = this.#solveWithFactoring(polyExpr, steps);
         if (factored) return factored;
+
+        const degree = this.#maxDegree(polyExpr);
+        if (degree > MAX_SOLVE_DEGREE) {
+            steps.push({
+                index: steps.length,
+                description: `Degree ${degree} is too high to solve exactly`,
+                expression: polyExpr,
+                latex: `\\text{Degree ${degree} is too high to solve exactly}`,
+            });
+            return {
+                expression: eq,
+                latex: inputLatex,
+                resultLatex: `\\text{Degree ${degree} is too high for an exact solution}`,
+                steps,
+                raw: polyExpr,
+                error: `This equation has degree ${degree}. Exact solving is limited to degree ${MAX_SOLVE_DEGREE}. Try factoring it first.`,
+            };
+        }
 
         const solution = this.#solvePolynomial(polyExpr, steps);
         if (solution) {
@@ -279,9 +331,7 @@ export class AlgebraSolver {
             swapped = true;
         }
         if (expEq) {
-            const b =
-                parseFloat(expEq[swapped ? 1 : 2]!.replace(/\//g, "/")) ||
-                eval(expEq[swapped ? 1 : 2]!);
+            const b = this.#parseNumber(expEq[swapped ? 1 : 2]!);
             const a = parseFloat(expEq[swapped ? 2 : 1]!);
             if (a > 0 && b > 0) {
                 const x = Math.log(b) / Math.log(a);
@@ -500,6 +550,26 @@ export class AlgebraSolver {
         } catch {
             return null;
         }
+    }
+
+    #maxDegree(expr: string): number {
+        let max = 0;
+        for (const match of expr.matchAll(/[a-zA-Z]\^(\d+)/g)) {
+            max = Math.max(max, parseInt(match[1]!, 10));
+        }
+        if (max === 0 && /[a-zA-Z]/.test(expr)) max = 1;
+        return max;
+    }
+
+    #parseNumber(raw: string): number {
+        const parts = raw.split("/");
+        let value = parseFloat(parts[0] ?? "");
+        for (const part of parts.slice(1)) {
+            const divisor = parseFloat(part);
+            if (!divisor) return NaN;
+            value /= divisor;
+        }
+        return value;
     }
 
     #detectVariable(expr: string): string | null {

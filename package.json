@@ -10,6 +10,7 @@
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
         "assets:tesseract": "node scripts/copy-tesseract.mjs",
+        "icons:generate": "node scripts/generate-icons.mjs",
         "format": "oxfmt .",
         "format:check": "oxfmt --check .",
         "format:js": "oxfmt \"**/*.{js,jsx,ts,tsx}\"",
