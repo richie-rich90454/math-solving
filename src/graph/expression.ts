@@ -1,0 +1,260 @@
+export type ExpressionKind =
+    | "explicit"
+    | "implicit"
+    | "polar"
+    | "parametric"
+    | "inequality"
+    | "xOfY"
+    | "empty";
+
+export interface ParsedExpression {
+    kind: ExpressionKind;
+    primary: string;
+    secondary: string;
+    closed: boolean;
+    orientation: "above" | "below" | "none";
+    parameters: string[];
+    error: string;
+}
+
+const FUNCTION_NAMES = new Set([
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "sinh",
+    "cosh",
+    "tanh",
+    "sqrt",
+    "abs",
+    "exp",
+    "log",
+    "log10",
+    "log2",
+    "floor",
+    "ceil",
+    "round",
+    "min",
+    "max",
+    "mod",
+    "pow",
+    "sign",
+]);
+
+/**
+ * Rewrites a user-typed expression into the dialect understood by
+ * function-plot's built-in evaluator: unicode operators, PI/E constants,
+ * |x| -> abs(x), ln -> log and implicit multiplication such as 2x or x(x+1).
+ */
+export function normalizeExpression(raw: string): string {
+    let value = raw.trim();
+    if (!value) return "";
+
+    value = value
+        .replace(/[−–—]/g, "-")
+        .replace(/[×·]/g, "*")
+        .replace(/÷/g, "/")
+        .replace(/≤/g, "<=")
+        .replace(/≥/g, ">=")
+        .replace(/≠/g, "!=")
+        .replace(/π/g, "PI")
+        .replace(/τ/g, "(2*PI)")
+        .replace(/θ/g, "theta")
+        .replace(/\bpi\b/gi, "PI")
+        .replace(/\bln\s*\(/gi, "log(")
+        .replace(/\|([^|]+)\|/g, "abs($1)");
+
+    // Euler's number, but only as a standalone lowercase token.
+    value = value.replace(/(?<![A-Za-z_$])e(?![A-Za-z0-9_$])/g, "E");
+
+    // 2x, 3(x+1), )(, ](
+    value = value.replace(/(?<![\w.])(\d+(?:\.\d+)?|\)|\])\s*(?=[A-Za-z(\[])/g, "$1*");
+
+    // x(x+1) -> x*(x+1), but leave sin(x) and friends alone.
+    value = value.replace(/([A-Za-z_][A-Za-z0-9_]*)\s*\(/g, (match: string, name: string): string =>
+        FUNCTION_NAMES.has(name.toLowerCase()) ? match : `${name}*(`,
+    );
+
+    return value;
+}
+
+/** Parameter letters (a, b, c) that appear as standalone tokens. */
+export function findParameters(source: string): string[] {
+    const found = new Set<string>();
+    const matches = source.matchAll(/(?<![A-Za-z0-9_])[abc](?![A-Za-z0-9_])/g);
+    for (const match of matches) {
+        const token = match[0];
+        if (token) found.add(token);
+    }
+    return ["a", "b", "c"].filter((letter) => found.has(letter));
+}
+
+/** Splits on a separator, ignoring separators nested inside brackets. */
+export function splitTopLevel(source: string, separator: string): string[] {
+    const parts: string[] = [];
+    let depth = 0;
+    let current = "";
+    for (const char of source) {
+        if (char === "(" || char === "[" || char === "{") depth += 1;
+        else if (char === ")" || char === "]" || char === "}") depth = Math.max(0, depth - 1);
+        if (char === separator && depth === 0) {
+            parts.push(current);
+            current = "";
+        } else {
+            current += char;
+        }
+    }
+    parts.push(current);
+    return parts;
+}
+
+function topLevelEquals(source: string): number {
+    let depth = 0;
+    for (let i = 0; i < source.length; i += 1) {
+        const char = source[i];
+        if (char === "(" || char === "[" || char === "{") depth += 1;
+        else if (char === ")" || char === "]" || char === "}") depth = Math.max(0, depth - 1);
+        else if (char === "=" && depth === 0) {
+            const previous = source[i - 1];
+            const next = source[i + 1];
+            if (previous === "<" || previous === ">" || previous === "!" || previous === "=")
+                continue;
+            if (next === "=") continue;
+            return i;
+        }
+    }
+    return -1;
+}
+
+function base(parameters: string[]): Omit<ParsedExpression, "kind"> {
+    return {
+        primary: "",
+        secondary: "",
+        closed: false,
+        orientation: "none",
+        parameters,
+        error: "",
+    };
+}
+
+function parseEquation(left: string, right: string, parameters: string[]): ParsedExpression {
+    const lhs = left.trim().toLowerCase();
+    if (lhs === "y" || /^[a-z]\s*\(\s*x\s*\)$/.test(lhs)) {
+        return { ...base(parameters), kind: "explicit", primary: normalizeExpression(right) };
+    }
+    if (lhs === "x" || /^[a-z]\s*\(\s*y\s*\)$/.test(lhs)) {
+        return {
+            ...base(parameters),
+            kind: "xOfY",
+            primary: normalizeExpression(right).replace(/\by\b/g, "t"),
+        };
+    }
+    if (lhs === "r" || /^r\s*\(\s*theta\s*\)$/.test(lhs)) {
+        return { ...base(parameters), kind: "polar", primary: normalizeExpression(right) };
+    }
+    return {
+        ...base(parameters),
+        kind: "implicit",
+        primary: `(${normalizeExpression(left)})-(${normalizeExpression(right)})`,
+    };
+}
+
+function parseInequality(
+    left: string,
+    operator: string,
+    right: string,
+    parameters: string[],
+): ParsedExpression {
+    const below = operator.startsWith("<");
+    const leftSide = left.trim().toLowerCase();
+    const rightSide = right.trim().toLowerCase();
+
+    if (leftSide === "y") {
+        return {
+            ...base(parameters),
+            kind: "inequality",
+            primary: normalizeExpression(right),
+            closed: true,
+            orientation: below ? "below" : "above",
+        };
+    }
+    if (rightSide === "y") {
+        return {
+            ...base(parameters),
+            kind: "inequality",
+            primary: normalizeExpression(left),
+            closed: true,
+            orientation: below ? "above" : "below",
+        };
+    }
+    if (leftSide === "x") {
+        return {
+            ...base(parameters),
+            kind: "implicit",
+            primary: `x-(${normalizeExpression(right)})`,
+        };
+    }
+    if (rightSide === "x") {
+        return {
+            ...base(parameters),
+            kind: "implicit",
+            primary: `x-(${normalizeExpression(left)})`,
+        };
+    }
+    return {
+        ...base(parameters),
+        kind: "implicit",
+        primary: `(${normalizeExpression(left)})-(${normalizeExpression(right)})`,
+    };
+}
+
+export function parseExpression(raw: string): ParsedExpression {
+    const source = raw.trim();
+    const parameters = findParameters(source);
+    if (!source) {
+        return { ...base(parameters), kind: "empty" };
+    }
+
+    const normalized = source
+        .replace(/[−–—]/g, "-")
+        .replace(/≤/g, "<=")
+        .replace(/≥/g, ">=")
+        .replace(/π/g, "PI")
+        .replace(/θ/g, "theta");
+
+    const inequality = normalized.match(/^([^<>]+)(<=|>=|<|>)([^<>]+)$/);
+    if (inequality) {
+        const left = inequality[1] ?? "";
+        const operator = inequality[2] ?? "";
+        const right = inequality[3] ?? "";
+        return parseInequality(left, operator, right, parameters);
+    }
+
+    const equals = topLevelEquals(normalized);
+    if (equals >= 0) {
+        return parseEquation(normalized.slice(0, equals), normalized.slice(equals + 1), parameters);
+    }
+
+    const grouped = normalized.match(/^\(\s*(.+)\s*\)$/);
+    if (grouped) {
+        const inner = grouped[1] ?? "";
+        const parts = splitTopLevel(inner, ",");
+        if (parts.length === 2 && /\bt\b/.test(inner)) {
+            return {
+                ...base(parameters),
+                kind: "parametric",
+                primary: normalizeExpression(parts[0] ?? ""),
+                secondary: normalizeExpression(parts[1] ?? ""),
+            };
+        }
+    }
+
+    if (/\btheta\b/.test(normalized)) {
+        return { ...base(parameters), kind: "polar", primary: normalizeExpression(normalized) };
+    }
+
+    return { ...base(parameters), kind: "explicit", primary: normalizeExpression(normalized) };
+}

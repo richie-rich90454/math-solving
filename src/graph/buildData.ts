@@ -1,0 +1,165 @@
+import type { FunctionPlotAnnotation, FunctionPlotDatum } from "function-plot";
+import { parseExpression } from "./expression.js";
+import type { PlotConfig } from "./types.js";
+
+export interface BuiltPlot {
+    data: FunctionPlotDatum[];
+    annotations: FunctionPlotAnnotation[];
+    errors: string[];
+}
+
+/**
+ * Turns the UI expression list into function-plot datums: explicit curves,
+ * implicit equations, inequalities, polar/parametric curves, CSV points,
+ * regression curves and labeled feature markers.
+ */
+export function buildPlotData(config: PlotConfig): BuiltPlot {
+    const data: FunctionPlotDatum[] = [];
+    const annotations: FunctionPlotAnnotation[] = [];
+    const errors: string[] = [];
+    const scope = config.parameters;
+
+    for (const expression of config.expressions) {
+        if (!expression.visible || !expression.source.trim()) continue;
+        const parsed = parseExpression(expression.source);
+        if (parsed.error) {
+            errors.push(parsed.error);
+            continue;
+        }
+        if (!parsed.primary) continue;
+        const color = expression.color;
+
+        switch (parsed.kind) {
+            case "explicit":
+                data.push({
+                    fn: parsed.primary,
+                    fnType: "linear",
+                    graphType: "polyline",
+                    sampler: "builtIn",
+                    color,
+                    scope,
+                });
+                break;
+            case "xOfY":
+                data.push({
+                    x: parsed.primary,
+                    y: "t",
+                    fnType: "parametric",
+                    graphType: "polyline",
+                    sampler: "builtIn",
+                    color,
+                    scope,
+                    range: config.yRange,
+                });
+                break;
+            case "polar":
+                data.push({
+                    r: parsed.primary,
+                    fnType: "polar",
+                    graphType: "polyline",
+                    sampler: "builtIn",
+                    color,
+                    scope,
+                    range: [-Math.PI, Math.PI],
+                });
+                break;
+            case "parametric":
+                data.push({
+                    x: parsed.primary,
+                    y: parsed.secondary,
+                    fnType: "parametric",
+                    graphType: "polyline",
+                    sampler: "builtIn",
+                    color,
+                    scope,
+                    range: [0, 2 * Math.PI],
+                });
+                break;
+            case "implicit":
+                data.push({
+                    fn: parsed.primary,
+                    fnType: "implicit",
+                    graphType: "interval",
+                    sampler: "interval",
+                    color,
+                    scope,
+                    skipTip: true,
+                });
+                break;
+            case "inequality":
+                data.push({
+                    fn: parsed.primary,
+                    fnType: "linear",
+                    graphType: "interval",
+                    sampler: "interval",
+                    closed: true,
+                    color,
+                    scope,
+                    skipTip: true,
+                });
+                data.push({
+                    fn: parsed.primary,
+                    fnType: "linear",
+                    graphType: "polyline",
+                    sampler: "builtIn",
+                    color,
+                    scope,
+                    attr: { "stroke-dasharray": "5 4" },
+                });
+                break;
+            default:
+                break;
+        }
+    }
+
+    if (config.points.length) {
+        data.push({
+            fnType: "points",
+            points: config.points.map((point) => [point.x, point.y]),
+            graphType: "scatter",
+            sampler: "builtIn",
+            color: "#C42B1C",
+            skipTip: true,
+            attr: { r: 4 },
+        });
+    }
+
+    if (config.regression && config.regression.fn) {
+        data.push({
+            fn: config.regression.fn,
+            fnType: "linear",
+            graphType: "polyline",
+            sampler: "builtIn",
+            color: config.regression.color,
+        });
+    }
+
+    for (const marker of config.markers) {
+        if (marker.kind === "vertical-asymptote") {
+            annotations.push({ x: marker.x, text: marker.label });
+            continue;
+        }
+        if (marker.kind === "horizontal-asymptote") {
+            annotations.push({ y: marker.y, text: marker.label });
+            continue;
+        }
+        data.push({
+            fnType: "points",
+            points: [[marker.x, marker.y]],
+            graphType: "scatter",
+            sampler: "builtIn",
+            color: marker.color,
+            skipTip: true,
+            attr: { r: 3 },
+        });
+        data.push({
+            fnType: "text",
+            graphType: "text",
+            text: marker.label,
+            location: [marker.x, marker.y],
+            color: marker.color,
+        });
+    }
+
+    return { data, annotations, errors };
+}

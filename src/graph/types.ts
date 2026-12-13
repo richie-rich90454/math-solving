@@ -1,0 +1,47 @@
+export interface GraphExpression {
+    id: string;
+    source: string;
+    color: string;
+    visible: boolean;
+}
+
+export interface DataPoint {
+    x: number;
+    y: number;
+}
+
+export type MarkerKind =
+    | "x-intercept"
+    | "y-intercept"
+    | "maximum"
+    | "minimum"
+    | "intersection"
+    | "vertical-asymptote"
+    | "horizontal-asymptote";
+
+export interface PlotMarker {
+    kind: MarkerKind;
+    x: number;
+    y: number;
+    label: string;
+    color: string;
+}
+
+export interface RegressionCurve {
+    fn: string;
+    color: string;
+}
+
+export interface PlotConfig {
+    expressions: GraphExpression[];
+    xRange: [number, number];
+    yRange: [number, number];
+    showGrid: boolean;
+    showLabels: boolean;
+    parameters: Record<string, number>;
+    markers: PlotMarker[];
+    points: DataPoint[];
+    regression: RegressionCurve | null;
+    /** Bumped whenever the viewport must be re-applied (reset/zoom buttons). */
+    viewRevision: number;
+}

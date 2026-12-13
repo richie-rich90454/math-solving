@@ -107,3 +107,163 @@
     fill: var(--colorBrandBackground);
     stroke: var(--colorNeutralBackground1);
 }
+
+.graph-plot__hint {
+    margin: 8px 0 0;
+    color: var(--colorNeutralForeground3);
+    font-size: 12px;
+}
+
+.graph-expression-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.graph-expression-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.graph-expression-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.graph-expression-color {
+    width: 34px;
+    height: 32px;
+    padding: 2px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: 6px;
+    background: var(--colorNeutralBackground1);
+    cursor: pointer;
+}
+
+.graph-parameters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+    gap: 12px;
+}
+
+.graph-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.graph-features {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.graph-features__group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.graph-features__title {
+    margin: 0;
+    color: var(--colorNeutralForeground2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.graph-features__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.graph-features__list li {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--colorNeutralBackground2);
+    color: var(--colorNeutralForeground2);
+    font-family: var(--fontFamilyMonospace);
+    font-size: 12px;
+}
+
+.graph-features__empty,
+.graph-features__error {
+    margin: 0;
+    color: var(--colorNeutralForeground3);
+    font-size: 13px;
+}
+
+.graph-features__error {
+    color: var(--colorPaletteRedForeground1);
+}
+
+.graph-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--fontFamilyMonospace);
+    font-size: 13px;
+}
+
+.graph-table th,
+.graph-table td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--colorNeutralStroke3);
+    text-align: right;
+}
+
+.graph-table th {
+    color: var(--colorNeutralForeground2);
+    font-weight: 600;
+}
+
+.graph-csv__input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 92px;
+    padding: 8px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: 6px;
+    background: var(--colorNeutralBackground1);
+    color: var(--colorNeutralForeground1);
+    font-family: var(--fontFamilyMonospace);
+    font-size: 13px;
+    resize: vertical;
+}
+
+.graph-csv__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.graph-csv__fit {
+    margin: 12px 0 0;
+    color: var(--colorNeutralForeground2);
+    font-family: var(--fontFamilyMonospace);
+    font-size: 13px;
+}
+
+.graph-expression-row,
+.graph-features__list li,
+.graph-plot__hint {
+    transition:
+        background-color 120ms ease,
+        color 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .graph-expression-row,
+    .graph-features__list li,
+    .graph-plot__hint {
+        transition: none;
+    }
+}

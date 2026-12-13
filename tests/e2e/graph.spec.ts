@@ -2,28 +2,94 @@ import { test, expect } from "@playwright/test";
 
 test.describe("graph page", () => {
     test("plots the default function", async ({ page }) => {
-        await page.goto("/#/graph");
+        await page.goto("/graph");
         await expect(page.locator(".graph-plot__canvas svg").first()).toBeVisible();
     });
 
     test("plots multiple functions", async ({ page }) => {
-        await page.goto("/#/graph");
+        await page.goto("/graph");
         await page.getByLabel("Functions").fill("x^2, sin(x)");
         await page.getByRole("button", { name: "Plot" }).click();
         await expect(page.locator(".graph-plot__canvas svg").first()).toBeVisible();
     });
 
     test("rejects invalid ranges", async ({ page }) => {
-        await page.goto("/#/graph");
+        await page.goto("/graph");
         await page.getByLabel("X min").fill("10");
         await page.getByLabel("X max").fill("-10");
         await expect(page.getByText("Check the ranges")).toBeVisible();
     });
 
     test("draws its own axis labels", async ({ page }) => {
-        await page.goto("/#/graph");
+        await page.goto("/graph");
         await expect(page.locator(".graph-plot__axis--x")).toHaveText("x");
         await expect(page.locator(".graph-plot__axis--y")).toHaveText("y");
         await expect(page.locator(".graph-plot__canvas svg .axis .label")).toHaveCount(0);
+    });
+
+    test("adds a second expression", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByRole("button", { name: "Add expression" }).click();
+        await expect(page.getByLabel("Expression 2", { exact: true })).toBeVisible();
+    });
+
+    test("removes an expression", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByRole("button", { name: "Add expression" }).click();
+        await page.getByLabel("Remove expression 1").click();
+        await expect(page.getByLabel("Expression 2", { exact: true })).toHaveCount(0);
+        await expect(page.getByLabel("Functions")).toBeVisible();
+    });
+
+    test("toggles an expression", async ({ page }) => {
+        await page.goto("/graph");
+        const toggle = page.getByRole("checkbox", { name: "Show expression 1" });
+        await expect(toggle).toBeChecked();
+        await toggle.click();
+        await expect(toggle).not.toBeChecked();
+    });
+
+    test("shows parameter sliders for a, b and c", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("a*sin(b*x)");
+        await page.getByRole("button", { name: "Plot" }).click();
+        await expect(page.getByRole("slider", { name: "Parameter a" })).toBeVisible();
+        await expect(page.getByRole("slider", { name: "Parameter b" })).toBeVisible();
+    });
+
+    test("plots an implicit equation", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("x^2+y^2=25");
+        await page.getByRole("button", { name: "Plot" }).click();
+        await expect(page.locator(".graph-plot__canvas svg").first()).toBeVisible();
+    });
+
+    test("plots a polar curve", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("r=1+cos(theta)");
+        await page.getByRole("button", { name: "Plot" }).click();
+        await expect(page.locator(".graph-plot__canvas svg").first()).toBeVisible();
+    });
+
+    test("detects numeric features", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("x^2-4");
+        await page.getByRole("button", { name: "Plot" }).click();
+        await expect(page.locator(".graph-features__list li").first()).toBeVisible();
+    });
+
+    test("fits a regression to csv data", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("CSV data").fill("1,2\n2,4\n3,6");
+        await page.getByRole("button", { name: "Add data" }).click();
+        await expect(page.getByText(/R²/)).toBeVisible();
+    });
+
+    test("zooms with the toolbar", async ({ page }) => {
+        await page.goto("/graph");
+        const xMin = page.getByLabel("X min");
+        await expect(xMin).toHaveValue("-10");
+        await page.getByRole("button", { name: "Zoom in" }).click();
+        await expect(xMin).not.toHaveValue("-10");
     });
 });
