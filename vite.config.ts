@@ -23,8 +23,8 @@ export default defineConfig({
                 ],
             },
             manifest: {
-                name: "OpenMathSolver",
-                short_name: "MathSolver",
+                name: "Lemma",
+                short_name: "Lemma",
                 description: "Offline-first math problem solver",
                 theme_color: "#00A6A6",
                 background_color: "#ffffff",

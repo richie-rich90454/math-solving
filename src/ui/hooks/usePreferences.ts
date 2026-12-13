@@ -36,11 +36,6 @@ export function usePreferences(): {
     latest.current = { theme, fontSize };
 
     useEffect(() => {
-        document.documentElement.dataset.fontSize =
-            fontSize === 14 ? "small" : fontSize === 18 ? "large" : "medium";
-    }, [fontSize]);
-
-    useEffect(() => {
         new PreferencesStore(getAppDb())
             .load()
             .then((saved) => {

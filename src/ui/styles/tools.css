@@ -72,12 +72,24 @@
 
 .tool-input-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 8px;
 }
 
 .tool-input-grid--3 {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tool-input-grid .tool-field,
+.tool-input-grid .fui-Input {
+    min-width: 0;
+    width: 100%;
+}
+
+@media (max-width: 520px) {
+    .tool-input-grid--3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .tool-system {

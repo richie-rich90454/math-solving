@@ -183,7 +183,7 @@ body {
 /* Math -------------------------------------------------------------------- */
 
 .math-block {
-    font-size: var(--app-math-size);
+    font-size: calc(var(--fontSizeBase400, 16px) * 1.35);
     overflow-x: auto;
     overflow-y: hidden;
     padding: 4px 0;
@@ -252,11 +252,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 18px 20px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
 }
 
 .result-card__head {
@@ -304,14 +299,15 @@ body {
     list-style: none;
 }
 
+.step-list__entry {
+    display: block;
+}
+
 .step-list__item {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 10px 14px;
     border-left: 3px solid var(--colorBrandStroke1);
-    border-radius: 0 var(--app-radius-sm) var(--app-radius-sm) 0;
-    background: var(--colorNeutralBackground2);
 }
 
 .step-list__desc {

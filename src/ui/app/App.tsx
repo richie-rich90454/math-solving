@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { FluentProvider } from "@fluentui/react-components";
+import { useEffect, useMemo } from "react";
+import { FluentProvider, type Theme } from "@fluentui/react-components";
 import { AppShell } from "../layout/AppShell.js";
 import { ROUTES } from "../routes.js";
 import { StateMessage } from "../components/StateMessage.js";
@@ -9,12 +9,33 @@ import { usePreferences } from "../hooks/usePreferences.js";
 import { useNotify } from "../lib/toast.js";
 import { darkTheme, lightTheme } from "../theme.js";
 
+function scaleTheme(base: Theme, scale: number): Theme {
+    if (scale === 1) return base;
+    const out: Record<string, unknown> = { ...base };
+    for (const [key, value] of Object.entries(base)) {
+        if (
+            /^(fontSize|lineHeight)/.test(key) &&
+            typeof value === "string" &&
+            value.endsWith("px")
+        ) {
+            out[key] = `${Math.round(parseFloat(value) * scale * 100) / 100}px`;
+        }
+    }
+    return out as unknown as Theme;
+}
+
 export function App(): React.ReactElement {
     const { path, navigate } = useHashRoute();
     const { theme, fontSize, setTheme, setFontSize } = usePreferences();
     const notify = useNotify();
     const route = ROUTES.find((item) => item.path === path) ?? ROUTES[0]!;
     const Page = route.Component;
+
+    const scale = fontSize === 14 ? 0.9 : fontSize === 18 ? 1.15 : 1;
+    const fluentTheme = useMemo(
+        () => scaleTheme(theme === "dark" ? darkTheme : lightTheme, scale),
+        [theme, scale],
+    );
 
     useEffect(() => {
         const onError = (event: ErrorEvent) => {
@@ -33,7 +54,7 @@ export function App(): React.ReactElement {
 
     return (
         <FluentProvider
-            theme={theme === "dark" ? darkTheme : lightTheme}
+            theme={fluentTheme}
             style={{ height: "100%", backgroundColor: "var(--colorNeutralBackground2)" }}
         >
             <AppShell

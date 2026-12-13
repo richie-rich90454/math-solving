@@ -72,6 +72,18 @@ test.describe("tools page", () => {
         await expect(stats.locator(".tool-result")).toContainText("4");
     });
 
+    test("keeps triangle inputs inside the card", async ({ page }) => {
+        await page.goto("/#/tools");
+        const section = page.locator("section[aria-labelledby='tool-triangle']");
+        const card = (await section.boundingBox())!;
+        const fields = section.locator(".tool-input-grid > *");
+        const count = await fields.count();
+        for (let i = 0; i < count; i++) {
+            const box = (await fields.nth(i).boundingBox())!;
+            expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width + 1);
+        }
+    });
+
     test("adds matrices", async ({ page }) => {
         await page.goto("/#/tools");
         const matrix = page.locator("section[aria-labelledby='tool-matrix']");

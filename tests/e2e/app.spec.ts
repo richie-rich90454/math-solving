@@ -31,4 +31,18 @@ test.describe("app shell", () => {
         await page.locator(".ink-panel").getByRole("button", { name: "Clear" }).click();
         await expect(page.locator(".ink-canvas__svg path")).toHaveCount(0);
     });
+
+    test("changes the text size", async ({ page }) => {
+        await page.goto("/#/solve");
+        await page.getByLabel("Math expression").fill("x^2");
+        const block = page.locator(".math-block").first();
+        const before = parseFloat(await block.evaluate((el) => getComputedStyle(el).fontSize));
+        await page.getByRole("button", { name: "Text size" }).click();
+        await page.getByText("Large", { exact: true }).click();
+        await expect
+            .poll(async () =>
+                parseFloat(await block.evaluate((el) => getComputedStyle(el).fontSize)),
+            )
+            .toBeGreaterThan(before);
+    });
 });

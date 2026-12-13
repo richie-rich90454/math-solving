@@ -6,15 +6,6 @@
     --app-radius-md: 12px;
     --app-radius-lg: 16px;
     --app-gap: 16px;
-    --app-math-size: 1.35rem;
-}
-
-[data-font-size="small"] {
-    --app-math-size: 1.15rem;
-}
-
-[data-font-size="large"] {
-    --app-math-size: 1.6rem;
 }
 
 @media (max-width: 899px) {

@@ -3,6 +3,13 @@ import nerdamer from "nerdamer";
 import { toLatex } from "../latex.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
+const TEXT_RESULTS = new Set([
+    "No real solutions",
+    "No solution",
+    "All real numbers",
+    "Infinitely many solutions",
+]);
+
 export class AlgebraSolver {
     solve(expression: string): SolverResult {
         const expr = expression.replace(/\s+/g, "");
@@ -528,6 +535,8 @@ export class AlgebraSolver {
     }
 
     #solutionLatex(raw: string): string {
+        const trimmed = raw.trim();
+        if (TEXT_RESULTS.has(trimmed)) return `\\text{${trimmed}}`;
         const parts = splitTopLevel(raw, ",").map((part) => part.trim());
         const assignments = parts.map((part) => part.match(/^([a-zA-Z])\s*=\s*(.+)$/));
         if (parts.length > 0 && assignments.every((match) => match !== null)) {
