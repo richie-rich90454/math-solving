@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowSwapRegular } from "@fluentui/react-icons";
 import { Button, Dropdown, Field, Input, Option } from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import { StepList } from "../components/StepList.js";
@@ -428,11 +429,10 @@ export function ToolsPage(): React.ReactElement {
                             <Button
                                 appearance="subtle"
                                 className="tool-swap"
+                                icon={<ArrowSwapRegular />}
                                 aria-label="Swap units"
                                 onClick={swapUnits}
-                            >
-                                Swap
-                            </Button>
+                            />
                             <Field label="To" className="tool-field">
                                 <Dropdown
                                     selectedOptions={[toUnit]}

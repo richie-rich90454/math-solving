@@ -5,6 +5,19 @@ body,
     margin: 0;
 }
 
+html {
+    background: #ffffff;
+}
+
+html[data-theme="dark"] {
+    background: #1a1a1a;
+    color-scheme: dark;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+}
+
 body {
     font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -180,6 +193,26 @@ body {
     margin: 0;
 }
 
+.math-block::-webkit-scrollbar,
+.history__list::-webkit-scrollbar,
+.app-main::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+}
+
+.math-block::-webkit-scrollbar-thumb,
+.history__list::-webkit-scrollbar-thumb,
+.app-main::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--colorNeutralStroke1);
+}
+
+.math-block::-webkit-scrollbar-track,
+.history__list::-webkit-scrollbar-track,
+.app-main::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 /* States ------------------------------------------------------------------ */
 
 .state-message {
@@ -234,10 +267,8 @@ body {
 }
 
 .result-card__label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--colorNeutralForeground2);
 }
 

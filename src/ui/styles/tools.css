@@ -45,18 +45,29 @@
 }
 
 .tool-row {
-    display: flex;
-    align-items: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
     gap: 8px;
-    flex-wrap: wrap;
 }
 
 .tool-row .tool-field {
-    flex: 1 1 120px;
+    min-width: 0;
+}
+
+.tool-row .fui-Dropdown {
+    width: 100%;
+    min-width: 0;
+}
+
+.tool-row .fui-Dropdown__button {
+    width: 100%;
+    min-width: 0;
 }
 
 .tool-swap {
-    flex: 0 0 auto;
+    width: 36px;
+    min-width: 36px;
 }
 
 .tool-input-grid {

@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { FluentProvider } from "@fluentui/react-components";
 import { AppShell } from "../layout/AppShell.js";
 import { ROUTES } from "../routes.js";
+import { StateMessage } from "../components/StateMessage.js";
+import { Suspense } from "react";
 import { useHashRoute } from "../hooks/useHashRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
 import { useNotify } from "../lib/toast.js";
@@ -43,7 +45,15 @@ export function App(): React.ReactElement {
                 fontSize={fontSize}
                 onFontSize={setFontSize}
             >
-                <Page />
+                <Suspense
+                    fallback={
+                        <div className="page">
+                            <StateMessage kind="loading" title="Loading" />
+                        </div>
+                    }
+                >
+                    <Page />
+                </Suspense>
             </AppShell>
         </FluentProvider>
     );

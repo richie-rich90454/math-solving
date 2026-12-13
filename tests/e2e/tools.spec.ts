@@ -46,4 +46,36 @@ test.describe("tools page", () => {
         await system.getByRole("button", { name: "Solve" }).click();
         await expect(system.locator(".tool-result").first()).toContainText("x = 1");
     });
+
+    test("swaps converter units", async ({ page }) => {
+        await page.goto("/#/tools");
+        const units = page.locator("section[aria-labelledby='tool-units']");
+        await units.getByRole("button", { name: "Swap units" }).click();
+        await expect(units.locator(".tool-result")).toContainText("1 km = 1000 m");
+    });
+
+    test("lays out the converter controls without overlap", async ({ page }) => {
+        await page.goto("/#/tools");
+        const cells = page.locator("section[aria-labelledby='tool-units'] .tool-row > *");
+        const from = (await cells.nth(0).boundingBox())!;
+        const swap = (await cells.nth(1).boundingBox())!;
+        const to = (await cells.nth(2).boundingBox())!;
+        expect(from.x + from.width).toBeLessThanOrEqual(swap.x + 1);
+        expect(swap.x + swap.width).toBeLessThanOrEqual(to.x + 1);
+    });
+
+    test("calculates statistics", async ({ page }) => {
+        await page.goto("/#/tools");
+        const stats = page.locator("section[aria-labelledby='tool-stats']");
+        await stats.getByLabel("Numbers").fill("2, 4, 6");
+        await stats.getByRole("button", { name: "Calculate" }).click();
+        await expect(stats.locator(".tool-result")).toContainText("4");
+    });
+
+    test("adds matrices", async ({ page }) => {
+        await page.goto("/#/tools");
+        const matrix = page.locator("section[aria-labelledby='tool-matrix']");
+        await matrix.getByRole("button", { name: "Calculate" }).click();
+        await expect(matrix.locator(".tool-result-matrix")).toBeVisible();
+    });
 });

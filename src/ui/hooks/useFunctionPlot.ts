@@ -24,6 +24,12 @@ export function useFunctionPlot(
     const [error, setError] = useState("");
     const configRef = useRef<GraphConfig | null>(null);
     const lastSizeRef = useRef({ width: 0, height: 0 });
+    const chartRef = useRef<{
+        meta?: {
+            xScale?: { domain(): number[] };
+            yScale?: { domain(): number[] };
+        };
+    } | null>(null);
 
     const draw = useCallback(
         (config: GraphConfig): void => {
@@ -35,7 +41,7 @@ export function useFunctionPlot(
 
             container.replaceChildren();
             try {
-                functionPlot({
+                chartRef.current = functionPlot({
                     target: container,
                     width,
                     height,
@@ -49,7 +55,7 @@ export function useFunctionPlot(
                         graphType: "polyline",
                         color: COLORS[index % COLORS.length] ?? COLORS[0],
                     })),
-                });
+                }) as unknown as typeof chartRef.current;
                 setError("");
             } catch (cause) {
                 setError(cause instanceof Error ? cause.message : String(cause));
@@ -80,12 +86,24 @@ export function useFunctionPlot(
             if (Math.abs(width - last.width) < 1 && Math.abs(height - last.height) < 1) return;
 
             lastSizeRef.current = { width, height };
-            draw(config);
+            const chart = chartRef.current;
+            const xDomain = chart?.meta?.xScale?.domain?.();
+            const yDomain = chart?.meta?.yScale?.domain?.();
+            const next: GraphConfig =
+                xDomain && yDomain && xDomain.length === 2 && yDomain.length === 2
+                    ? {
+                          ...config,
+                          xRange: [xDomain[0]!, xDomain[1]!],
+                          yRange: [yDomain[0]!, yDomain[1]!],
+                      }
+                    : config;
+            draw(next);
         });
 
         observer.observe(container);
         return () => {
             observer.disconnect();
+            chartRef.current = null;
             container.replaceChildren();
         };
     }, [containerRef, draw]);

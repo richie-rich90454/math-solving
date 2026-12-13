@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScanCapture } from "../../input/ScanCapture.js";
+import type { ScanCapture } from "../../input/ScanCapture.js";
 
 export interface OcrState {
     busy: boolean;
@@ -22,8 +22,9 @@ export function useTesseract(): OcrState {
         [],
     );
 
-    const getCapture = (): ScanCapture => {
+    const getCapture = async (): Promise<ScanCapture> => {
         if (!capture.current) {
+            const { ScanCapture } = await import("../../input/ScanCapture.js");
             capture.current = new ScanCapture();
             capture.current.onProgress((p) => setProgress(p));
         }
@@ -36,7 +37,7 @@ export function useTesseract(): OcrState {
             setProgress(0);
             setError("");
             try {
-                const text = await task(getCapture());
+                const text = await task(await getCapture());
                 if (!text) {
                     setError("No text was found in that image.");
                     return null;

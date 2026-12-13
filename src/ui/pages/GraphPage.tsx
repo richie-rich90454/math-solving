@@ -67,7 +67,7 @@ export function GraphPage(): React.ReactElement {
                 xRange: [Number(fields.xMin), Number(fields.xMax)],
                 yRange: [Number(fields.yMin), Number(fields.yMax)],
                 showGrid: true,
-                showLabels: true,
+                showLabels: false,
             });
         },
         [plot],
@@ -149,6 +149,12 @@ export function GraphPage(): React.ReactElement {
             >
                 <div className="graph-plot">
                     <div ref={containerRef} className="graph-plot__canvas" />
+                    <span className="graph-plot__axis graph-plot__axis--x" aria-hidden="true">
+                        x
+                    </span>
+                    <span className="graph-plot__axis graph-plot__axis--y" aria-hidden="true">
+                        y
+                    </span>
                     {expressions.length === 0 ? (
                         <div className="graph-plot__empty">
                             <StateMessage

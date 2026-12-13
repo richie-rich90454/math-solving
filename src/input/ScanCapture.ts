@@ -1,5 +1,15 @@
-import { createWorker } from "tesseract.js";
+import { createWorker, PSM } from "tesseract.js";
 import { TESSERACT_PATHS } from "./tesseractConfig.js";
+import { preprocessForOcr } from "./imagePreprocess.js";
+
+function loadImage(source: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not load the image."));
+        image.src = source;
+    });
+}
 
 export class ScanCapture {
     #worker: Awaited<ReturnType<typeof createWorker>> | null = null;
@@ -14,6 +24,7 @@ export class ScanCapture {
                 }
             },
         });
+        await this.#worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
     }
 
     onProgress(cb: (p: number) => void): void {
@@ -21,11 +32,9 @@ export class ScanCapture {
     }
 
     async recognizeFromFile(file: File): Promise<string> {
-        if (!this.#worker) await this.init();
         const imageUrl = URL.createObjectURL(file);
         try {
-            const { data } = await this.#worker!.recognize(imageUrl);
-            return data.text.trim();
+            return await this.recognizeFromDataUrl(imageUrl);
         } finally {
             URL.revokeObjectURL(imageUrl);
         }
@@ -33,27 +42,44 @@ export class ScanCapture {
 
     async recognizeFromDataUrl(dataUrl: string): Promise<string> {
         if (!this.#worker) await this.init();
-        const { data } = await this.#worker!.recognize(dataUrl);
+        const prepared = await this.#preprocess(dataUrl);
+        const { data } = await this.#worker!.recognize(prepared);
         return data.text.trim();
     }
 
     async recognizeFromCamera(video: HTMLVideoElement): Promise<string> {
-        if (!this.#worker) await this.init();
         const canvas = document.createElement("canvas");
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         canvas.getContext("2d")!.drawImage(video, 0, 0);
-        const blob = await new Promise<Blob>((resolve) =>
-            canvas.toBlob((b) => resolve(b!), "image/png"),
-        );
-        const url = URL.createObjectURL(blob);
-        const { data } = await this.#worker!.recognize(url);
-        URL.revokeObjectURL(url);
-        return data.text.trim();
+        return this.recognizeFromDataUrl(canvas.toDataURL("image/png"));
     }
 
     async terminate(): Promise<void> {
         await this.#worker?.terminate();
         this.#worker = null;
+    }
+
+    async #preprocess(source: string): Promise<string> {
+        const image = await loadImage(source);
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth || image.width;
+        canvas.height = image.naturalHeight || image.height;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0);
+
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const processed = preprocessForOcr(pixels);
+        canvas.width = processed.width;
+        canvas.height = processed.height;
+        const out = canvas.getContext("2d")!;
+        out.putImageData(
+            new ImageData(new Uint8ClampedArray(processed.data), processed.width, processed.height),
+            0,
+            0,
+        );
+        return canvas.toDataURL("image/png");
     }
 }

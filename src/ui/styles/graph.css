@@ -59,3 +59,51 @@
     border-radius: var(--app-radius-md);
     background: var(--colorNeutralBackground1);
 }
+
+.graph-plot__axis {
+    position: absolute;
+    z-index: 1;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--colorNeutralBackground1);
+    color: var(--colorNeutralForeground3);
+    font-size: 12px;
+    font-style: italic;
+    pointer-events: none;
+}
+
+.graph-plot__axis--x {
+    right: 12px;
+    bottom: 28px;
+}
+
+.graph-plot__axis--y {
+    left: 12px;
+    top: 28px;
+}
+
+.graph-plot__canvas svg text {
+    fill: var(--colorNeutralForeground2);
+}
+
+.graph-plot__canvas svg .axis path,
+.graph-plot__canvas svg .axis line {
+    stroke: var(--colorNeutralStroke1);
+}
+
+.graph-plot__canvas svg .grid line {
+    stroke: var(--colorNeutralStroke3);
+}
+
+.graph-plot__canvas svg .origin {
+    stroke: var(--colorNeutralStroke1);
+}
+
+.graph-plot__canvas svg .tip line {
+    stroke: var(--colorNeutralStroke1);
+}
+
+.graph-plot__canvas svg .tip circle {
+    fill: var(--colorBrandBackground);
+    stroke: var(--colorNeutralBackground1);
+}

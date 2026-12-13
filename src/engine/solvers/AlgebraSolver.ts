@@ -1,12 +1,13 @@
 import Algebrite from "algebrite";
 import nerdamer from "nerdamer";
+import { toLatex } from "../latex.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 export class AlgebraSolver {
     solve(expression: string): SolverResult {
         const expr = expression.replace(/\s+/g, "");
         const steps: SolutionStep[] = [];
-        const inputLatex = this.#toLatex(expression);
+        const inputLatex = toLatex(expression);
 
         if (expr.includes("=")) {
             return this.#solveEquation(expr, steps, inputLatex);
@@ -23,7 +24,7 @@ export class AlgebraSolver {
             index: 0,
             description: "Move all terms to left side",
             expression: `(${lhs}) - (${rhs}) = 0`,
-            latex: `${this.#toLatex(lhs)} - (${this.#toLatex(rhs)}) = 0`,
+            latex: `${toLatex(lhs)} - (${toLatex(rhs)}) = 0`,
         });
 
         const simpExpr = `${lhs} - (${rhs})`;
@@ -33,7 +34,7 @@ export class AlgebraSolver {
                 index: 1,
                 description: "Simplify",
                 expression: simplified.value,
-                latex: this.#toLatex(simplified.value),
+                latex: toLatex(simplified.value),
             });
         }
 
@@ -79,7 +80,7 @@ export class AlgebraSolver {
             return {
                 expression: eq,
                 latex: inputLatex,
-                resultLatex: this.#toLatex(solution),
+                resultLatex: this.#solutionLatex(solution),
                 steps,
                 raw: solution,
             };
@@ -89,7 +90,7 @@ export class AlgebraSolver {
         const result: SolverResult = {
             expression: eq,
             latex: inputLatex,
-            resultLatex: this.#toLatex(solved.value || "?"),
+            resultLatex: this.#solutionLatex(solved.value || "?"),
             steps,
             raw: solved.value,
         };
@@ -119,8 +120,8 @@ export class AlgebraSolver {
             }
             return {
                 expression: expr,
-                latex: this.#toLatex(expr),
-                resultLatex: `${coeff}x${exp} \\cdot (${this.#toLatex(inner)}) = 0`,
+                latex: toLatex(expr),
+                resultLatex: `${coeff}x${exp} \\cdot (${toLatex(inner)}) = 0`,
                 steps: parentSteps,
                 raw: `${coeff}x${exp}(${inner})`,
                 alternate: {
@@ -198,7 +199,7 @@ export class AlgebraSolver {
         parentSteps: SolutionStep[],
     ): SolverResult {
         const altSteps: SolutionStep[] = [];
-        const factoredLatex = `${factor} \\cdot (${this.#toLatex(inner)}) = 0`;
+        const factoredLatex = `${factor} \\cdot (${toLatex(inner)}) = 0`;
         altSteps.push({
             index: 0,
             description: `Factor out ${factor}`,
@@ -229,7 +230,7 @@ export class AlgebraSolver {
             });
             return {
                 expression: _orig,
-                latex: this.#toLatex(_orig),
+                latex: toLatex(_orig),
                 resultLatex: factoredLatex,
                 steps: parentSteps,
                 raw: `${factor}(${inner})`,
@@ -244,7 +245,7 @@ export class AlgebraSolver {
 
         return {
             expression: _orig,
-            latex: this.#toLatex(_orig),
+            latex: toLatex(_orig),
             resultLatex: factoredLatex,
             steps: parentSteps,
             raw: `${factor}(${inner})`,
@@ -282,7 +283,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: `Take log: x = ln(${b})/ln(${a})`,
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return String(x);
             }
@@ -300,7 +301,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: `x = ln(${b})`,
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return String(x);
             }
@@ -330,7 +331,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return r;
             }
@@ -349,7 +350,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: `10^${n} = ${this.#fmtNum(x)}`,
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return r;
             }
@@ -368,7 +369,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return r;
             }
@@ -383,7 +384,7 @@ export class AlgebraSolver {
                 index: steps.length,
                 description: `Solve ${a}x + ${b} = 0`,
                 expression: r,
-                latex: this.#toLatex(r),
+                latex: toLatex(r),
             });
             return String(x);
         }
@@ -412,7 +413,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: "Take square root",
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return r;
             }
@@ -434,7 +435,7 @@ export class AlgebraSolver {
                     index: steps.length,
                     description: "Apply quadratic formula",
                     expression: r,
-                    latex: this.#toLatex(r),
+                    latex: toLatex(r),
                 });
                 return r;
             }
@@ -454,13 +455,14 @@ export class AlgebraSolver {
             rootsRaw.value !== "[]" &&
             !rootsRaw.value.startsWith("Stop")
         ) {
+            const formatted = this.#formatRoots(rootsRaw.value);
             steps.push({
                 index: steps.length,
                 description: "Find roots",
-                expression: rootsRaw.value,
-                latex: this.#toLatex(rootsRaw.value),
+                expression: formatted,
+                latex: this.#solutionLatex(formatted),
             });
-            return rootsRaw.value;
+            return formatted;
         }
 
         const cas = this.#solveWithNerdamer(cleaned, steps);
@@ -485,7 +487,7 @@ export class AlgebraSolver {
                 index: steps.length,
                 description: `Solve for ${variable}`,
                 expression: result,
-                latex: this.#toLatex(result),
+                latex: this.#solutionLatex(result),
             });
             return result;
         } catch {
@@ -502,6 +504,38 @@ export class AlgebraSolver {
             .replace(/\b(e|pi|i)\b/gi, "");
         const m = cleaned.match(/[a-zA-Z]/);
         return m ? m[0] : null;
+    }
+
+    #formatRoots(value: string): string {
+        const inner = value.trim().replace(/^\[/, "").replace(/\]$/, "");
+        const unique = [
+            ...new Set(
+                splitTopLevel(inner, ",")
+                    .map((part) => part.trim())
+                    .filter(Boolean),
+            ),
+        ];
+        if (unique.length === 0) return value;
+        return unique.map((root) => `x = ${root}`).join(", ");
+    }
+
+    #rootLatex(root: string): string {
+        try {
+            return String(nerdamer(root).toTeX());
+        } catch {
+            return toLatex(root);
+        }
+    }
+
+    #solutionLatex(raw: string): string {
+        const parts = splitTopLevel(raw, ",").map((part) => part.trim());
+        const assignments = parts.map((part) => part.match(/^([a-zA-Z])\s*=\s*(.+)$/));
+        if (parts.length > 0 && assignments.every((match) => match !== null)) {
+            return assignments
+                .map((match) => `${match![1]} = ${this.#rootLatex(match![2]!)}`)
+                .join(" \\quad ");
+        }
+        return toLatex(raw);
     }
 
     #parseLinear(expr: string): { a: number; b: number } | null {
@@ -579,12 +613,12 @@ export class AlgebraSolver {
                 index: 0,
                 description: "Evaluate",
                 expression: numResult,
-                latex: this.#toLatex(numResult),
+                latex: toLatex(numResult),
             });
             return {
                 expression: expr,
                 latex: inputLatex,
-                resultLatex: this.#toLatex(numResult),
+                resultLatex: toLatex(numResult),
                 steps,
                 raw: numResult,
             };
@@ -592,17 +626,17 @@ export class AlgebraSolver {
 
         const sim = this.#safeAlg(`simplify(${expr})`);
         let result = expr;
-        let resultLatex = this.#toLatex(expr);
+        let resultLatex = toLatex(expr);
 
         if (!sim.err && sim.value !== "nil") {
             steps.push({
                 index: 0,
                 description: "Simplify",
                 expression: sim.value,
-                latex: this.#toLatex(sim.value),
+                latex: toLatex(sim.value),
             });
             result = sim.value;
-            resultLatex = this.#toLatex(sim.value);
+            resultLatex = toLatex(sim.value);
         } else {
             const fac = this.#safeAlg(`factor(${expr})`);
             if (!fac.err && fac.value !== "nil") {
@@ -610,10 +644,10 @@ export class AlgebraSolver {
                     index: 0,
                     description: "Factor",
                     expression: fac.value,
-                    latex: this.#toLatex(fac.value),
+                    latex: toLatex(fac.value),
                 });
                 result = fac.value;
-                resultLatex = this.#toLatex(fac.value);
+                resultLatex = toLatex(fac.value);
             }
         }
 
@@ -659,11 +693,22 @@ export class AlgebraSolver {
             return { value: "", err: String(e) };
         }
     }
+}
 
-    #toLatex(expr: string): string {
-        return String(expr)
-            .replace(/\^(\S+)/g, "^{$1}")
-            .replace(/\*/g, " \\cdot ")
-            .replace(/pi/gi, "\\pi");
+function splitTopLevel(input: string, separator: string): string[] {
+    const out: string[] = [];
+    let depth = 0;
+    let current = "";
+    for (const ch of input) {
+        if (ch === "(" || ch === "[" || ch === "{") depth++;
+        if (ch === ")" || ch === "]" || ch === "}") depth--;
+        if (ch === separator && depth === 0) {
+            out.push(current);
+            current = "";
+        } else {
+            current += ch;
+        }
     }
+    if (current) out.push(current);
+    return out;
 }

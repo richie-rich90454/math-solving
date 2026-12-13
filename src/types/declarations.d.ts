@@ -8,6 +8,7 @@ declare module "algebrite" {
 declare module "nerdamer" {
     interface NerdamerExpr {
         evaluate(): { toString(): string };
+        toTeX(): string;
     }
     function nerdamer(expr: string, ...args: unknown[]): NerdamerExpr;
     namespace nerdamer {

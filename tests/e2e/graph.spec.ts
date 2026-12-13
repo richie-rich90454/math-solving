@@ -19,4 +19,11 @@ test.describe("graph page", () => {
         await page.getByLabel("X max").fill("-10");
         await expect(page.getByText("Check the ranges")).toBeVisible();
     });
+
+    test("draws its own axis labels", async ({ page }) => {
+        await page.goto("/#/graph");
+        await expect(page.locator(".graph-plot__axis--x")).toHaveText("x");
+        await expect(page.locator(".graph-plot__axis--y")).toHaveText("y");
+        await expect(page.locator(".graph-plot__canvas svg .axis .label")).toHaveCount(0);
+    });
 });

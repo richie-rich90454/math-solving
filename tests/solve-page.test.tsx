@@ -39,6 +39,6 @@ describe("Navigation", () => {
         const user = userEvent.setup();
         render(<App />);
         await user.click(screen.getByRole("tab", { name: "Tools" }));
-        expect(screen.getByRole("heading", { name: "Tools" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Tools" })).toBeInTheDocument();
     });
 });

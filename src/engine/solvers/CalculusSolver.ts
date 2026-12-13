@@ -1,4 +1,5 @@
 import Algebrite from "algebrite";
+import { toLatex } from "../latex.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 export class CalculusSolver {
@@ -14,7 +15,7 @@ export class CalculusSolver {
                 .replace(/\s+/g, "");
             const r = this.#derivativeWithFallback(fn);
             result = r.expr;
-            resultLatex = `\\frac{d}{dx}(${this.#toLatex(fn)}) = ${r.latex}`;
+            resultLatex = `\\frac{d}{dx}(${toLatex(fn)}) = ${r.latex}`;
             steps.push({
                 index: 0,
                 description: `Differentiate ${fn}`,
@@ -40,8 +41,8 @@ export class CalculusSolver {
 
         return {
             expression,
-            latex: this.#toLatex(expression),
-            resultLatex: resultLatex || this.#toLatex(expression),
+            latex: toLatex(expression),
+            resultLatex: resultLatex || toLatex(expression),
             steps,
             raw: result,
         };
@@ -158,7 +159,7 @@ export class CalculusSolver {
                 const combined = this.#combine(
                     pieces.map((p) => ({ sign: p.sign, expr: p.r.expr })),
                 );
-                return { expr: combined, latex: this.#toLatex(combined) };
+                return { expr: combined, latex: toLatex(combined) };
             }
         }
 
@@ -176,7 +177,7 @@ export class CalculusSolver {
                 const combined = this.#combine(
                     pieces.map((p) => ({ sign: p.sign, expr: p.r.expr })),
                 );
-                return { expr: combined, latex: this.#toLatex(combined) };
+                return { expr: combined, latex: toLatex(combined) };
             }
         }
 
@@ -237,15 +238,9 @@ export class CalculusSolver {
             const raw = String(Algebrite.run(cmd));
             if (!raw || raw.startsWith("Stop") || raw === "nil") return null;
             const expr = raw.replace(/\s+/g, "").replace(/\*/g, "");
-            return { expr, latex: this.#toLatex(expr) };
+            return { expr, latex: toLatex(expr) };
         } catch {
             return null;
         }
-    }
-
-    #toLatex(expr: string): string {
-        return String(expr)
-            .replace(/\^(\S+)/g, "^{$1}")
-            .replace(/\*/g, " \\cdot ");
     }
 }
