@@ -34,7 +34,7 @@ export function useServiceWorkerUpdate(): ServiceWorkerUpdate {
 
     const applyUpdate = useCallback(() => {
         setUpdateAvailable(false);
-        void updateRef.current?.(true);
+        updateRef.current?.(true).catch(() => {});
     }, []);
 
     return { updateAvailable, applyUpdate };

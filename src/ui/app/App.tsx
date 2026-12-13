@@ -10,6 +10,7 @@ import {
 import { AppShell } from "../layout/AppShell.js";
 import { NAV_ROUTES, ROUTES } from "../routes.js";
 import { CommandPalette } from "../components/CommandPalette.js";
+import { ErrorBoundary } from "../components/ErrorBoundary.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { Suspense } from "react";
 import { usePathRoute } from "../hooks/usePathRoute.js";
@@ -88,15 +89,17 @@ export function App(): React.ReactElement {
                 fontSize={fontSize}
                 onFontSize={setFontSize}
             >
-                <Suspense
-                    fallback={
-                        <div className="page">
-                            <StateMessage kind="loading" title="Loading" />
-                        </div>
-                    }
-                >
-                    <Page />
-                </Suspense>
+                <ErrorBoundary key={route.path}>
+                    <Suspense
+                        fallback={
+                            <div className="page">
+                                <StateMessage kind="loading" title="Loading" />
+                            </div>
+                        }
+                    >
+                        <Page />
+                    </Suspense>
+                </ErrorBoundary>
             </AppShell>
             {updateAvailable ? (
                 <MessageBar

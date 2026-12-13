@@ -214,16 +214,20 @@ export function SolvePage(): React.ReactElement {
     useEffect(() => {
         let active = true;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        void import("../lib/shareSolution.js").then((m) => {
-            const shared = m.decodeShare(window.location.search);
-            if (!active || !shared) return;
-            setExpression(shared.q);
-            setCategory(shared.category);
-            // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
-            timer = setTimeout(() => {
-                void solveExpression(shared.q, shared.category);
-            }, 0);
-        });
+        void import("../lib/shareSolution.js")
+            .then((m) => {
+                const shared = m.decodeShare(window.location.search);
+                if (!active || !shared) return;
+                setExpression(shared.q);
+                setCategory(shared.category);
+                // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
+                timer = setTimeout(() => {
+                    void solveExpression(shared.q, shared.category);
+                }, 0);
+            })
+            .catch(() => {
+                // The sharing module failed to load; the page still works without it.
+            });
         return () => {
             active = false;
             if (timer) clearTimeout(timer);
@@ -616,12 +620,23 @@ export function SolvePage(): React.ReactElement {
                                     icon={<ShareRegular />}
                                     aria-label="Share"
                                     onClick={() => {
-                                        void import("../lib/shareSolution.js").then((m) =>
-                                            copy(
-                                                m.shareUrl(expression, category as ShareCategory),
-                                                "Link copied",
-                                            ),
-                                        );
+                                        void import("../lib/shareSolution.js")
+                                            .then((m) =>
+                                                copy(
+                                                    m.shareUrl(
+                                                        expression,
+                                                        category as ShareCategory,
+                                                    ),
+                                                    "Link copied",
+                                                ),
+                                            )
+                                            .catch(() =>
+                                                notify(
+                                                    "Could not share",
+                                                    "The sharing module could not be loaded.",
+                                                    "error",
+                                                ),
+                                            );
                                     }}
                                 >
                                     Share
@@ -649,12 +664,20 @@ export function SolvePage(): React.ReactElement {
                                     size="small"
                                     icon={<ArrowDownloadRegular />}
                                     aria-label="Download .tex"
-                                    onClick={() =>
-                                        downloadTex(
-                                            "solution.tex",
-                                            solutionToTex(expression, exportable),
-                                        )
-                                    }
+                                    onClick={() => {
+                                        try {
+                                            downloadTex(
+                                                "solution.tex",
+                                                solutionToTex(expression, exportable),
+                                            );
+                                        } catch {
+                                            notify(
+                                                "Could not download",
+                                                "Your browser blocked the file download.",
+                                                "error",
+                                            );
+                                        }
+                                    }}
                                 >
                                     .tex
                                 </Button>

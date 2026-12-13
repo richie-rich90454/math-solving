@@ -7,10 +7,17 @@ let katex: Katex | null = null;
 let katexPromise: Promise<Katex> | null = null;
 
 function loadKatex(): Promise<Katex> {
-    return (katexPromise ??= import("katex").then((m) => {
-        katex = m.default;
-        return katex;
-    }));
+    return (katexPromise ??= import("katex").then(
+        (m) => {
+            katex = m.default;
+            return katex;
+        },
+        (error: unknown) => {
+            // Do not cache a failed chunk load: a later render may succeed.
+            katexPromise = null;
+            throw error;
+        },
+    ));
 }
 
 export function MathBlock({

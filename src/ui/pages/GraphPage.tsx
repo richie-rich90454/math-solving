@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Checkbox, Field, Input, Slider } from "@fluentui/react-components";
+import {
+    Button,
+    Checkbox,
+    Dropdown,
+    Field,
+    Input,
+    Option,
+    Slider,
+    Textarea,
+} from "@fluentui/react-components";
 import {
     AddRegular,
     ArrowResetRegular,
@@ -436,9 +445,13 @@ export function GraphPage(): React.ReactElement {
     };
 
     const exportSvg = (): void => {
-        const container = containerRef.current;
-        const ok = container ? downloadSvg(container, "graph.svg") : false;
-        setExportNote(ok ? "SVG exported." : "Nothing to export yet.");
+        try {
+            const container = containerRef.current;
+            const ok = container ? downloadSvg(container, "graph.svg") : false;
+            setExportNote(ok ? "SVG exported." : "Nothing to export yet.");
+        } catch {
+            setExportNote("Could not export the graph.");
+        }
     };
 
     const exportPng = async (): Promise<void> => {
@@ -459,8 +472,12 @@ export function GraphPage(): React.ReactElement {
                 ...tableColumns.map((column) => formatNumber(column.values[index] ?? NaN, 4)),
             ]),
         );
-        downloadCsv(content, "table.csv");
-        setExportNote("Table exported as CSV.");
+        try {
+            downloadCsv(content, "table.csv");
+            setExportNote("Table exported as CSV.");
+        } catch {
+            setExportNote("Could not export the table.");
+        }
     };
 
     const rangeFields: { key: keyof RangeFields; label: string }[] = [
@@ -643,7 +660,9 @@ export function GraphPage(): React.ReactElement {
                             appearance="subtle"
                             size="small"
                             onClick={() => {
-                                void exportPng();
+                                void exportPng().catch(() =>
+                                    setExportNote("Could not export the plot."),
+                                );
                             }}
                         >
                             Export PNG
@@ -751,12 +770,12 @@ export function GraphPage(): React.ReactElement {
 
                 <ResultCard label="Data & regression">
                     <Field label="CSV data (x,y per row)">
-                        <textarea
-                            className="graph-csv__input"
+                        <Textarea
                             value={csvText}
                             aria-label="CSV data"
                             placeholder={"x,y\n1,2\n2,4\n3,9"}
-                            onChange={(event) => setCsvText(event.target.value)}
+                            style={{ width: "100%", minHeight: 92 }}
+                            onChange={(_, data) => setCsvText(data.value)}
                         />
                     </Field>
                     <div className="graph-csv__actions">
@@ -765,18 +784,21 @@ export function GraphPage(): React.ReactElement {
                             Clear data
                         </Button>
                         <Field label="Regression">
-                            <select
-                                className="graph-select"
-                                aria-label="Regression"
-                                value={regressionKind}
-                                onChange={(event) =>
-                                    setRegressionKind(event.target.value as RegressionKind)
+                            <Dropdown
+                                selectedOptions={[regressionKind]}
+                                value={
+                                    regressionKind.charAt(0).toUpperCase() + regressionKind.slice(1)
                                 }
+                                onOptionSelect={(_, data) => {
+                                    if (data.optionValue) {
+                                        setRegressionKind(data.optionValue as RegressionKind);
+                                    }
+                                }}
                             >
-                                <option value="linear">Linear</option>
-                                <option value="quadratic">Quadratic</option>
-                                <option value="exponential">Exponential</option>
-                            </select>
+                                <Option value="linear">Linear</Option>
+                                <Option value="quadratic">Quadratic</Option>
+                                <Option value="exponential">Exponential</Option>
+                            </Dropdown>
                         </Field>
                     </div>
                     {csvError ? (

@@ -9,10 +9,17 @@ let engineCtor: SolverEngineCtor | null = null;
 let engineLoad: Promise<SolverEngineCtor> | null = null;
 
 function loadEngine(): Promise<SolverEngineCtor> {
-    return (engineLoad ??= import("./SolverEngine.js").then((m) => {
-        engineCtor = m.SolverEngine;
-        return m.SolverEngine;
-    }));
+    return (engineLoad ??= import("./SolverEngine.js").then(
+        (m) => {
+            engineCtor = m.SolverEngine;
+            return m.SolverEngine;
+        },
+        (error: unknown) => {
+            // Do not cache a failed chunk load: a later attempt may succeed.
+            engineLoad = null;
+            throw error;
+        },
+    ));
 }
 
 interface Pending {
@@ -35,7 +42,7 @@ export class SolverClient {
 
     constructor() {
         // No worker (tests, SSR): warm the lazy engine so the fallback path stays synchronous.
-        if (typeof Worker === "undefined") void loadEngine();
+        if (typeof Worker === "undefined") void loadEngine().catch(() => {});
     }
 
     solve(expression: string, category?: SolverCategory, timeoutMs = 10000): Promise<SolverResult> {

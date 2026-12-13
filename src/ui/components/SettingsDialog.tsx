@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import {
     Button,
+    Card,
     Dialog,
     DialogActions,
     DialogBody,
@@ -10,6 +11,7 @@ import {
     Radio,
     RadioGroup,
     Switch,
+    Text,
 } from "@fluentui/react-components";
 import { APP_DB_STORES, getAppDb } from "../../storage/appDb.js";
 import type { StorageBackend } from "../../storage/IndexedDBManager.js";
@@ -121,113 +123,119 @@ export function SettingsDialog({
     };
 
     return (
-        <>
-            <Dialog
-                open={open}
-                onOpenChange={(_, data) => {
-                    if (!data.open) onClose();
-                }}
+        <Dialog
+            open={open}
+            onOpenChange={(_, data) => {
+                if (!data.open) onClose();
+            }}
+        >
+            <DialogSurface
+                aria-label="Settings"
+                // Tabster can transiently aria-hide the active surface right
+                // after it opens; this documented escape hatch keeps the
+                // dialog readable for assistive tech.
+                data-tabster-never-hide=""
             >
-                <DialogSurface aria-label="Settings">
-                    <DialogBody>
-                        <DialogTitle>Settings</DialogTitle>
-                        <DialogContent>
-                            <section className="settings__section" aria-label="Appearance">
-                                <h3 className="settings__heading">Appearance</h3>
-                                <Switch
-                                    label="Dark theme"
-                                    checked={theme === "dark"}
-                                    onChange={onToggleTheme}
-                                />
-                                <RadioGroup
-                                    aria-label="Text size"
-                                    value={String(fontSize)}
-                                    onChange={(_, data) => {
-                                        const next = Number(data.value);
-                                        if (isFontSize(next)) onFontSize(next);
-                                    }}
+                <DialogBody>
+                    <DialogTitle>Settings</DialogTitle>
+                    <DialogContent>
+                        <section className="settings__section" aria-label="Appearance">
+                            <h3 className="settings__heading">Appearance</h3>
+                            <Switch
+                                label="Dark theme"
+                                checked={theme === "dark"}
+                                onChange={onToggleTheme}
+                            />
+                            <RadioGroup
+                                aria-label="Text size"
+                                value={String(fontSize)}
+                                onChange={(_, data) => {
+                                    const next = Number(data.value);
+                                    if (isFontSize(next)) onFontSize(next);
+                                }}
+                            >
+                                {FONT_SIZES.map((size) => (
+                                    <Radio
+                                        key={size.value}
+                                        value={String(size.value)}
+                                        label={size.label}
+                                    />
+                                ))}
+                            </RadioGroup>
+                        </section>
+                        <section className="settings__section" aria-label="Data">
+                            <h3 className="settings__heading">Data</h3>
+                            <div className="settings__actions">
+                                <Button onClick={handleExport} disabled={busy}>
+                                    Export snapshot
+                                </Button>
+                                <Button onClick={() => fileInput.current?.click()} disabled={busy}>
+                                    Import snapshot
+                                </Button>
+                                <Button
+                                    appearance="subtle"
+                                    onClick={() => setConfirmClear(true)}
+                                    disabled={busy}
                                 >
-                                    {FONT_SIZES.map((size) => (
-                                        <Radio
-                                            key={size.value}
-                                            value={String(size.value)}
-                                            label={size.label}
-                                        />
-                                    ))}
-                                </RadioGroup>
-                            </section>
-                            <section className="settings__section" aria-label="Data">
-                                <h3 className="settings__heading">Data</h3>
-                                <div className="settings__actions">
-                                    <Button onClick={handleExport} disabled={busy}>
-                                        Export snapshot
-                                    </Button>
-                                    <Button
-                                        onClick={() => fileInput.current?.click()}
-                                        disabled={busy}
+                                    Clear local data
+                                </Button>
+                            </div>
+                            <input
+                                ref={fileInput}
+                                type="file"
+                                accept="application/json,.json"
+                                aria-label="Snapshot file"
+                                className="settings__file"
+                                onChange={(event) => {
+                                    handleImport(event.target.files?.[0]);
+                                    event.target.value = "";
+                                }}
+                            />
+                            {status ? (
+                                <p
+                                    role={status.intent === "error" ? "alert" : "status"}
+                                    className={`settings__status settings__status--${status.intent}`}
+                                >
+                                    {status.message}
+                                </p>
+                            ) : null}
+                            {confirmClear ? (
+                                <Card
+                                    appearance="filled-alternative"
+                                    role="alertdialog"
+                                    aria-label="Clear local data?"
+                                    style={{ gap: 8 }}
+                                >
+                                    <Text weight="semibold">Clear local data?</Text>
+                                    <Text>
+                                        This deletes saved history, practice sessions and
+                                        preferences from this device. It cannot be undone.
+                                    </Text>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            gap: 8,
+                                            justifyContent: "flex-end",
+                                        }}
                                     >
-                                        Import snapshot
-                                    </Button>
-                                    <Button
-                                        appearance="subtle"
-                                        onClick={() => setConfirmClear(true)}
-                                        disabled={busy}
-                                    >
-                                        Clear local data
-                                    </Button>
-                                </div>
-                                <input
-                                    ref={fileInput}
-                                    type="file"
-                                    accept="application/json,.json"
-                                    aria-label="Snapshot file"
-                                    className="settings__file"
-                                    onChange={(event) => {
-                                        handleImport(event.target.files?.[0]);
-                                        event.target.value = "";
-                                    }}
-                                />
-                                {status ? (
-                                    <p
-                                        role={status.intent === "error" ? "alert" : "status"}
-                                        className={`settings__status settings__status--${status.intent}`}
-                                    >
-                                        {status.message}
-                                    </p>
-                                ) : null}
-                            </section>
-                        </DialogContent>
-                        <DialogActions>
-                            <Button appearance="primary" onClick={onClose}>
-                                Done
-                            </Button>
-                        </DialogActions>
-                    </DialogBody>
-                </DialogSurface>
-            </Dialog>
-            <Dialog
-                open={confirmClear}
-                modalType="alert"
-                onOpenChange={(_, data) => {
-                    if (!data.open) setConfirmClear(false);
-                }}
-            >
-                <DialogSurface>
-                    <DialogBody>
-                        <DialogTitle>Clear local data?</DialogTitle>
-                        <DialogContent>
-                            This deletes saved history, practice sessions and preferences from this
-                            device. It cannot be undone.
-                        </DialogContent>
-                        <DialogActions>
-                            <Button onClick={() => setConfirmClear(false)}>Cancel</Button>
-                            <Button appearance="primary" onClick={handleClear}>
-                                Clear data
-                            </Button>
-                        </DialogActions>
-                    </DialogBody>
-                </DialogSurface>
-            </Dialog>
-        </>
+                                        <Button onClick={() => setConfirmClear(false)}>
+                                            Cancel
+                                        </Button>
+                                        <Button appearance="primary" onClick={handleClear}>
+                                            Clear data
+                                        </Button>
+                                    </div>
+                                </Card>
+                            ) : null}
+                        </section>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button appearance="primary" onClick={onClose}>
+                            Done
+                        </Button>
+                    </DialogActions>
+                </DialogBody>
+            </DialogSurface>
+        </Dialog>
     );
 }

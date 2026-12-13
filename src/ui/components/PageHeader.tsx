@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Text } from "@fluentui/react-components";
 
 export function PageHeader({
     title,
@@ -12,8 +13,14 @@ export function PageHeader({
     return (
         <header className="page-header">
             <div className="page-header__text">
-                <h1 className="page-header__title">{title}</h1>
-                {subtitle ? <p className="page-header__subtitle">{subtitle}</p> : null}
+                <Text as="h1" size={800} weight="semibold" className="page-header__title">
+                    {title}
+                </Text>
+                {subtitle ? (
+                    <Text as="p" size={300} className="page-header__subtitle">
+                        {subtitle}
+                    </Text>
+                ) : null}
             </div>
             {actions ? <div className="page-header__actions">{actions}</div> : null}
         </header>
