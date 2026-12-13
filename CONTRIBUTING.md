@@ -11,6 +11,21 @@ pnpm install
 pnpm dev
 ```
 
+Useful scripts:
+
+```bash
+pnpm build                 # type-check and build the production bundle
+pnpm preview               # serve the production build locally
+pnpm test                  # unit and component tests (Vitest, watch mode)
+pnpm test:e2e              # end-to-end tests (Playwright)
+pnpm format                # format with oxfmt
+pnpm format:check          # check formatting without writing
+pnpm assets:tesseract      # refresh bundled OCR assets
+pnpm icons:generate        # regenerate PWA icons
+```
+
+Run a single test file with `pnpm test -- path/to/file.test.ts`, or a single end-to-end spec with `pnpm test:e2e -- path/to/spec.ts`.
+
 ## Before you open a pull request
 
 Run the full gate locally:
@@ -52,6 +67,12 @@ chore: update dependencies
 3. Describe the problem, the approach, and how it was verified.
 4. Link related issues.
 5. Make sure the gate above passes.
+
+## Deploy
+
+Merges to `main` deploy automatically to GitHub Pages through `.github/workflows/deploy.yml`, which runs the type check, unit tests, formatting check, sitemap generation, and a production build before publishing. The deployed site uses path routing with a `404.html` fallback, so keep links path-based rather than hash-based.
+
+To cut a release, push a tag matching `v*`. `.github/workflows/release.yml` builds the app and publishes a GitHub Release with generated notes and the built bundle attached. Update `CHANGELOG.md` and the version in `package.json` before tagging.
 
 ## Reporting bugs and requesting features
 
