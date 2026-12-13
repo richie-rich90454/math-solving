@@ -34,7 +34,7 @@ jobs:
             - run: pnpm exec oxfmt --check .
             - run: node scripts/generate-sitemap.mjs
             - run: pnpm exec vite build --base=/${{ github.event.repository.name }}/
-            - run: cp dist/index.html dist/404.html
+            - run: node scripts/prerender.mjs
             - uses: actions/configure-pages@v5
             - uses: actions/upload-pages-artifact@v3
               with:

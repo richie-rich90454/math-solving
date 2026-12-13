@@ -1,0 +1,24 @@
+{
+    "ci": {
+        "collect": {
+            "staticDistDir": "./dist",
+            "url": [
+                "http://localhost/",
+                "http://localhost/quadratic-solver/",
+                "http://localhost/offline-math-solver/",
+                "http://localhost/kalveriel-vs-microsoft-math-solver/"
+            ]
+        },
+        "assert": {
+            "assertions": {
+                "categories:performance": ["error", { "minScore": 0.9 }],
+                "categories:accessibility": ["error", { "minScore": 1 }],
+                "categories:best-practices": ["error", { "minScore": 0.95 }],
+                "categories:seo": ["error", { "minScore": 1 }],
+                "viewport": "error",
+                "errors-in-console": "error",
+                "http-status-code": "error"
+            }
+        }
+    }
+}
