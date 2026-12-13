@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { preprocessForOcr, type RgbaImage } from "../src/input/imagePreprocess.js";
+import { InkCanvas } from "../src/input/InkCanvas.js";
 
 function image(
     width: number,
@@ -85,4 +86,192 @@ describe("preprocessForOcr", () => {
         expect(out.height).toBe(240);
         expect(elapsed).toBeLessThan(5000);
     }, 30000);
+
+    it("handles empty and one-pixel images without crashing", () => {
+        const empty = preprocessForOcr(image(0, 0, () => [0, 0, 0, 0]));
+        expect(empty.width).toBe(0);
+        expect(empty.height).toBe(0);
+        expect(empty.data).toHaveLength(0);
+
+        const zeroWidth = preprocessForOcr(image(0, 5, () => [0, 0, 0, 255]));
+        expect(zeroWidth.data).toHaveLength(0);
+
+        const single = preprocessForOcr(
+            image(1, 1, () => [0, 0, 0, 255]),
+            { padding: 0 },
+        );
+        expect(single.width).toBe(1);
+        expect(single.height).toBe(1);
+    });
+
+    it("honours padding 0 and the maxScale cap", () => {
+        const src = image(10, 60, (x, y) =>
+            x >= 4 && x < 6 && y >= 10 && y < 50 ? [0, 0, 0, 255] : [255, 255, 255, 255],
+        );
+        const capped = preprocessForOcr(src, { padding: 0, minHeight: 1000, maxScale: 2 });
+        // 2px wide, 40px tall ink + 2px margin = 6x44, scaled by 2.
+        expect(capped.width).toBe(6 * 2);
+        expect(capped.height).toBe(44 * 2);
+
+        const unpadded = preprocessForOcr(src, { padding: 0, minHeight: 40, maxScale: 1 });
+        expect(unpadded.width).toBe(6);
+        expect(unpadded.height).toBe(44);
+    });
+
+    it("detects partially transparent ink", () => {
+        const src = image(20, 20, (x, y) =>
+            x >= 5 && x < 15 && y >= 5 && y < 15 ? [0, 0, 0, 100] : [255, 255, 255, 0],
+        );
+        const out = preprocessForOcr(src, { padding: 0, minHeight: 20 });
+        expect([...out.data].some((v) => v === 0)).toBe(true);
+    });
+
+    it("matches the old per-pixel Otsu path on a fixture", () => {
+        // Ink reaches the image border after the 2px margin, and minHeight equals
+        // the height, so the crop is the whole image at scale 1.
+        const width = 16;
+        const height = 16;
+        const src = image(width, height, (x, y) => {
+            const inside = x >= 2 && x <= 13 && y >= 2 && y <= 13;
+            if (!inside) return [0, 0, 0, 255];
+            const value = 100 + ((x * 7 + y * 13) % 156);
+            return [value, value, value, 255];
+        });
+
+        const out = preprocessForOcr(src, { padding: 0, minHeight: height, maxScale: 1 });
+        expect(out.width).toBe(width);
+        expect(out.height).toBe(height);
+
+        // Reference: the pre-refactor path built the histogram from the rounded
+        // grayscale values and ran the original Otsu implementation.
+        const grays = new Array<number>(width * height);
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const i = (y * width + x) * 4;
+                const alpha = src.data[i + 3]! / 255;
+                const raw =
+                    0.299 * src.data[i]! + 0.587 * src.data[i + 1]! + 0.114 * src.data[i + 2]!;
+                grays[y * width + x] = Math.round(255 - (raw * alpha + 255 * (1 - alpha)));
+            }
+        }
+        const cut = referenceOtsu(grays);
+
+        for (let i = 0; i < width * height; i++) {
+            const expectedBlack = grays[i]! <= cut;
+            expect(out.data[i * 4 + 3]).toBe(255);
+            expect(out.data[i * 4]).toBe(expectedBlack ? 0 : 255);
+        }
+    });
+});
+
+function referenceOtsu(values: number[]): number {
+    const histogram = new Array<number>(256).fill(0);
+    for (const value of values) histogram[value]!++;
+    const total = values.length;
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += i * histogram[i]!;
+
+    let sumBackground = 0;
+    let weightBackground = 0;
+    let best = -1;
+    let threshold = 127;
+    for (let t = 0; t < 256; t++) {
+        weightBackground += histogram[t]!;
+        if (weightBackground === 0) continue;
+        const weightForeground = total - weightBackground;
+        if (weightForeground === 0) break;
+        sumBackground += t * histogram[t]!;
+        const meanBackground = sumBackground / weightBackground;
+        const meanForeground = (sum - sumBackground) / weightForeground;
+        const between =
+            weightBackground * weightForeground * (meanBackground - meanForeground) ** 2;
+        if (between > best) {
+            best = between;
+            threshold = t;
+        }
+    }
+    return threshold;
+}
+
+describe("InkCanvas", () => {
+    const context = {
+        clearRect: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        stroke: vi.fn(),
+        fill: vi.fn(),
+        strokeStyle: "",
+        lineWidth: 0,
+        lineCap: "",
+        lineJoin: "",
+        fillStyle: "",
+    };
+    let container: HTMLDivElement;
+    let ink: InkCanvas;
+
+    const canvas = (): HTMLCanvasElement => container.querySelector("canvas")!;
+    const pointer = (type: string, x: number, y: number): void => {
+        const event = new Event(type);
+        Object.assign(event, { offsetX: x, offsetY: y, pressure: 0.5 });
+        canvas().dispatchEvent(event);
+    };
+
+    beforeEach(() => {
+        vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+            context as unknown as CanvasRenderingContext2D,
+        );
+        container = document.createElement("div");
+        document.body.appendChild(container);
+        ink = new InkCanvas(container, 100, 100);
+    });
+
+    afterEach(() => {
+        container.remove();
+        vi.restoreAllMocks();
+    });
+
+    it("treats a tap as empty", () => {
+        pointer("pointerdown", 10, 10);
+        pointer("pointerup", 10, 10);
+        expect(ink.isEmpty).toBe(true);
+    });
+
+    it("discards a cancelled stroke and stops drawing", () => {
+        pointer("pointerdown", 10, 10);
+        pointer("pointermove", 20, 20);
+        pointer("pointercancel");
+        pointer("pointermove", 30, 30);
+        pointer("pointerup");
+        expect(ink.isEmpty).toBe(true);
+        expect(ink.getSVGPathData()).toBe("");
+    });
+
+    it("commits a completed stroke", () => {
+        pointer("pointerdown", 10, 10);
+        pointer("pointermove", 20, 20);
+        pointer("pointermove", 30, 30);
+        pointer("pointerup");
+        expect(ink.isEmpty).toBe(false);
+        expect(ink.getSVGPathData()).not.toBe("");
+        // The exported path must match what was actually rendered.
+        const rendered = [...container.querySelectorAll("path")]
+            .map((path) => path.getAttribute("d"))
+            .join(" ");
+        expect(ink.getSVGPathData()).toBe(rendered);
+    });
+
+    it("clears and undoes strokes", () => {
+        pointer("pointerdown", 10, 10);
+        pointer("pointermove", 20, 20);
+        pointer("pointerup");
+        ink.undo();
+        expect(ink.isEmpty).toBe(true);
+
+        pointer("pointerdown", 10, 10);
+        pointer("pointermove", 20, 20);
+        pointer("pointerup");
+        ink.clear();
+        expect(ink.isEmpty).toBe(true);
+    });
 });

@@ -68,6 +68,13 @@ describe("Distributions", () => {
         expect(poissonCdf(0, 1)).toBeCloseTo(Math.exp(-1), 8);
     });
 
+    it("keeps binomial and poisson values finite for large counts", () => {
+        expect(Number.isFinite(binomialPmf(100, 200, 0.5))).toBe(true);
+        expect(binomialPmf(100, 200, 0.5)).toBeGreaterThan(0);
+        expect(binomialCdf(200, 200, 0.5)).toBeCloseTo(1, 6);
+        expect(Number.isFinite(poissonPmf(171, 100))).toBe(true);
+    });
+
     it("poisson cdf sums to one over its support", () => {
         expect(poissonCdf(30, 3)).toBeCloseTo(1, 6);
     });

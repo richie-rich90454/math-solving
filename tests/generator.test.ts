@@ -58,6 +58,22 @@ describe("PracticeGenerator", () => {
         expect(generator.generateBatch([], 1, 5)).toEqual([]);
     });
 
+    it("never generates a degenerate factor like (x + 0)", () => {
+        const generator = new PracticeGenerator();
+        for (let i = 0; i < 300; i++) {
+            const problem = generator.generate("algebra", 3);
+            if (problem.question.startsWith("Expand:")) {
+                expect(problem.question).not.toMatch(/[+-] 0\)/);
+            }
+        }
+    });
+
+    it("labels a fallback problem with the category it actually generated", () => {
+        const generator = new PracticeGenerator();
+        const problem = generator.generate("statistics", 1);
+        expect(problem.category).not.toBe("statistics");
+    });
+
     it("explains every generated problem", () => {
         const generator = new PracticeGenerator();
         for (const category of categories) {

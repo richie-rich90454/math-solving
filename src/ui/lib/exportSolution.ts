@@ -32,6 +32,9 @@ export function downloadTex(filename: string, content: string): void {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = filename;
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    // Revoking synchronously cancels the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
 }

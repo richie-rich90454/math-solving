@@ -37,9 +37,10 @@ export class ErrorBoundary extends Component<Props, State> {
                     </MessageBarBody>
                 </MessageBar>
                 <div style={{ display: "flex", gap: 8 }}>
-                    <Button appearance="primary" onClick={() => window.location.reload()}>
-                        Reload
+                    <Button appearance="primary" onClick={() => this.setState({ error: null })}>
+                        Try again
                     </Button>
+                    <Button onClick={() => window.location.reload()}>Reload</Button>
                 </div>
             </div>
         );

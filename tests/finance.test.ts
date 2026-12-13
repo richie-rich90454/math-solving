@@ -27,6 +27,13 @@ describe("Finance", () => {
         expect(loanPayment(1200, 0, 1)).toBeCloseTo(100, 8);
     });
 
+    it("keeps a sub-month loan term finite", () => {
+        const summary = loanSummary(1200, 0, 0.01);
+        expect(summary.months).toBe(1);
+        expect(summary.monthlyPayment).toBe(1200);
+        expect(Number.isFinite(loanSummary(1200, 0.05, 0.01).monthlyPayment)).toBe(true);
+    });
+
     it("summarizes the loan", () => {
         const summary = loanSummary(100000, 0.06, 30);
         expect(summary.months).toBe(360);

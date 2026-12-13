@@ -81,10 +81,11 @@ function parseLinearSide(input: string): LinearSide | null {
 function parseLinearEquation(
     equation: string,
 ): { coeffs: Map<string, number>; constant: number } | null {
-    const [leftText, rightText] = equation.split("=");
-    if (rightText === undefined) return null;
+    const sides = equation.split("=");
+    if (sides.length !== 2) return null;
+    const [leftText, rightText] = sides;
     const left = parseLinearSide(leftText ?? "");
-    const right = parseLinearSide(rightText);
+    const right = parseLinearSide(rightText ?? "");
     if (!left || !right) return null;
     const coeffs = new Map(left.coeffs);
     for (const [name, value] of right.coeffs) coeffs.set(name, (coeffs.get(name) ?? 0) - value);
@@ -165,14 +166,17 @@ export function SolvePage(): React.ReactElement {
     const [workText, setWorkText] = useState("");
     const [checkResult, setCheckResult] = useState<CheckResult | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const solveRequest = useRef(0);
     const ocr = useTesseract();
     const history = useHistory();
     const notify = useNotify();
+    const addHistory = history.add;
 
     const solveExpression = useCallback(
         async (raw: string, cat: "auto" | SolverCategory): Promise<void> => {
             const input = raw.trim();
             if (!input) return;
+            const request = ++solveRequest.current;
             setBusy(true);
             setError("");
             setSystemError("");
@@ -183,28 +187,33 @@ export function SolvePage(): React.ReactElement {
                 const systemLines = detectSystem(input);
                 if (systemLines) {
                     const system = parseSystem(systemLines);
-                    if (!system) {
-                        setSystemError(
-                            "Could not read that system. Use linear equations such as 2x + 3y = 7, x - y = 1.",
-                        );
+                    if (system) {
+                        setSystemResult(new SystemSolver().solve(system));
+                        addHistory(input, "");
                         return;
                     }
-                    setSystemResult(new SystemSolver().solve(system));
-                    history.add(input, "");
-                    return;
                 }
                 const next = await client.solve(input, cat === "auto" ? undefined : cat);
+                // A newer solve or a clear happened while this one was running.
+                if (solveRequest.current !== request) return;
+                if (next.error && systemLines) {
+                    setSystemError(
+                        "Could not read that system. Use linear equations such as 2x + 3y = 7, x - y = 1.",
+                    );
+                    return;
+                }
                 setResult(next);
                 setVisibleSteps(1);
-                if (!next.error) history.add(input, next.resultLatex);
+                if (!next.error) addHistory(input, next.resultLatex);
             } catch (e) {
+                if (solveRequest.current !== request) return;
                 setResult(null);
-                setError(String(e));
+                setError(e instanceof Error ? e.message : String(e));
             } finally {
-                setBusy(false);
+                if (solveRequest.current === request) setBusy(false);
             }
         },
-        [client, history],
+        [client, addHistory],
     );
 
     const solve = useCallback((): void => {
@@ -235,6 +244,9 @@ export function SolvePage(): React.ReactElement {
     }, [solveExpression]);
 
     const clear = (): void => {
+        // Invalidate any solve still in flight so its result cannot repopulate the page.
+        solveRequest.current++;
+        setBusy(false);
         setExpression("");
         setResult(null);
         setSystemResult(null);
@@ -249,9 +261,9 @@ export function SolvePage(): React.ReactElement {
             setExpression((value) => value + text);
             return;
         }
-        const start = ta.selectionStart ?? expression.length;
+        const start = ta.selectionStart ?? 0;
         const end = ta.selectionEnd ?? start;
-        setExpression(expression.slice(0, start) + text + expression.slice(end));
+        setExpression((value) => value.slice(0, start) + text + value.slice(end));
         const caret = text.endsWith(")") ? start + text.length - 1 : start + text.length;
         requestAnimationFrame(() => {
             ta.focus();
@@ -261,12 +273,15 @@ export function SolvePage(): React.ReactElement {
 
     const backspace = (): void => {
         const ta = textareaRef.current;
-        if (!ta) return;
-        const start = ta.selectionStart ?? expression.length;
+        if (!ta) {
+            setExpression((value) => value.slice(0, -1));
+            return;
+        }
+        const start = ta.selectionStart ?? 0;
         const end = ta.selectionEnd ?? start;
         if (start === 0 && end === 0) return;
         const from = start === end ? start - 1 : start;
-        setExpression(expression.slice(0, from) + expression.slice(end));
+        setExpression((value) => value.slice(0, from) + value.slice(end));
         requestAnimationFrame(() => {
             ta.focus();
             ta.setSelectionRange(from, from);
@@ -415,11 +430,19 @@ export function SolvePage(): React.ReactElement {
                                     </Button>
                                     {checkResult ? (
                                         <span
-                                            className={`check-work__verdict ${checkResult.valid ? "is-ok" : "is-wrong"}`}
+                                            className={`check-work__verdict ${
+                                                checkResult.checks.length === 0
+                                                    ? ""
+                                                    : checkResult.valid
+                                                      ? "is-ok"
+                                                      : "is-wrong"
+                                            }`}
                                         >
-                                            {checkResult.valid
-                                                ? "All lines are correct."
-                                                : "Found a mistake."}
+                                            {checkResult.checks.length === 0
+                                                ? "Add at least one line of work."
+                                                : checkResult.valid
+                                                  ? "All lines are correct."
+                                                  : "Found a mistake."}
                                         </span>
                                     ) : null}
                                 </div>
@@ -730,7 +753,10 @@ export function SolvePage(): React.ReactElement {
                                         setExpression(entry.expression);
                                         setResult(null);
                                         setSystemResult(null);
+                                        setSystemError("");
                                         setError("");
+                                        setCheckResult(null);
+                                        textareaRef.current?.focus();
                                     }}
                                 >
                                     {entry.expression}

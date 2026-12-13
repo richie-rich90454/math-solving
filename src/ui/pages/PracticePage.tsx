@@ -257,6 +257,7 @@ export function PracticePage(): React.ReactElement {
                     void complete();
                     return;
                 }
+                manager.beginProblem();
                 setProblem(manager.currentProblem);
                 setProgress(manager.progress);
                 setAnswer("");
@@ -341,7 +342,7 @@ export function PracticePage(): React.ReactElement {
                             </span>
                             <Dropdown
                                 aria-labelledby="practice-difficulty-label"
-                                value={difficultyLabel(suggested)}
+                                value={difficultyLabel(difficulty)}
                                 selectedOptions={[String(difficulty)]}
                                 onOptionSelect={(_, data) => {
                                     const next = Number(data.optionValue);

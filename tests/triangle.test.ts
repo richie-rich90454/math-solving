@@ -22,6 +22,11 @@ describe("TriangleSolver - SSS", () => {
     it("rejects triangle inequality violations", () => {
         expect(ts.solve({ sideA: 1, sideB: 1, sideC: 3 }).error).toMatch(/do not form a triangle/i);
     });
+    it("keeps a tiny equilateral triangle valid", () => {
+        const r = ts.solve({ sideA: 1e-12, sideB: 1e-12, sideC: 1e-12 });
+        expect(r.error).toBeUndefined();
+        expect(r.angleA).toBeCloseTo(60, 6);
+    });
 });
 
 describe("TriangleSolver - SAS", () => {
@@ -60,6 +65,11 @@ describe("TriangleSolver - SSA", () => {
     it("rejects impossible sine", () => {
         const r = ts.solve({ sideA: 2, sideB: 10, angleA: 30 });
         expect(r.error).toBeDefined();
+    });
+    it("rejects an SSA case with no triangle when the given angle is obtuse", () => {
+        const r = ts.solve({ sideA: 10, sideB: 12, angleA: 150 });
+        expect(r.error).toBeDefined();
+        expect(r.angleC).toBe(0);
     });
 });
 

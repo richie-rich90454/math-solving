@@ -45,7 +45,8 @@ export function useDocumentMeta({
 }: DocumentMeta): void {
     useEffect(() => {
         if (!enabled) return;
-        const canonical = new URL(path, SITE_URL).href;
+        // Paths are route-relative ("/solve"): anchor them under the deployed base.
+        const canonical = new URL(path.replace(/^\/+/, ""), SITE_URL).href;
         document.title = title;
         setMeta("name", "description", description);
         setMeta("property", "og:title", title);

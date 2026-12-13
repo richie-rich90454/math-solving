@@ -23,6 +23,29 @@ describe("share links", () => {
             "https://example.com/app/solve?q=2%2B3&category=arithmetic",
         );
     });
+
+    it("round-trips unicode and very long expressions", () => {
+        const unicode = "∫₀¹ x² dx − √π ≈ 1.5, θ = 30°";
+        expect(decodeShare(encodeShare(unicode, "calculus"))).toEqual({
+            q: unicode,
+            category: "calculus",
+        });
+        const long = "x+".repeat(4000) + "1";
+        const decoded = decodeShare(encodeShare(long));
+        expect(decoded?.q).toBe(long);
+    });
+
+    it("does not throw on malformed parameters", () => {
+        expect(() => decodeShare("?q=%E0%A4%A&category=%")).not.toThrow();
+        expect(decodeShare("?q=%E0%A4%A")?.q).toBeTruthy();
+        expect(decodeShare("?q=a&q=b")).toEqual({ q: "a", category: "auto" });
+        expect(decodeShare("?q=1&category=algebra&category=statistics")).toEqual({
+            q: "1",
+            category: "algebra",
+        });
+        expect(decodeShare("")).toBeNull();
+        expect(decodeShare("?q=0")).toEqual({ q: "0", category: "auto" });
+    });
 });
 
 describe("checkWork", () => {
@@ -50,5 +73,18 @@ describe("checkWork", () => {
         const result = checkWork("2x + 3 = 7", ["2x = 5"]);
         expect(result.checks[0]?.ok).toBe(false);
         expect(result.firstWrong).toBe(0);
+    });
+
+    it("rejects an assignment the problem cannot confirm", () => {
+        // No x in the problem: the old code accepted any assignment.
+        expect(checkWork("2+3", ["x = 5"]).checks[0]?.ok).toBe(false);
+        // The problem solves to an expression, not a number.
+        expect(checkWork("x = y", ["x = 5"]).checks[0]?.ok).toBe(false);
+        // A wrong root is rejected.
+        expect(checkWork("3x = 2", ["x = 2"]).checks[0]?.ok).toBe(false);
+    });
+
+    it("accepts every real root of an equation", () => {
+        expect(checkWork("x^2 = 4", ["x = 2", "x = -2"]).valid).toBe(true);
     });
 });

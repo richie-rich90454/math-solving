@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Toaster } from "@fluentui/react-components";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
@@ -30,6 +31,20 @@ export function AppShell({
     children: ReactNode;
 }): React.ReactElement {
     const wide = useMediaQuery("(min-width: 900px)");
+    const mainRef = useRef<HTMLElement>(null);
+    const firstRoute = useRef(true);
+
+    // Move focus to the content on route changes so keyboard and screen reader
+    // users are not left on the previous page's controls. The content pane is
+    // the scroll container, so reset it here rather than on the window.
+    useEffect(() => {
+        if (firstRoute.current) {
+            firstRoute.current = false;
+            return;
+        }
+        mainRef.current?.scrollTo?.({ top: 0 });
+        mainRef.current?.focus();
+    }, [path]);
 
     return (
         <div className={`app-shell ${wide ? "app-shell--wide" : ""}`}>
@@ -51,7 +66,7 @@ export function AppShell({
                     onFontSize={onFontSize}
                 />
             )}
-            <main className="app-main">
+            <main className="app-main" ref={mainRef} tabIndex={-1}>
                 <OfflineIndicator />
                 <div className="app-content">{children}</div>
             </main>

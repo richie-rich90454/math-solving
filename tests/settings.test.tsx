@@ -1,11 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SettingsDialog } from "../src/ui/components/SettingsDialog.js";
 import { ThemeControls } from "../src/ui/layout/ThemeControls.js";
+import { usePreferences } from "../src/ui/hooks/usePreferences.js";
 import type { StorageBackend } from "../src/storage/IndexedDBManager.js";
 import type { FontSize } from "../src/ui/hooks/usePreferences.js";
 import type { ThemeMode } from "../src/ui/ThemeManager.js";
+
+const preferencesLoad = vi.hoisted(() => ({
+    promise: null as Promise<{ theme: string; fontSize: number } | undefined> | null,
+    saves: [] as { theme: string; fontSize: number }[],
+    delays: [] as number[],
+}));
+
+vi.mock("../src/storage/PreferencesStore.js", () => ({
+    PreferencesStore: class {
+        async load() {
+            return preferencesLoad.promise;
+        }
+        async save(value: { theme: string; fontSize: number }) {
+            const delay = preferencesLoad.delays.shift() ?? 0;
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            preferencesLoad.saves.push(value);
+        }
+    },
+}));
 
 class MemoryBackend implements StorageBackend {
     readonly data = new Map<string, Map<string, unknown>>();
@@ -66,6 +86,7 @@ beforeEach(() => {
 afterEach(() => {
     createObjectURL.mockClear();
     vi.restoreAllMocks();
+    localStorage.clear();
 });
 
 describe("Settings dialog", () => {
@@ -102,12 +123,18 @@ describe("Settings dialog", () => {
             score: 100,
         });
         await db.put("preferences", { id: "user", theme: "dark", fontSize: 16 });
-        const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+        let connectedAtClick = false;
+        const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+            this: HTMLAnchorElement,
+        ) {
+            connectedAtClick = this.isConnected;
+        });
 
         render(<SettingsDialog {...dialogProps({ db })} />);
         await user.click(screen.getByRole("button", { name: "Export snapshot" }));
 
         await waitFor(() => expect(click).toHaveBeenCalled());
+        expect(connectedAtClick).toBe(true);
         expect(createObjectURL).toHaveBeenCalled();
         const blob = createObjectURL.mock.calls[0]?.[0];
         expect(blob).toBeInstanceOf(Blob);
@@ -148,5 +175,49 @@ describe("Settings dialog", () => {
         expect(await screen.findByText("Local data cleared.")).toBeInTheDocument();
         expect(db.data.get("history")?.size).toBe(0);
         expect(db.data.get("preferences")?.size).toBe(0);
+    });
+});
+
+function PreferencesHarness() {
+    const { theme, fontSize, setTheme, setFontSize } = usePreferences();
+    return (
+        <>
+            <button type="button" onClick={() => setTheme("dark")}>
+                {theme}
+            </button>
+            <button type="button" onClick={() => setFontSize(18)}>
+                {fontSize}
+            </button>
+        </>
+    );
+}
+
+describe("usePreferences", () => {
+    it("keeps a change made while saved preferences are loading", async () => {
+        let resolveLoad!: (value: { theme: string; fontSize: number } | undefined) => void;
+        preferencesLoad.promise = new Promise((resolve) => {
+            resolveLoad = resolve;
+        });
+        const user = userEvent.setup();
+        render(<PreferencesHarness />);
+        await user.click(screen.getByRole("button", { name: "light" }));
+        expect(screen.getByRole("button", { name: "dark" })).toBeInTheDocument();
+        await act(async () => {
+            resolveLoad({ theme: "light", fontSize: 14 });
+            await preferencesLoad.promise;
+        });
+        expect(screen.getByRole("button", { name: "dark" })).toBeInTheDocument();
+    });
+
+    it("does not let an older save land after a newer one", async () => {
+        preferencesLoad.promise = Promise.resolve(undefined);
+        preferencesLoad.saves = [];
+        preferencesLoad.delays = [30, 0];
+        const user = userEvent.setup();
+        render(<PreferencesHarness />);
+        await user.click(screen.getByRole("button", { name: "light" }));
+        await user.click(screen.getByRole("button", { name: "16" }));
+        await waitFor(() => expect(preferencesLoad.saves).toHaveLength(2));
+        expect(preferencesLoad.saves.at(-1)).toMatchObject({ theme: "dark", fontSize: 18 });
     });
 });

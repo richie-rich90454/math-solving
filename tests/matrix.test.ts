@@ -166,6 +166,16 @@ describe("MatrixCalculator", () => {
         expect(values[2]!).toBeCloseTo(3, 6);
     });
 
+    it("returns every real eigenvalue for a 3x3 with a triple root", () => {
+        expect(
+            mc.eigenvalues([
+                [1, 0, 0],
+                [0, 1, 0],
+                [0, 0, 1],
+            ]),
+        ).toEqual([1, 1, 1]);
+    });
+
     it("computes 4x4 symmetric eigenvalues with Jacobi", () => {
         const values = mc.eigenvalues([
             [2, 1, 0, 0],

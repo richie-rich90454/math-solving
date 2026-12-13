@@ -45,6 +45,10 @@ body {
     overflow-y: auto;
 }
 
+.app-main:focus {
+    outline: none;
+}
+
 .app-content {
     width: 100%;
     max-width: var(--app-content-max);
@@ -136,7 +140,18 @@ body {
 
 .bottom-tabs__list {
     width: 100%;
-    justify-content: space-around;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.bottom-tabs__list::-webkit-scrollbar {
+    display: none;
+}
+
+/* Share the width evenly when it fits, keep the labels readable when it does not. */
+.bottom-tabs__list .fui-Tab {
+    flex: 1 1 0;
+    min-width: max-content;
 }
 
 .offline-indicator {

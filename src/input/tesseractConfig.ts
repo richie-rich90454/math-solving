@@ -1,5 +1,7 @@
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 export const TESSERACT_PATHS = {
-    workerPath: "/tesseract/worker.min.js",
-    corePath: "/tesseract",
-    langPath: "/tesseract",
+    workerPath: `${base}/tesseract/worker.min.js`,
+    corePath: `${base}/tesseract`,
+    langPath: `${base}/tesseract`,
 } as const;

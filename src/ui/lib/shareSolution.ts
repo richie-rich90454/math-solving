@@ -110,6 +110,29 @@ function balanced(text: string): boolean {
     return depth === 0;
 }
 
+/**
+ * Checks an assignment such as `x = 2` by substituting it into the original
+ * problem. Returns null when the line cannot be judged this way (no single
+ * equation, or the variable does not appear), so the caller can fall back.
+ */
+function checkAssignment(line: string, reference: string, engine: SolverEngine): boolean | null {
+    const match = line.match(/^\s*([a-zA-Z])\s*=\s*(.+?)\s*$/);
+    const sides = reference.split("=");
+    if (!match || sides.length !== 2) return null;
+    const variable = match[1]!;
+    const value = match[2]!;
+    // Word boundaries miss implicit products like 2x, so match against letters only.
+    const boundary = `(?<![a-zA-Z])${variable}(?![a-zA-Z])`;
+    if (!new RegExp(boundary).test(reference)) return null;
+    // Implicit multiplication like 2(2) is not always parsed: make it explicit.
+    const substituted = residual(reference)
+        .replace(new RegExp(boundary, "g"), `(${value})`)
+        .replace(/(\d|\))\s*\(/g, "$1*(");
+    const check = engine.solve(substituted);
+    if (check.error) return null;
+    return isZero(check.raw);
+}
+
 function validateLine(
     line: string,
     reference: string,
@@ -132,12 +155,15 @@ function validateLine(
     if (solved.error) return { ok: false, reason: solved.error };
 
     if (ASSIGNMENT.test(line)) {
-        const value = Number(line.split("=")[1]);
-        const roots = numbersIn(engine.solve(reference).raw);
-        if (roots.length === 0 || roots.some((root) => Math.abs(root - value) < EPS)) {
-            return { ok: true, reason: "" };
+        const verdict = checkAssignment(line, reference, engine);
+        if (verdict !== null) {
+            return verdict
+                ? { ok: true, reason: "" }
+                : {
+                      ok: false,
+                      reason: `${line.trim()} is not a solution of the original problem.`,
+                  };
         }
-        return { ok: false, reason: `${line.trim()} is not a solution of the original problem.` };
     }
 
     return equivalent(residual(line), residual(reference), engine)

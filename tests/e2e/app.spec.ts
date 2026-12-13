@@ -35,12 +35,42 @@ test.describe("app shell", () => {
     test("sets a title and description per page", async ({ page }) => {
         await page.goto("/solve");
         await expect(page).toHaveTitle(/Math Solver with Steps/);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+            "href",
+            /\/math-solving\/solve$/,
+        );
         await page.goto("/tools");
         await expect(page).toHaveTitle(/Math Tools/);
         await expect(page.locator('meta[name="description"]')).toHaveAttribute(
             "content",
             /matrices/,
         );
+    });
+
+    test("keeps the bottom tabs usable on a narrow phone", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto("/solve");
+        const tabs = page.getByRole("tab");
+        await expect(tabs.first()).toBeVisible();
+        const count = await tabs.count();
+        expect(count).toBeGreaterThan(1);
+        // Every tab must be reachable, not clipped by the bar.
+        for (let index = 0; index < count; index++) {
+            await tabs.nth(index).scrollIntoViewIfNeeded();
+            await expect(tabs.nth(index)).toBeVisible();
+        }
+        await page.getByRole("tab", { name: "Tools" }).click();
+        await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
+    });
+
+    test("resets the content scroll when navigating", async ({ page }) => {
+        await page.goto("/formulas");
+        await expect(page.getByRole("heading", { name: "Formulas", exact: true })).toBeVisible();
+        const main = page.locator(".app-main");
+        await main.evaluate((element) => element.scrollTo(0, 600));
+        expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        await page.getByRole("tab", { name: "Tools" }).click();
+        await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(0);
     });
 
     test("jumps to a page from the command palette", async ({ page }) => {

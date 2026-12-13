@@ -45,8 +45,11 @@ function downloadJson(filename: string, json: string): void {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = filename;
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    // Revoking synchronously cancels the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 export function SettingsDialog({

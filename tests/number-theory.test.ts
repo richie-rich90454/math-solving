@@ -51,6 +51,11 @@ describe("NumberTheory", () => {
         expect(modPow(4, 13, 497)).toBe(445);
     });
 
+    it("keeps modular powers exact for large moduli", () => {
+        expect(modPow(2, 100, 1_000_000_007)).toBe(976371285);
+        expect(modPow(3, 200, 1_000_000_007)).toBe(136318165);
+    });
+
     it("rejects bad modular powers", () => {
         expect(() => modPow(2, 3, 0)).toThrow(/Modulus/);
         expect(() => modPow(2, -1, 5)).toThrow(/Exponent/);
@@ -71,6 +76,15 @@ describe("NumberTheory", () => {
         expect(chineseRemainder([2, 3, 2], [3, 5, 7])).toBe(23);
         expect(chineseRemainder([1, 2], [2, 3])).toBe(5);
         expect(chineseRemainder([0], [7])).toBe(0);
+    });
+
+    it("solves the CRT without overflow for larger coprime moduli", () => {
+        const m1 = 9_999_991;
+        const m2 = 9_999_973;
+        const x = chineseRemainder([1_234_567, 7_654_321], [m1, m2]);
+        expect(x % m1).toBe(1_234_567 % m1);
+        expect(x % m2).toBe(7_654_321 % m2);
+        expect(x).toBeLessThan(m1 * m2);
     });
 
     it("rejects non-coprime CRT moduli", () => {

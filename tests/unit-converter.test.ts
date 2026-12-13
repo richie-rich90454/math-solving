@@ -27,6 +27,13 @@ describe("unit converter model", () => {
         }
     });
 
+    it("has unique unit symbols inside every category", () => {
+        for (const category of UNIT_CATEGORIES) {
+            const symbols = category.units.map((unit) => unit.symbol);
+            expect(new Set(symbols).size, category.id).toBe(symbols.length);
+        }
+    });
+
     it("only uses affine offsets for temperature", () => {
         for (const { category, unit } of allUnits) {
             if (category.id === "temperature") continue;
@@ -93,6 +100,12 @@ describe("historical reference values", () => {
 
     it("notes era variants in the unit metadata", () => {
         expect(findUnit(length, "cn-chi")!.era).toBe("Qing");
+    });
+
+    it("converts 1 mmHg to 133.322387415 Pa", () => {
+        const pressure = UNIT_CATEGORIES.find((category) => category.id === "pressure")!;
+        expect(convertValue(pressure, "mmhg", "pa", 1)).toBeCloseTo(133.322387415, 9);
+        expect(convertValue(pressure, "mmhg", "atm", 760)).toBeCloseTo(1, 3);
     });
 });
 
