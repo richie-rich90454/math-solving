@@ -9,6 +9,7 @@ declare module "nerdamer" {
     interface NerdamerExpr {
         evaluate(): { toString(): string };
         toTeX(): string;
+        buildFunction(variables?: string[]): ((...args: number[]) => number) | undefined;
     }
     function nerdamer(expr: string, ...args: unknown[]): NerdamerExpr;
     namespace nerdamer {

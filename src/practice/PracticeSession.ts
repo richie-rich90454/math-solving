@@ -49,7 +49,7 @@ function sameNumber(a: number, b: number): boolean {
 
 export class PracticeSessionManager {
     #problems: PracticeProblem[] = [];
-    #answers: { problemId: string; correct: boolean; timeMs: number }[] = [];
+    #answers: { problemId: string; correct: boolean; timeMs: number; index: number }[] = [];
     #startTime = 0;
     #problemStart = 0;
     #currentIndex = 0;
@@ -91,6 +91,7 @@ export class PracticeSessionManager {
             problemId: problem.id,
             correct,
             timeMs: Date.now() - this.#problemStart,
+            index: this.#currentIndex,
         });
         this.#problemStart = Date.now();
         this.#currentIndex++;
@@ -103,20 +104,22 @@ export class PracticeSessionManager {
     }
 
     getMistakes(): { problem: PracticeProblem; index: number }[] {
-        const out: { problem: PracticeProblem; index: number }[] = [];
-        this.#answers.forEach((a, i) => {
-            if (a.correct) return;
-            const problem = this.#problems.find((p) => p.id === a.problemId);
-            if (problem) out.push({ problem, index: i + 1 });
+        return this.#answers.flatMap((answer) => {
+            if (answer.correct) return [];
+            const problem = this.#problems[answer.index];
+            return problem ? [{ problem, index: answer.index + 1 }] : [];
         });
-        return out;
     }
 
     async finish(): Promise<PracticeSession> {
         const session: PracticeSession = {
             id: `session-${Date.now()}`,
             date: Date.now(),
-            problems: this.#answers,
+            problems: this.#answers.map(({ problemId, correct, timeMs }) => ({
+                problemId,
+                correct,
+                timeMs,
+            })),
             score: this.getScore(),
         };
         await this.#store.save(session);

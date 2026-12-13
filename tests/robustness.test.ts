@@ -60,14 +60,15 @@ describe("SolverEngine robustness", () => {
         }
     });
 
-    it("refuses high-degree polynomials instead of hanging", () => {
+    it("solves high-degree polynomials numerically instead of hanging", () => {
         const engine = new SolverEngine();
         const poly =
             "x^100+" + Array.from({ length: 90 }, (_, i) => `${i + 1}x^${i}`).join("+") + "=0";
         const start = Date.now();
         const result = engine.solve(poly);
         expect(Date.now() - start).toBeLessThan(3000);
-        expect(result.error).toMatch(/degree/i);
+        expect(result.error).toBeUndefined();
+        expect(result.raw).toBeTruthy();
     });
 
     it("caps very long input", () => {

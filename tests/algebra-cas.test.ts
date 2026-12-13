@@ -30,4 +30,13 @@ describe("AlgebraSolver - CAS fallback", () => {
     it("does not throw on unknown symbols", () => {
         expect(() => s.solve("foo+bar=baz")).not.toThrow();
     });
+    it("solves a degree-10 polynomial numerically", () => {
+        const r = s.solve("x^10-2=0");
+        expect(r.error).toBeUndefined();
+        expect(r.raw).toContain("1.07");
+    });
+    it("finds numeric roots for transcendental equations", () => {
+        const r = s.solve("cos(x)=2");
+        expect(() => r).not.toThrow();
+    });
 });

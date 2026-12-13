@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dropdown, Option, Tooltip } from "@fluentui/react-components";
 import {
     CameraRegular,
@@ -20,6 +20,7 @@ import { useTesseract } from "../hooks/useTesseract.js";
 import { useHistory } from "../hooks/useHistory.js";
 import { useNotify } from "../lib/toast.js";
 import { SolverEngine } from "../../engine/SolverEngine.js";
+import { SolverClient } from "../../engine/SolverClient.js";
 import type { SolverCategory, SolverResult } from "../../types/index.js";
 
 const CATEGORIES: { value: "auto" | SolverCategory; label: string }[] = [
@@ -32,7 +33,12 @@ const CATEGORIES: { value: "auto" | SolverCategory; label: string }[] = [
 ];
 
 export function SolvePage(): React.ReactElement {
-    const engine = useMemo(() => new SolverEngine(), []);
+    const clientRef = useRef<SolverClient | null>(null);
+    clientRef.current ??= new SolverClient();
+    const client = clientRef.current;
+
+    useEffect(() => () => client.dispose(), [client]);
+
     const [expression, setExpression] = useState("");
     const [category, setCategory] = useState<"auto" | SolverCategory>("auto");
     const [result, setResult] = useState<SolverResult | null>(null);
@@ -45,12 +51,12 @@ export function SolvePage(): React.ReactElement {
     const history = useHistory();
     const notify = useNotify();
 
-    const solve = useCallback(() => {
+    const solve = useCallback(async () => {
         if (!expression.trim()) return;
         setBusy(true);
         setError("");
         try {
-            const next = engine.solve(expression, category === "auto" ? undefined : category);
+            const next = await client.solve(expression, category === "auto" ? undefined : category);
             setResult(next);
             if (!next.error) history.add(expression.trim(), next.resultLatex);
         } catch (e) {
@@ -59,7 +65,7 @@ export function SolvePage(): React.ReactElement {
         } finally {
             setBusy(false);
         }
-    }, [engine, expression, category, history]);
+    }, [client, expression, category, history]);
 
     const clear = (): void => {
         setExpression("");

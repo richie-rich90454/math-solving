@@ -1,6 +1,7 @@
 import Algebrite from "algebrite";
 import nerdamer from "nerdamer";
 import { toLatex } from "../latex.js";
+import { findRoots, polynomialCoefficients, realPolynomialRoots } from "../numeric.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 const MAX_SOLVE_DEGREE = 8;
@@ -44,6 +45,19 @@ export class AlgebraSolver {
         if (lhs !== rhs) {
             const degree = this.#maxDegree(`${lhs}+${rhs}`);
             if (degree > MAX_SOLVE_DEGREE) {
+                const numeric = this.#solveNumericPolynomial(
+                    rhs === "0" ? lhs : `${lhs}-(${rhs})`,
+                    steps,
+                );
+                if (numeric) {
+                    return {
+                        expression: eq,
+                        latex: inputLatex,
+                        resultLatex: toLatex(numeric),
+                        steps,
+                        raw: numeric,
+                    };
+                }
                 steps.push({
                     index: steps.length,
                     description: `Degree ${degree} is too high to solve exactly`,
@@ -56,7 +70,7 @@ export class AlgebraSolver {
                     resultLatex: `\\text{Degree ${degree} is too high for an exact solution}`,
                     steps,
                     raw: eq,
-                    error: `This equation has degree ${degree}. Exact solving is limited to degree ${MAX_SOLVE_DEGREE}. Try factoring it first.`,
+                    error: `This equation has degree ${degree}. Exact solving is limited to degree ${MAX_SOLVE_DEGREE}, and the numeric solver needs an expanded polynomial. Try expanding it first.`,
                 };
             }
         }
@@ -118,6 +132,16 @@ export class AlgebraSolver {
 
         const degree = this.#maxDegree(polyExpr);
         if (degree > MAX_SOLVE_DEGREE) {
+            const numeric = this.#numericFromExpression(polyExpr, steps);
+            if (numeric) {
+                return {
+                    expression: eq,
+                    latex: inputLatex,
+                    resultLatex: toLatex(numeric),
+                    steps,
+                    raw: numeric,
+                };
+            }
             steps.push({
                 index: steps.length,
                 description: `Degree ${degree} is too high to solve exactly`,
@@ -142,6 +166,17 @@ export class AlgebraSolver {
                 resultLatex: this.#solutionLatex(solution),
                 steps,
                 raw: solution,
+            };
+        }
+
+        const numeric = this.#numericTranscendental(polyExpr, steps);
+        if (numeric) {
+            return {
+                expression: eq,
+                latex: inputLatex,
+                resultLatex: toLatex(numeric),
+                steps,
+                raw: numeric,
             };
         }
 
@@ -547,6 +582,58 @@ export class AlgebraSolver {
                 latex: this.#solutionLatex(result),
             });
             return result;
+        } catch {
+            return null;
+        }
+    }
+
+    #solveNumericPolynomial(expr: string, steps: SolutionStep[]): string | null {
+        const coefficients = polynomialCoefficients(expr);
+        if (!coefficients || coefficients.length - 1 <= MAX_SOLVE_DEGREE) return null;
+        return this.#numericRoots(coefficients, steps);
+    }
+
+    #numericFromExpression(expr: string, steps: SolutionStep[]): string | null {
+        const coefficients = polynomialCoefficients(expr);
+        if (coefficients && coefficients.length > 1) {
+            return this.#numericRoots(coefficients, steps);
+        }
+        return this.#numericTranscendental(expr, steps);
+    }
+
+    #numericRoots(coefficients: number[], steps: SolutionStep[]): string | null {
+        const real = realPolynomialRoots(coefficients);
+        const degree = coefficients.length - 1;
+        const complexCount = Math.max(0, degree - real.length);
+        if (real.length === 0 && complexCount === 0) return null;
+        const realText = real.length
+            ? real.map((value) => `x = ${this.#fmtNum(value)}`).join(", ")
+            : "no real roots";
+        const text = complexCount ? `${realText} (${complexCount} complex roots)` : realText;
+        steps.push({
+            index: steps.length,
+            description: "Find roots numerically",
+            expression: text,
+            latex: toLatex(text),
+        });
+        return text;
+    }
+
+    #numericTranscendental(expr: string, steps: SolutionStep[]): string | null {
+        const variable = this.#detectVariable(expr) ?? "x";
+        try {
+            const fn = nerdamer(expr).buildFunction([variable]);
+            if (typeof fn !== "function") return null;
+            const values = findRoots(fn as unknown as (x: number) => number, -100, 100, 2000);
+            if (values.length === 0) return null;
+            const text = values.map((value) => `${variable} = ${this.#fmtNum(value)}`).join(", ");
+            steps.push({
+                index: steps.length,
+                description: "Search for roots numerically",
+                expression: text,
+                latex: toLatex(text),
+            });
+            return text;
         } catch {
             return null;
         }

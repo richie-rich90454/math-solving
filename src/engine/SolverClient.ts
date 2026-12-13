@@ -1,0 +1,77 @@
+import type { SolverCategory, SolverResult } from "../types/index.js";
+import { SolverEngine } from "./SolverEngine.js";
+
+interface Pending {
+    resolve: (result: SolverResult) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+}
+
+interface WorkerReply {
+    id: number;
+    result?: SolverResult;
+    error?: string;
+}
+
+export class SolverClient {
+    #worker: Worker | null = null;
+    #pending = new Map<number, Pending>();
+    #nextId = 1;
+
+    solve(expression: string, category?: SolverCategory, timeoutMs = 10000): Promise<SolverResult> {
+        if (typeof Worker === "undefined") {
+            return Promise.resolve(new SolverEngine().solve(expression, category));
+        }
+
+        const worker = this.#ensureWorker();
+        const id = this.#nextId++;
+        return new Promise<SolverResult>((resolve, reject) => {
+            const timer = setTimeout(() => {
+                this.#pending.delete(id);
+                reject(new Error("Solving took too long and was stopped."));
+                this.#restart();
+            }, timeoutMs);
+            this.#pending.set(id, { resolve, reject, timer });
+            worker.postMessage({ id, expression, category });
+        });
+    }
+
+    dispose(): void {
+        this.#restart();
+    }
+
+    #ensureWorker(): Worker {
+        if (this.#worker) return this.#worker;
+        const worker = new Worker(new URL("./solver.worker.ts", import.meta.url), {
+            type: "module",
+        });
+        worker.onmessage = (event: MessageEvent<WorkerReply>) => {
+            const pending = this.#pending.get(event.data.id);
+            if (!pending) return;
+            this.#pending.delete(event.data.id);
+            clearTimeout(pending.timer);
+            if (event.data.error) pending.reject(new Error(event.data.error));
+            else pending.resolve(event.data.result!);
+        };
+        worker.onerror = (event) => {
+            this.#failAll(new Error(event.message || "The solver worker failed."));
+            this.#restart();
+        };
+        this.#worker = worker;
+        return worker;
+    }
+
+    #failAll(error: Error): void {
+        for (const pending of this.#pending.values()) {
+            clearTimeout(pending.timer);
+            pending.reject(error);
+        }
+        this.#pending.clear();
+    }
+
+    #restart(): void {
+        this.#worker?.terminate();
+        this.#worker = null;
+        this.#failAll(new Error("The solver was restarted."));
+    }
+}
