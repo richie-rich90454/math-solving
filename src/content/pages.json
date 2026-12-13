@@ -259,11 +259,11 @@
         "faq": [
             {
                 "question": "Does simplifying change the value?",
-                "answer": "No. A simplified expression is equivalent wherever the original is defined; reducing a fraction can only change it where the cancelled factor was zero."
+                "answer": "No. A simplified expression is equivalent wherever the original is defined; reducing a fraction can only change it where the canceled factor was zero."
             },
             {
                 "question": "Can it simplify rational expressions?",
-                "answer": "Yes, when the algebra engine can factor and cancel safely. The steps list what was cancelled."
+                "answer": "Yes, when the algebra engine can factor and cancel safely. The steps list what was canceled."
             },
             {
                 "question": "Is this the same engine as the solver?",
@@ -391,7 +391,7 @@
         "title": "Matrix Calculator for Addition, Products and Inverses",
         "description": "Work with 2x2 and 3x3 matrices in Kalveriel. Add, multiply, find the determinant or invert a matrix and see the resulting grid, all in your browser privately.",
         "h1": "Matrix Calculator",
-        "intro": "Kalveriel handles 2x2 and 3x3 matrices. Add two matrices, multiply them, compute a determinant or invert a matrix, and the result appears as a grid with every cell labelled. Singular matrices are reported instead of returning a fake inverse.",
+        "intro": "Kalveriel handles 2x2 and 3x3 matrices. Add two matrices, multiply them, compute a determinant or invert a matrix, and the result appears as a grid with every cell labeled. Singular matrices are reported instead of returning a fake inverse.",
         "examples": [
             {
                 "title": "Addition",
@@ -554,9 +554,9 @@
         "slug": "graphing-calculator",
         "kind": "tool",
         "title": "Graphing Calculator for Functions, Roots and Curves",
-        "description": "Plot functions with Kalveriel and explore their shape, intercepts and behaviour. Enter one or more expressions and the graph is drawn instantly in your browser.",
+        "description": "Plot functions with Kalveriel and explore their shape, intercepts and behavior. Enter one or more expressions and the graph is drawn instantly in your browser.",
         "h1": "Graphing Calculator",
-        "intro": "Plot one or more functions by typing comma-separated expressions such as x^2, sin(x). Set the x and y ranges and Kalveriel draws the curves so you can compare their shape, intercepts and behaviour.",
+        "intro": "Plot one or more functions by typing comma-separated expressions such as x^2, sin(x). Set the x and y ranges and Kalveriel draws the curves so you can compare their shape, intercepts and behavior.",
         "examples": [
             {
                 "title": "A parabola",

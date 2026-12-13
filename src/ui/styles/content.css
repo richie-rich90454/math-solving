@@ -82,8 +82,6 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--colorNeutralForeground2);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 .content-card__answer code {

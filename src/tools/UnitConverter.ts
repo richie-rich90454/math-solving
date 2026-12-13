@@ -121,16 +121,16 @@ const category = (id: string, name: string, units: Unit[]): UnitCategory => ({
 });
 
 /* ------------------------------------------------------------------ */
-/* Length (base: metre)                                               */
+/* Length (base: meter)                                               */
 /* ------------------------------------------------------------------ */
 
 const LENGTH = category("length", "Length", [
-    u("m", "Metre", "m", "SI", "1793", "common", rat(1, 1), ["meter", "metres"]),
-    u("km", "Kilometre", "km", "SI", "1795", "common", rat(1000, 1), ["kilometer"]),
-    u("cm", "Centimetre", "cm", "SI", "1795", "common", rat(1, 100), ["centimeter"]),
-    u("mm", "Millimetre", "mm", "SI", "1795", "common", rat(1, 1000), ["millimeter"]),
-    u("um", "Micrometre", "µm", "SI", "1879", "common", rat(1, 1_000_000), ["micron"]),
-    u("nm", "Nanometre", "nm", "SI", "1879", "common", rat(1, 1_000_000_000)),
+    u("m", "Meter", "m", "SI", "1793", "common", rat(1, 1), ["meter", "meters"]),
+    u("km", "Kilometer", "km", "SI", "1795", "common", rat(1000, 1), ["kilometer"]),
+    u("cm", "Centimeter", "cm", "SI", "1795", "common", rat(1, 100), ["centimeter"]),
+    u("mm", "Millimeter", "mm", "SI", "1795", "common", rat(1, 1000), ["millimeter"]),
+    u("um", "Micrometer", "µm", "SI", "1879", "common", rat(1, 1_000_000), ["micron"]),
+    u("nm", "Nanometer", "nm", "SI", "1879", "common", rat(1, 1_000_000_000)),
     u("in", "Inch", "in", "Imperial", "1066", "common", rat(127, 5000), ["inches"]),
     u("ft", "Foot", "ft", "Imperial", "1300", "common", rat(3048, 10_000), ["feet"]),
     u("yd", "Yard", "yd", "Imperial", "1300", "common", rat(9144, 10_000)),
@@ -576,13 +576,13 @@ const MASS = category("mass", "Mass", [
 ]);
 
 /* ------------------------------------------------------------------ */
-/* Area (base: square metre)                                          */
+/* Area (base: square meter)                                          */
 /* ------------------------------------------------------------------ */
 
 const AREA = category("area", "Area", [
-    u("m2", "Square metre", "m²", "SI", "1795", "common", rat(1, 1), ["sqm"]),
-    u("km2", "Square kilometre", "km²", "SI", "1795", "common", rat(1_000_000, 1)),
-    u("cm2", "Square centimetre", "cm²", "SI", "1795", "common", rat(1, 10_000)),
+    u("m2", "Square meter", "m²", "SI", "1795", "common", rat(1, 1), ["sqm"]),
+    u("km2", "Square kilometer", "km²", "SI", "1795", "common", rat(1_000_000, 1)),
+    u("cm2", "Square centimeter", "cm²", "SI", "1795", "common", rat(1, 10_000)),
     u("ha", "Hectare", "ha", "SI", "1795", "common", rat(10_000, 1)),
     u("a", "Are", "a", "SI", "1795", "archaic", rat(100, 1)),
     u("ac", "Acre", "ac", "Imperial", "1300", "common", rat(40468564224, 10_000_000), ["acres"]),
@@ -653,16 +653,16 @@ const AREA = category("area", "Area", [
 ]);
 
 /* ------------------------------------------------------------------ */
-/* Volume, liquid (base: litre)                                       */
+/* Volume, liquid (base: liter)                                       */
 /* ------------------------------------------------------------------ */
 
 const VOLUME_LIQUID = category("volume-liquid", "Volume (liquid)", [
-    u("l", "Litre", "L", "SI", "1795", "common", rat(1, 1), ["liter"]),
-    u("ml", "Millilitre", "mL", "SI", "1795", "common", rat(1, 1000)),
-    u("cl", "Centilitre", "cL", "SI", "1795", "common", rat(1, 100)),
-    u("dl", "Decilitre", "dL", "SI", "1795", "common", rat(1, 10)),
-    u("m3", "Cubic metre", "m³", "SI", "1795", "common", rat(1000, 1)),
-    u("cm3", "Cubic centimetre", "cm³", "SI", "1795", "common", rat(1, 1000), ["cc"]),
+    u("l", "Liter", "L", "SI", "1795", "common", rat(1, 1), ["litre"]),
+    u("ml", "Milliliter", "mL", "SI", "1795", "common", rat(1, 1000)),
+    u("cl", "Centiliter", "cL", "SI", "1795", "common", rat(1, 100)),
+    u("dl", "Deciliter", "dL", "SI", "1795", "common", rat(1, 10)),
+    u("m3", "Cubic meter", "m³", "SI", "1795", "common", rat(1000, 1)),
+    u("cm3", "Cubic centimeter", "cm³", "SI", "1795", "common", rat(1, 1000), ["cc"]),
     u("us-gal", "US gallon", "gal", "US", "1824", "common", rat(3785411784, 1_000_000_000), [
         "gallon",
     ]),
@@ -814,7 +814,7 @@ const VOLUME_LIQUID = category("volume-liquid", "Volume (liquid)", [
 ]);
 
 /* ------------------------------------------------------------------ */
-/* Volume, dry (base: litre)                                          */
+/* Volume, dry (base: liter)                                          */
 /* ------------------------------------------------------------------ */
 
 const VOLUME_DRY = category("volume-dry", "Volume (dry)", [
@@ -901,12 +901,12 @@ const TEMPERATURE = category("temperature", "Temperature", [
 ]);
 
 /* ------------------------------------------------------------------ */
-/* Speed (base: metre per second)                                     */
+/* Speed (base: meter per second)                                     */
 /* ------------------------------------------------------------------ */
 
 const SPEED = category("speed", "Speed", [
-    u("mps", "Metre per second", "m/s", "SI", "1795", "common", rat(1, 1)),
-    u("kph", "Kilometre per hour", "km/h", "SI", "1795", "common", rat(5, 18)),
+    u("mps", "Meter per second", "m/s", "SI", "1795", "common", rat(1, 1)),
+    u("kph", "Kilometer per hour", "km/h", "SI", "1795", "common", rat(5, 18)),
     u("mph", "Mile per hour", "mph", "Imperial", "1593", "common", rat(1397, 3125)),
     u("kn", "Knot", "kn", "Imperial", "1929", "common", rat(463, 900)),
     u("fps", "Foot per second", "ft/s", "Imperial", "1300", "archaic", rat(381, 1250)),
@@ -969,7 +969,7 @@ const PRESSURE = category("pressure", "Pressure", [
     u("atm", "Atmosphere", "atm", "SI", "1954", "common", rat(101325, 1)),
     u(
         "mmhg",
-        "Millimetre of mercury",
+        "Millimeter of mercury",
         "mmHg",
         "SI",
         "1954",

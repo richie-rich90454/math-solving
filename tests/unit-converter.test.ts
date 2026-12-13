@@ -53,8 +53,8 @@ describe("unit converter model", () => {
     });
 
     it("keeps a rational exact factor where one is representable", () => {
-        const metre = findUnit(UNIT_CATEGORIES[0]!, "m")!;
-        expect(metre.exact).toEqual({ num: 1, den: 1 });
+        const meter = findUnit(UNIT_CATEGORIES[0]!, "m")!;
+        expect(meter.exact).toEqual({ num: 1, den: 1 });
         const inch = findUnit(UNIT_CATEGORIES[0]!, "in")!;
         expect(inch.exact).toEqual({ num: 127, den: 5000 });
     });

@@ -692,7 +692,7 @@ export const PHYSICS_FORMULAS: Formula[] = [
         "P = \\frac{1}{f}",
         "Optical power in diopters.",
         [v("P", "Power", "1/m"), v("f", "Focal length", "m")],
-        "f in metres",
+        "f in meters",
         "Geometrical optics",
     ),
 

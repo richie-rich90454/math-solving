@@ -24,7 +24,7 @@ Please include:
 
 ## What to expect
 
-- An acknowledgement within 5 business days.
+- An acknowledgment within 5 business days.
 - A triage decision and a remediation plan where the report is valid.
 - A coordinated disclosure once a fix is released. Credit is given unless you prefer to stay anonymous.
 
