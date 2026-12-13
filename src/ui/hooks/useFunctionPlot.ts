@@ -38,6 +38,26 @@ function cancelFrame(handle: number): void {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/** Keeps function-plot's coordinate readout inside the plot instead of clipping it. */
+function positionTip(chart: ChartInstance, x: number, y: number): void {
+    const meta = chart.meta as unknown as {
+        width: number;
+        height: number;
+        xScale: FunctionPlotScale;
+        yScale: FunctionPlotScale;
+    };
+    const text = chart.root?.node?.()?.querySelector?.(".tip .inner-tip text");
+    if (!(text instanceof SVGTextElement) || typeof meta.xScale !== "function") return;
+    const px = meta.xScale(x);
+    const py = meta.yScale(y);
+    const nearRight = px > meta.width - 120;
+    // The tip group is clamped to 20px outside the plot, so the text needs a
+    // larger downward offset than the visual margin to stay on screen.
+    const nearTop = py < 24;
+    text.setAttribute("text-anchor", nearRight ? "end" : "start");
+    text.setAttribute("transform", `translate(${nearRight ? -5 : 5},${nearTop ? 26 : -5})`);
+}
+
 /**
  * function-plot's interval graph always fills between the curve and y = 0, so
  * the correct half-plane for y < f or y > f is drawn here as an extra clipped
@@ -167,11 +187,16 @@ export function useFunctionPlot(
                 chartRef.current = chart;
                 // after:draw also fires on pan/zoom, keeping the shaded
                 // half-plane aligned with the rescaled axes.
-                (
-                    chart as unknown as {
-                        on: (event: string, listener: () => void) => void;
+                const withEvents = chart as unknown as {
+                    on: (event: string, listener: (payload?: unknown) => void) => void;
+                };
+                withEvents.on("after:draw", () => renderShading(chart, built.shading));
+                withEvents.on("tip:update", (payload) => {
+                    const update = payload as { x?: number; y?: number } | undefined;
+                    if (typeof update?.x === "number" && typeof update.y === "number") {
+                        positionTip(chart, update.x, update.y);
                     }
-                ).on("after:draw", () => renderShading(chart, built.shading));
+                });
                 renderShading(chart, built.shading);
                 setError(built.errors[0] ?? "");
             } catch (cause) {

@@ -134,6 +134,8 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
         });
     }
 
+    const labelOffsetX = (config.xRange[1] - config.xRange[0]) * 0.012;
+    const labelOffsetY = (config.yRange[1] - config.yRange[0]) * 0.022;
     for (const marker of config.markers) {
         if (marker.kind === "vertical-asymptote") {
             annotations.push({ x: marker.x, text: marker.label });
@@ -156,7 +158,8 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
             fnType: "text",
             graphType: "text",
             text: marker.label,
-            location: [marker.x, marker.y],
+            // Offset the label so it never sits on top of the marker or curve.
+            location: [marker.x + labelOffsetX, marker.y + labelOffsetY],
             color: marker.color,
         });
     }
