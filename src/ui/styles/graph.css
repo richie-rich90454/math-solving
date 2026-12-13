@@ -99,6 +99,14 @@
     stroke: var(--colorNeutralStroke1);
 }
 
+.graph-plot__canvas svg .annotations path {
+    stroke: var(--colorNeutralStroke1);
+}
+
+.graph-plot__canvas svg .annotations text {
+    fill: var(--colorNeutralForeground3);
+}
+
 .graph-plot__canvas svg .tip line {
     stroke: var(--colorNeutralStroke1);
 }

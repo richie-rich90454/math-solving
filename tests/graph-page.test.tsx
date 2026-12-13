@@ -1,22 +1,55 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Chart } from "function-plot";
 
 const plotSpy = vi.hoisted(() => vi.fn());
+const traceBridge = vi.hoisted(() => ({
+    callback: null as ((x: number | null) => void) | null,
+}));
+const viewBridge = vi.hoisted(() => ({
+    callback: null as ((x: [number, number], y: [number, number]) => void) | null,
+}));
+const downloadCsvSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("../src/ui/hooks/useFunctionPlot.js", () => ({
-    useFunctionPlot: () => ({ error: "", plot: plotSpy }),
+    useFunctionPlot: (
+        _ref: unknown,
+        onTrace?: (x: number | null) => void,
+        onViewChange?: (x: [number, number], y: [number, number]) => void,
+    ) => {
+        traceBridge.callback = onTrace ?? null;
+        viewBridge.callback = onViewChange ?? null;
+        return { error: "", plot: plotSpy };
+    },
 }));
+
+vi.mock("../src/graph/export.js", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("../src/graph/export.js")>();
+    return { ...actual, downloadCsv: downloadCsvSpy };
+});
 
 import { GraphPage } from "../src/ui/pages/GraphPage.js";
 import { summarizeFeatures } from "../src/graph/features.js";
 import { shadingPath } from "../src/graph/inequality.js";
-import { toCsv } from "../src/graph/csv.js";
+import { parseCsv, toCsv } from "../src/graph/csv.js";
+import { findParameters, normalizeExpression, parseExpression } from "../src/graph/expression.js";
+import { analyzeFunction } from "../src/graph/analysis.js";
+import { createEvaluator } from "../src/graph/evaluate.js";
+import { regress } from "../src/graph/regression.js";
+import { formatNumber } from "../src/graph/format.js";
 
 const lastPlotConfig = () => {
     const calls = plotSpy.mock.calls;
     return calls[calls.length - 1]?.[0];
 };
+
+beforeEach(() => {
+    plotSpy.mockClear();
+    downloadCsvSpy.mockClear();
+    traceBridge.callback = null;
+    viewBridge.callback = null;
+});
 
 describe("Graph page", () => {
     it("rejects invalid ranges", async () => {
@@ -204,5 +237,376 @@ describe("Graph page", () => {
         await user.type(screen.getByLabelText("CSV data"), "not,numbers");
         await user.click(screen.getByRole("button", { name: "Add data" }));
         expect(screen.getByText("Check the data")).toBeInTheDocument();
+    });
+
+    it("keeps the empty overlay off when only csv data is plotted", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        await user.clear(screen.getByLabelText("Functions"));
+        expect(screen.getByText("Nothing to plot")).toBeInTheDocument();
+
+        await user.type(screen.getByLabelText("CSV data"), "1,2{enter}2,4");
+        await user.click(screen.getByRole("button", { name: "Add data" }));
+        expect(screen.queryByText("Nothing to plot")).not.toBeInTheDocument();
+    });
+
+    it("clamps parameters to the edited slider range", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        await user.clear(screen.getByLabelText("Functions"));
+        await user.type(screen.getByLabelText("Functions"), "a*x");
+
+        const min = screen.getByLabelText("a min");
+        await user.clear(min);
+        await user.type(min, "2");
+
+        await waitFor(() => {
+            expect(lastPlotConfig()?.parameters?.a).toBe(2);
+        });
+    });
+
+    it("traces using the chart's own coordinates", () => {
+        render(<GraphPage />);
+        expect(traceBridge.callback).not.toBeNull();
+        act(() => traceBridge.callback?.(2));
+        expect(screen.getByText(/x = 2,/)).toBeInTheDocument();
+    });
+
+    it("syncs the range fields with the chart viewport", () => {
+        render(<GraphPage />);
+        expect(viewBridge.callback).not.toBeNull();
+        act(() => viewBridge.callback?.([-1, 1], [-2, 2]));
+        expect(screen.getByLabelText("X min")).toHaveValue(-1);
+        expect(screen.getByLabelText("X max")).toHaveValue(1);
+        expect(screen.getByLabelText("Y min")).toHaveValue(-2);
+        expect(screen.getByLabelText("Y max")).toHaveValue(2);
+    });
+
+    it("traces a table row from the keyboard", () => {
+        render(<GraphPage />);
+        fireEvent.focusIn(screen.getAllByRole("row")[1]!);
+        expect(screen.getByText(/x = -10,/)).toBeInTheDocument();
+    });
+
+    it("keeps zooming precise for tiny ranges", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        await user.clear(screen.getByLabelText("X min"));
+        await user.type(screen.getByLabelText("X min"), "0.0001");
+        await user.clear(screen.getByLabelText("X max"));
+        await user.type(screen.getByLabelText("X max"), "0.005");
+
+        await user.click(screen.getByRole("button", { name: "Zoom in" }));
+        expect(screen.queryByText("Check the ranges")).not.toBeInTheDocument();
+    });
+
+    it("leaves non-finite table values out of the exported csv", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        await user.clear(screen.getByLabelText("Functions"));
+        await user.type(screen.getByLabelText("Functions"), "1/x");
+        await user.click(screen.getByRole("button", { name: "Export CSV" }));
+
+        const content = String(downloadCsvSpy.mock.calls[0]?.[0] ?? "");
+        expect(content).not.toContain("undefined");
+        const zeroRow = content.split("\n").find((row) => row.startsWith("0,"));
+        expect(zeroRow).toBe("0,");
+    });
+});
+
+describe("graph expression parsing", () => {
+    it("normalizes implicit multiplication and constants", () => {
+        expect(normalizeExpression("2pi")).toBe("2*PI");
+        expect(createEvaluator(normalizeExpression("2pi"), "x")(0)).toBeCloseTo(2 * Math.PI);
+        expect(createEvaluator(normalizeExpression("2x"), "x")(3)).toBe(6);
+        expect(createEvaluator(normalizeExpression("x(x+1)"), "x")(2)).toBe(6);
+    });
+
+    it("keeps scientific notation intact", () => {
+        const parsed = parseExpression("1e-3");
+        expect(createEvaluator(parsed.primary, "x")(0)).toBeCloseTo(0.001);
+    });
+
+    it("finds parameters next to digits but not inside names", () => {
+        expect(findParameters("2a")).toEqual(["a"]);
+        expect(findParameters("a*sin(b*x)")).toEqual(["a", "b"]);
+        expect(findParameters("abs(x)")).toEqual([]);
+        expect(findParameters("max(a,b)")).toEqual(["a", "b"]);
+    });
+
+    it("classifies the supported curve kinds", () => {
+        expect(parseExpression("(cos(t), sin(t))").kind).toBe("parametric");
+        expect(parseExpression("x = y^2").kind).toBe("xOfY");
+        expect(parseExpression("r = 1 + cos(theta)").kind).toBe("polar");
+        expect(parseExpression("x^2 + y^2 = 25").kind).toBe("implicit");
+        expect(parseExpression("y = x^2").kind).toBe("explicit");
+    });
+
+    it("orients inequalities toward the shaded half-plane", () => {
+        expect(parseExpression("y < x").orientation).toBe("below");
+        expect(parseExpression("y > x").orientation).toBe("above");
+        expect(parseExpression("x < y").orientation).toBe("above");
+        expect(parseExpression("x > y").orientation).toBe("below");
+    });
+
+    it("reports unbalanced parentheses instead of failing silently", () => {
+        expect(parseExpression("sin(").error).toMatch(/Unbalanced/);
+        expect(parseExpression("(x+1").error).toMatch(/Unbalanced/);
+        expect(parseExpression("sin(x)").error).toBe("");
+    });
+
+    it("evaluates outside the domain as NaN", () => {
+        expect(createEvaluator("1/x", "x")(0)).toBeNaN();
+        expect(createEvaluator("sqrt(x)", "x")(-1)).toBeNaN();
+        expect(createEvaluator("log(x)", "x")(0)).toBeNaN();
+        expect(createEvaluator("x^400", "x")(10)).toBeNaN();
+    });
+});
+
+describe("graph analysis", () => {
+    it("detects vertical asymptotes even on the default range", () => {
+        const reciprocal = analyzeFunction(createEvaluator("1/x", "x"), -10, 10);
+        expect(reciprocal.verticalAsymptotes).toHaveLength(1);
+        expect(Math.abs(reciprocal.verticalAsymptotes[0]!)).toBeLessThan(1e-3);
+
+        const tangent = analyzeFunction(createEvaluator("tan(x)", "x"), -10, 10);
+        expect(tangent.verticalAsymptotes.length).toBeGreaterThanOrEqual(4);
+
+        const identity = analyzeFunction(createEvaluator("x", "x"), -10, 10);
+        expect(identity.verticalAsymptotes).toHaveLength(0);
+    });
+
+    it("does not mistake a straight line for a horizontal asymptote", () => {
+        const line = analyzeFunction(createEvaluator("0.001*x", "x"), -10, 10);
+        expect(line.horizontalAsymptotes).toHaveLength(0);
+
+        const constant = analyzeFunction(createEvaluator("5", "x"), -10, 10);
+        expect(constant.horizontalAsymptotes).toEqual([5]);
+
+        const decaying = analyzeFunction(createEvaluator("exp(-x)", "x"), -10, 10);
+        expect(decaying.horizontalAsymptotes).toHaveLength(1);
+        expect(Math.abs(decaying.horizontalAsymptotes[0]!)).toBeLessThan(1e-3);
+    });
+
+    it("reports only real extrema at the right height for high-frequency curves", () => {
+        const report = analyzeFunction(createEvaluator("sin(50*x)", "x"), -10, 10);
+        expect(report.minima.length + report.maxima.length).toBeGreaterThan(0);
+        for (const point of [...report.minima, ...report.maxima]) {
+            expect(Math.abs(Math.abs(point.y) - 1)).toBeLessThan(0.01);
+        }
+    });
+});
+
+describe("graph features", () => {
+    it("never stacks markers on the same point", () => {
+        const summary = summarizeFeatures(
+            [{ id: "one", source: "x^2", color: "#000000", visible: true }],
+            {},
+            -10,
+            10,
+        );
+        const positions = summary.markers.map(
+            (marker) => `${Number(marker.x.toFixed(3))},${Number(marker.y.toFixed(3))}`,
+        );
+        expect(new Set(positions).size).toBe(positions.length);
+    });
+
+    it("emits an asymptote marker for a pole", () => {
+        const summary = summarizeFeatures(
+            [{ id: "one", source: "1/x", color: "#000000", visible: true }],
+            {},
+            -10,
+            10,
+        );
+        expect(summary.markers.some((marker) => marker.kind === "vertical-asymptote")).toBe(true);
+    });
+});
+
+describe("graph regression", () => {
+    it("fails cleanly on overflowing data instead of emitting undefined", () => {
+        const points = [
+            { x: 1e200, y: 1 },
+            { x: 2e200, y: 2 },
+            { x: 3e200, y: 3 },
+        ];
+        for (const kind of ["linear", "quadratic", "exponential"] as const) {
+            const result = regress(points, kind);
+            expect(result.error).not.toBe("");
+            expect(result.expression).not.toContain("undefined");
+            expect(Number.isFinite(result.r2)).toBe(true);
+        }
+    });
+
+    it("solves ordinary fits", () => {
+        const line = regress(
+            [
+                { x: 0, y: 1 },
+                { x: 1, y: 3 },
+                { x: 2, y: 5 },
+            ],
+            "linear",
+        );
+        expect(line.error).toBe("");
+        expect(line.r2).toBeCloseTo(1);
+
+        const constant = regress(
+            [
+                { x: 0, y: 2 },
+                { x: 1, y: 2 },
+                { x: 2, y: 2 },
+            ],
+            "linear",
+        );
+        expect(constant.error).toBe("");
+        expect(constant.r2).toBe(1);
+    });
+
+    it("rejects a singular quadratic system", () => {
+        const result = regress(
+            [
+                { x: 0, y: 1 },
+                { x: 0, y: 2 },
+                { x: 0, y: 3 },
+            ],
+            "quadratic",
+        );
+        expect(result.error).not.toBe("");
+    });
+});
+
+describe("graph csv", () => {
+    it("reads the first two numeric columns from any separator", () => {
+        expect(parseCsv("x,y\n1,2\n3;4\n5\t6").points).toEqual([
+            { x: 1, y: 2 },
+            { x: 3, y: 4 },
+            { x: 5, y: 6 },
+        ]);
+        expect(parseCsv("1,2,3").points).toEqual([{ x: 1, y: 2 }]);
+        expect(parseCsv("Infinity,2").error).not.toBe("");
+        expect(parseCsv("  \n").error).not.toBe("");
+    });
+
+    it("escapes cells that contain separators or quotes", () => {
+        expect(toCsv(["a", "b"], [["x,y", 'say "hi"']])).toBe('a,b\n"x,y","say ""hi"""');
+    });
+});
+
+describe("graph shading", () => {
+    const geometry = (evaluate: (x: number) => number, samples: number) => ({
+        evaluate,
+        orientation: "below" as const,
+        xMin: -10,
+        xMax: 10,
+        projectX: (x: number): number => x * 10 + 100,
+        projectY: (y: number): number => 200 - y * 10,
+        top: 0,
+        bottom: 400,
+        samples,
+    });
+
+    it("splits the shaded area at a pole instead of smearing across it", () => {
+        const path = shadingPath(geometry(createEvaluator("1/x", "x"), 100));
+        expect((path.match(/M /g) ?? []).length).toBe(2);
+    });
+
+    it("splits at a pole even when no sample lands exactly on it", () => {
+        const path = shadingPath(geometry(createEvaluator("1/x", "x"), 99));
+        expect((path.match(/M /g) ?? []).length).toBe(2);
+    });
+
+    it("keeps a steep continuous curve in one piece", () => {
+        const path = shadingPath(geometry((x: number): number => 100 * x, 99));
+        expect((path.match(/M /g) ?? []).length).toBe(1);
+    });
+});
+
+describe("graph formatting", () => {
+    it("labels non-finite values", () => {
+        expect(formatNumber(Number.NaN)).toBe("NaN");
+        expect(formatNumber(Number.POSITIVE_INFINITY)).toBe("∞");
+        expect(formatNumber(Number.NEGATIVE_INFINITY)).toBe("-∞");
+        expect(formatNumber(-0)).toBe("0");
+    });
+});
+
+describe("function plot hook", () => {
+    const stubResizeObserver = (): void => {
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
+    };
+
+    const makeConfig = (source: string) => ({
+        expressions: [{ id: "one", source, color: "#00A6A6", visible: true }],
+        xRange: [-10, 10] as [number, number],
+        yRange: [-10, 10] as [number, number],
+        showGrid: true,
+        showLabels: false,
+        parameters: {},
+        markers: [
+            {
+                kind: "vertical-asymptote" as const,
+                x: 1,
+                y: 0,
+                label: "x = 1",
+                color: "#8a8a8a",
+            },
+        ],
+        points: [],
+        regression: null,
+        viewRevision: 0,
+    });
+
+    const cachedChart = (): { listenerCount: (event: string) => number } =>
+        Object.values(Chart.cache)[0] as unknown as { listenerCount: (event: string) => number };
+
+    it("draws annotations, follows the container width and cleans up", async () => {
+        stubResizeObserver();
+        for (const key of Object.keys(Chart.cache)) delete Chart.cache[key];
+
+        const { useFunctionPlot } = await vi.importActual<
+            typeof import("../src/ui/hooks/useFunctionPlot.js")
+        >("../src/ui/hooks/useFunctionPlot.js");
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        Object.defineProperty(container, "clientWidth", { value: 250, configurable: true });
+        Object.defineProperty(container, "clientHeight", { value: 300, configurable: true });
+        const ref = { current: container };
+        const { result, unmount } = renderHook(() => useFunctionPlot(ref));
+
+        await act(async () => {
+            result.current.plot(makeConfig("x^2"));
+        });
+        await waitFor(() => expect(container.querySelector("svg")).toBeTruthy());
+
+        expect(container.querySelectorAll("svg")).toHaveLength(1);
+        expect(container.querySelector("svg")?.getAttribute("width")).toBe("250");
+        expect(container.querySelectorAll("g.annotations")).toHaveLength(1);
+        expect(Object.keys(Chart.cache)).toHaveLength(1);
+        expect(cachedChart().listenerCount("after:draw")).toBe(1);
+        const zoomListeners = cachedChart().listenerCount("all:zoom");
+        expect(zoomListeners).toBeGreaterThanOrEqual(1);
+
+        await act(async () => {
+            result.current.plot(makeConfig("x^3"));
+        });
+        await act(async () => {
+            result.current.plot(makeConfig("x^4"));
+        });
+        await waitFor(() => expect(container.querySelectorAll("svg")).toHaveLength(1));
+
+        // A redraw must not pile another listener on the cached chart.
+        expect(cachedChart().listenerCount("after:draw")).toBe(1);
+        expect(cachedChart().listenerCount("all:zoom")).toBe(zoomListeners);
+        expect(Object.keys(Chart.cache)).toHaveLength(1);
+
+        unmount();
+        expect(Object.keys(Chart.cache)).toHaveLength(0);
+        container.remove();
     });
 });

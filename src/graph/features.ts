@@ -68,8 +68,15 @@ export function summarizeFeatures(
     }
 
     const markers = summary.markers;
+    const markerPositions = new Set<string>();
     const pushMarker = (marker: PlotMarker): void => {
-        if (markers.length < MARKER_LIMIT) markers.push(marker);
+        if (markers.length >= MARKER_LIMIT) return;
+        // A root that is also a y-intercept (or a vertex) must not stack three
+        // markers on the same pixel.
+        const key = `${Number(marker.x.toFixed(3))},${Number(marker.y.toFixed(3))}`;
+        if (markerPositions.has(key)) return;
+        markerPositions.add(key);
+        markers.push(marker);
     };
 
     curves.forEach((curve, index) => {

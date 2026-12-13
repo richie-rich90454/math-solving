@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Button,
     Checkbox,
@@ -112,7 +112,11 @@ const resolveParameterRange = (
 
 const TABLE_STEPS = 10;
 
-const shortNumber = (value: number): string => String(Number(value.toFixed(2)));
+const shortNumber = (value: number): string => String(Number(value.toPrecision(6)));
+
+/** Empty cell instead of the literal "undefined" for poles in exported CSV. */
+const csvNumber = (value: number, digits: number): string =>
+    Number.isFinite(value) ? formatNumber(value, digits) : "";
 
 const expandExpressions = (list: GraphExpression[]): GraphExpression[] => {
     const expanded: GraphExpression[] = [];
@@ -162,7 +166,7 @@ function FeaturesPanel({ summary }: { summary: FeatureSummary }): React.ReactEle
         summary.intersections.length > 0 ||
         summary.asymptotes.length > 0;
     return (
-        <div className="graph-features" aria-label="Detected features">
+        <div className="graph-features" role="group" aria-label="Detected features">
             {hasAny ? (
                 <>
                     <FeatureList title="Intercepts" items={summary.intercepts} />
@@ -186,7 +190,6 @@ function FeaturesPanel({ summary }: { summary: FeatureSummary }): React.ReactEle
 
 export function GraphPage(): React.ReactElement {
     const containerRef = useRef<HTMLDivElement>(null);
-    const { error: plotError, plot } = useFunctionPlot(containerRef);
 
     const [expressions, setExpressions] = useState<GraphExpression[]>(() => [
         { id: nextId(), source: "x^2", color: PALETTE[0] ?? "#00A6A6", visible: true },
@@ -199,6 +202,23 @@ export function GraphPage(): React.ReactElement {
         c: { ...DEFAULT_PARAMETER_RANGE },
     });
     const [traceX, setTraceX] = useState<number | null>(null);
+    const handleViewChange = useCallback((x: [number, number], y: [number, number]): void => {
+        const next: RangeFields = {
+            xMin: shortNumber(x[0]),
+            xMax: shortNumber(x[1]),
+            yMin: shortNumber(y[0]),
+            yMax: shortNumber(y[1]),
+        };
+        setRanges((current) =>
+            current.xMin === next.xMin &&
+            current.xMax === next.xMax &&
+            current.yMin === next.yMin &&
+            current.yMax === next.yMax
+                ? current
+                : next,
+        );
+    }, []);
+    const { error: plotError, plot } = useFunctionPlot(containerRef, setTraceX, handleViewChange);
     const [animating, setAnimating] = useState(false);
     const [showFeatures, setShowFeatures] = useState(true);
     const [viewRevision, setViewRevision] = useState(0);
@@ -220,6 +240,16 @@ export function GraphPage(): React.ReactElement {
         return bounds;
     }, [parameterRanges]);
 
+    const effectiveParameters = useMemo(() => {
+        const next: Record<string, number> = { ...parameters };
+        for (const letter of PARAMETER_LETTERS) {
+            const bounds = parameterBounds[letter];
+            if (!bounds) continue;
+            next[letter] = Math.min(Math.max(next[letter] ?? 1, bounds.min), bounds.max);
+        }
+        return next;
+    }, [parameters, parameterBounds]);
+
     const usedParameters = useMemo(() => {
         const found = new Set<string>();
         for (const expression of expressions) {
@@ -233,11 +263,16 @@ export function GraphPage(): React.ReactElement {
     const featureSummary = useMemo<FeatureSummary>(() => {
         if (!showFeatures || !parsedRange) return emptyFeatureSummary();
         try {
-            return summarizeFeatures(expressions, parameters, parsedRange.x[0], parsedRange.x[1]);
+            return summarizeFeatures(
+                expressions,
+                effectiveParameters,
+                parsedRange.x[0],
+                parsedRange.x[1],
+            );
         } catch {
             return emptyFeatureSummary();
         }
-    }, [showFeatures, expressions, parameters, parsedRange]);
+    }, [showFeatures, expressions, effectiveParameters, parsedRange]);
 
     const tableXs = useMemo(() => {
         if (!parsedRange) return [];
@@ -261,7 +296,7 @@ export function GraphPage(): React.ReactElement {
             if (!expression.visible || !expression.source.trim()) continue;
             const parsed = parseExpression(expression.source);
             if (parsed.kind !== "explicit" || !parsed.primary) continue;
-            const evaluate = createEvaluator(parsed.primary, "x", parameters);
+            const evaluate = createEvaluator(parsed.primary, "x", effectiveParameters);
             columns.push({
                 id: expression.id,
                 label: expression.source,
@@ -271,7 +306,7 @@ export function GraphPage(): React.ReactElement {
             });
         }
         return columns;
-    }, [expressions, parameters, parsedRange, tableXs]);
+    }, [expressions, effectiveParameters, parsedRange, tableXs]);
 
     const traceReadout = useMemo(() => {
         if (traceX === null || tableColumns.length === 0) return "";
@@ -294,7 +329,7 @@ export function GraphPage(): React.ReactElement {
             yRange: parsedRange.y,
             showGrid: true,
             showLabels: false,
-            parameters,
+            parameters: effectiveParameters,
             markers: showFeatures ? featureSummary.markers : [],
             points: csvPoints,
             regression:
@@ -309,7 +344,7 @@ export function GraphPage(): React.ReactElement {
     }, [
         expressions,
         parsedRange,
-        parameters,
+        effectiveParameters,
         showFeatures,
         featureSummary,
         csvPoints,
@@ -468,8 +503,8 @@ export function GraphPage(): React.ReactElement {
         const content = toCsv(
             ["x", ...tableColumns.map((column) => column.label)],
             tableXs.map((x, index) => [
-                formatNumber(x, 4),
-                ...tableColumns.map((column) => formatNumber(column.values[index] ?? NaN, 4)),
+                csvNumber(x, 4),
+                ...tableColumns.map((column) => csvNumber(column.values[index] ?? NaN, 4)),
             ]),
         );
         try {
@@ -487,7 +522,7 @@ export function GraphPage(): React.ReactElement {
         { key: "yMax", label: "Y max" },
     ];
 
-    const isEmpty = expressions.every((item) => !item.source.trim());
+    const isEmpty = expressions.every((item) => !item.source.trim()) && csvPoints.length === 0;
 
     return (
         <div className="page graph-page">
@@ -561,10 +596,7 @@ export function GraphPage(): React.ReactElement {
                                 parameterBounds[letter] ??
                                 resolveParameterRange(DEFAULT_PARAMETER_RANGE);
                             const fields = parameterRanges[letter] ?? DEFAULT_PARAMETER_RANGE;
-                            const value = Math.min(
-                                Math.max(parameters[letter] ?? 1, bounds.min),
-                                bounds.max,
-                            );
+                            const value = effectiveParameters[letter] ?? 1;
                             return (
                                 <Field key={letter} label={`${letter} = ${formatNumber(value, 2)}`}>
                                     <Slider
@@ -671,20 +703,7 @@ export function GraphPage(): React.ReactElement {
                 }
             >
                 <div className="graph-plot">
-                    <div
-                        ref={containerRef}
-                        className="graph-plot__canvas"
-                        onMouseMove={(event) => {
-                            if (!parsedRange) return;
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            if (!rect.width) return;
-                            const fraction = (event.clientX - rect.left) / rect.width;
-                            setTraceX(
-                                parsedRange.x[0] + fraction * (parsedRange.x[1] - parsedRange.x[0]),
-                            );
-                        }}
-                        onMouseLeave={() => setTraceX(null)}
-                    />
+                    <div ref={containerRef} className="graph-plot__canvas" />
                     <span className="graph-plot__axis graph-plot__axis--x" aria-hidden="true">
                         x
                     </span>
@@ -749,8 +768,11 @@ export function GraphPage(): React.ReactElement {
                                     {tableXs.map((x, index) => (
                                         <tr
                                             key={index}
+                                            tabIndex={0}
                                             onMouseEnter={() => setTraceX(x)}
                                             onMouseLeave={() => setTraceX(null)}
+                                            onFocus={() => setTraceX(x)}
+                                            onBlur={() => setTraceX(null)}
                                         >
                                             <td>{formatNumber(x, 2)}</td>
                                             {tableColumns.map((column) => (

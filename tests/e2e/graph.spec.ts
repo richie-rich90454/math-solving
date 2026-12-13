@@ -93,6 +93,18 @@ test.describe("graph page", () => {
         await expect(xMin).not.toHaveValue("-10");
     });
 
+    test("keeps the range fields in sync with wheel zoom", async ({ page }) => {
+        await page.goto("/graph");
+        const canvas = page.locator(".graph-plot__canvas");
+        await expect(canvas.locator("svg").first()).toBeVisible();
+        const box = await canvas.boundingBox();
+        expect(box).not.toBeNull();
+        if (!box) return;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.wheel(0, -240);
+        await expect(page.getByLabel("X min")).not.toHaveValue("-10");
+    });
+
     test("shades the correct half-plane for inequalities", async ({ page }) => {
         await page.goto("/graph");
         await page.getByLabel("Functions").fill("y < x");

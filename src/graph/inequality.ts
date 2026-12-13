@@ -31,14 +31,39 @@ export function shadingPath(geometry: ShadingGeometry): string {
 
     const segments: { x: number; y: number }[][] = [];
     let current: { x: number; y: number }[] = [];
+    // Estimate the visible height in data units so a sign flip can be told
+    // apart from a steep-but-continuous curve by probing the midpoint.
+    const unit = Math.abs(projectY(1) - projectY(0)) || 1;
+    const dataHeight = (lower - upper) / unit;
+    let previousX: number | null = null;
+    let previousY: number | null = null;
+    const crossesPole = (leftX: number, leftY: number, rightX: number, rightY: number): boolean => {
+        if (leftY * rightY >= 0) return false;
+        const middle = evaluate((leftX + rightX) / 2);
+        return !Number.isFinite(middle) || Math.abs(middle) > dataHeight;
+    };
+
     for (let index = 0; index <= samples; index += 1) {
         const x = xMin + ((xMax - xMin) * index) / samples;
         const y = evaluate(x);
         if (Number.isFinite(y)) {
+            if (
+                previousX !== null &&
+                previousY !== null &&
+                current.length > 0 &&
+                crossesPole(previousX, previousY, x, y)
+            ) {
+                segments.push(current);
+                current = [];
+            }
             current.push({ x: projectX(x), y: clamp(projectY(y)) });
-        } else if (current.length) {
-            segments.push(current);
+            previousX = x;
+            previousY = y;
+        } else {
+            if (current.length) segments.push(current);
             current = [];
+            previousX = null;
+            previousY = null;
         }
     }
     if (current.length) segments.push(current);

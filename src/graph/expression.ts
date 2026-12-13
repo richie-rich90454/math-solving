@@ -63,9 +63,21 @@ export function normalizeExpression(raw: string): string {
         .replace(/π/g, "PI")
         .replace(/τ/g, "(2*PI)")
         .replace(/θ/g, "theta")
-        .replace(/\bpi\b/gi, "PI")
+        // Digits are allowed next to pi (2pi), letters are not (pixel).
+        .replace(/(?<![A-Za-z_])pi(?![A-Za-z0-9_])/gi, "PI")
         .replace(/\bln\s*\(/gi, "log(")
         .replace(/\|([^|]+)\|/g, "abs($1)");
+
+    // Scientific notation (1e-3) must survive both the Euler rewrite and the
+    // implicit-multiplication pass, so park it behind a placeholder.
+    const exponentLiterals: string[] = [];
+    value = value.replace(
+        /(?<![A-Za-z0-9_.])\d+(?:\.\d+)?[eE][+-]?\d+/g,
+        (match: string): string => {
+            exponentLiterals.push(match);
+            return `\uE000${exponentLiterals.length - 1}\uE000`;
+        },
+    );
 
     // Euler's number, but only as a standalone lowercase token.
     value = value.replace(/(?<![A-Za-z_$])e(?![A-Za-z0-9_$])/g, "E");
@@ -78,13 +90,15 @@ export function normalizeExpression(raw: string): string {
         FUNCTION_NAMES.has(name.toLowerCase()) ? match : `${name}*(`,
     );
 
-    return value;
+    return value.replace(/\uE000(\d+)\uE000/g, (_, index: string): string => {
+        return exponentLiterals[Number(index)] ?? "";
+    });
 }
 
 /** Parameter letters (a, b, c) that appear as standalone tokens. */
 export function findParameters(source: string): string[] {
     const found = new Set<string>();
-    const matches = source.matchAll(/(?<![A-Za-z0-9_])[abc](?![A-Za-z0-9_])/g);
+    const matches = source.matchAll(/(?<![A-Za-z_])[abc](?![A-Za-z0-9_])/g);
     for (const match of matches) {
         const token = match[0];
         if (token) found.add(token);
@@ -211,11 +225,26 @@ function parseInequality(
     };
 }
 
+function bracketsBalanced(source: string): boolean {
+    let depth = 0;
+    for (const char of source) {
+        if (char === "(" || char === "[") depth += 1;
+        else if (char === ")" || char === "]") {
+            depth -= 1;
+            if (depth < 0) return false;
+        }
+    }
+    return depth === 0;
+}
+
 export function parseExpression(raw: string): ParsedExpression {
     const source = raw.trim();
     const parameters = findParameters(source);
     if (!source) {
         return { ...base(parameters), kind: "empty" };
+    }
+    if (!bracketsBalanced(source)) {
+        return { ...base(parameters), kind: "explicit", error: "Unbalanced parentheses." };
     }
 
     const normalized = source

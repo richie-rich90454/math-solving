@@ -110,23 +110,41 @@ export function analyzeFunction(evaluate: Evaluator, min: number, max: number): 
         return 1 / y;
     };
     const poleCandidates = findRoots(reciprocal, min, max, 800);
-    const epsilon = Math.max(span / 1000, 1e-6);
+    const baseEpsilon = Math.max(span / 1000, 1e-6);
+    // A pole makes |f| grow as the sample gets closer; a steep-but-continuous
+    // function only looks large at one scale and then shrinks.
+    const explosion = (x: number, side: 1 | -1): number => {
+        let previous = 0;
+        let seen = 0;
+        for (const factor of [1, 0.1, 0.01]) {
+            const value = safeEvaluate(evaluate, x + side * baseEpsilon * factor);
+            if (value === null) return seen > 0 ? Number.POSITIVE_INFINITY : 0;
+            const magnitude = Math.abs(value);
+            if (seen > 0 && magnitude <= previous) return 0;
+            previous = magnitude;
+            seen += 1;
+        }
+        return seen > 0 ? previous : 0;
+    };
     report.verticalAsymptotes = unique(
-        poleCandidates.filter((x) => {
-            const left = safeEvaluate(evaluate, x - epsilon);
-            const right = safeEvaluate(evaluate, x + epsilon);
-            const explodes = (value: number | null): boolean =>
-                value === null || Math.abs(value) > 100;
-            return explodes(left) || explodes(right);
-        }),
+        poleCandidates.filter((x) => Math.max(explosion(x, -1), explosion(x, 1)) > 5),
     ).slice(0, 12);
 
     const endLimit = (edge: number, direction: 1 | -1): number | null => {
-        const near = safeEvaluate(evaluate, edge + direction * span * 0.1);
-        const far = safeEvaluate(evaluate, edge + direction * span * 0.01);
-        if (near === null || far === null) return null;
+        const offsets = [0.1, 0.01, 0.001].map((fraction) => fraction * span);
+        const [d1, d2, d3] = offsets as [number, number, number];
+        const values = offsets.map((offset) => safeEvaluate(evaluate, edge + direction * offset));
+        const [near, middle, far] = values as [number | null, number | null, number | null];
+        if (near === null || middle === null || far === null) return null;
         if (Math.abs(far) > 1e6) return null;
-        return Math.abs(far - near) < Math.max(0.01, Math.abs(far) * 0.02) ? far : null;
+        const outerSlope = Math.abs(middle - near) / (d1 - d2);
+        const innerSlope = Math.abs(far - middle) / (d2 - d3);
+        // The tail must be flat to begin with, not just flatter than the middle.
+        if (Math.abs(far - middle) > Math.max(1e-3, Math.abs(far) * 0.01)) return null;
+        // True end behavior flattens: the slope keeps shrinking. A straight or
+        // diverging curve keeps (or grows) its slope and is not an asymptote.
+        if (outerSlope > 1e-9 && !(innerSlope < outerSlope * 0.5)) return null;
+        return far;
     };
     const leftLimit = endLimit(min, 1);
     const rightLimit = endLimit(max, -1);

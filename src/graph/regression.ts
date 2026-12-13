@@ -24,12 +24,20 @@ function coefficientOfDetermination(points: DataPoint[], predict: (x: number) =>
     const total = points.reduce((sum, point) => sum + (point.y - mean) ** 2, 0);
     const residual = points.reduce((sum, point) => sum + (point.y - predict(point.x)) ** 2, 0);
     if (total === 0) return residual === 0 ? 1 : 0;
-    return 1 - residual / total;
+    const r2 = 1 - residual / total;
+    // Extreme inputs can overflow to Infinity/NaN; report that as "no fit".
+    return Number.isFinite(r2) ? r2 : 0;
 }
 
 /** Solves a small dense linear system with partial-pivot Gaussian elimination. */
 function solve(matrix: number[][], vector: number[]): number[] | null {
     const size = vector.length;
+    if (
+        vector.some((value) => !Number.isFinite(value)) ||
+        matrix.some((row) => row.some((value) => !Number.isFinite(value)))
+    ) {
+        return null;
+    }
     const a = matrix.map((row, index) => [...row, vector[index] ?? 0]);
     for (let column = 0; column < size; column += 1) {
         let pivot = column;
@@ -61,6 +69,7 @@ function solve(matrix: number[][], vector: number[]): number[] | null {
             value -= (current[column] ?? 0) * (solution[column] ?? 0);
         }
         solution[row] = value / (current[row] ?? 1);
+        if (!Number.isFinite(solution[row])) return null;
     }
     return solution;
 }
@@ -80,9 +89,13 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
         const sxx = points.reduce((s, p) => s + p.x * p.x, 0);
         const sxy = points.reduce((s, p) => s + p.x * p.y, 0);
         const denominator = n * sxx - sx * sx;
+        if (!Number.isFinite(denominator)) return failure(kind, "Points are too large to fit.");
         if (Math.abs(denominator) < 1e-12) return failure(kind, "All points share the same x.");
         const slope = (n * sxy - sx * sy) / denominator;
         const intercept = (sy - slope * sx) / n;
+        if (!Number.isFinite(slope) || !Number.isFinite(intercept)) {
+            return failure(kind, "Points are too large to fit.");
+        }
         const predict = (x: number): number => slope * x + intercept;
         return {
             kind,
@@ -127,9 +140,13 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
     const sxx = points.reduce((s, p) => s + p.x * p.x, 0);
     const sxy = points.reduce((s, p) => s + p.x * Math.log(p.y), 0);
     const denominator = n * sxx - sx * sx;
+    if (!Number.isFinite(denominator)) return failure(kind, "Points are too large to fit.");
     if (Math.abs(denominator) < 1e-12) return failure(kind, "All points share the same x.");
     const rate = (n * sxy - sx * sy) / denominator;
     const scale = Math.exp((sy - rate * sx) / n);
+    if (!Number.isFinite(rate) || !Number.isFinite(scale)) {
+        return failure(kind, "Points are too large to fit.");
+    }
     const predict = (x: number): number => scale * Math.exp(rate * x);
     return {
         kind,

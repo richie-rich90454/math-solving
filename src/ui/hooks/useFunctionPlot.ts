@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import functionPlotModule, { Chart as ChartClass } from "function-plot";
 import type { FunctionPlotOptions, FunctionPlotScale } from "function-plot";
 import { buildPlotData } from "../../graph/buildData.js";
+import type { BuiltPlot } from "../../graph/buildData.js";
 import { createEvaluator } from "../../graph/evaluate.js";
 import { shadingPath } from "../../graph/inequality.js";
 import type { PlotConfig, ShadingSpec } from "../../graph/types.js";
@@ -116,6 +117,8 @@ function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
  */
 export function useFunctionPlot(
     containerRef: React.RefObject<HTMLElement | null>,
+    onTrace?: (x: number | null) => void,
+    onViewChange?: (x: [number, number], y: [number, number]) => void,
 ): FunctionPlotState {
     const [error, setError] = useState("");
     const configRef = useRef<PlotConfig | null>(null);
@@ -124,14 +127,29 @@ export function useFunctionPlot(
     const frameRef = useRef<number | null>(null);
     const lastSizeRef = useRef({ width: 0, height: 0 });
     const lastViewRef = useRef("");
+    const builtRef = useRef<BuiltPlot | null>(null);
+    const onTraceRef = useRef(onTrace);
+    const onViewChangeRef = useRef(onViewChange);
+    useEffect(() => {
+        onTraceRef.current = onTrace;
+        onViewChangeRef.current = onViewChange;
+    }, [onTrace, onViewChange]);
+    const listenersRef = useRef<{
+        chart: ChartInstance;
+        afterDraw: () => void;
+        tipUpdate: (payload?: unknown) => void;
+        mouseMove: (payload?: unknown) => void;
+        mouseOut: () => void;
+        viewChange: () => void;
+    } | null>(null);
 
     const drawNow = useCallback(
         (config: PlotConfig): void => {
             const container = containerRef.current;
             if (!container) return;
 
-            const width = Math.max(container.clientWidth, FALLBACK_WIDTH);
-            const height = Math.max(container.clientHeight, FALLBACK_HEIGHT);
+            const width = container.clientWidth > 0 ? container.clientWidth : FALLBACK_WIDTH;
+            const height = container.clientHeight > 0 ? container.clientHeight : FALLBACK_HEIGHT;
             const built = buildPlotData(config);
             const xLabel = config.showLabels ? "x" : "";
             const yLabel = config.showLabels ? "y" : "";
@@ -167,7 +185,8 @@ export function useFunctionPlot(
                 label: yLabel,
             };
             options.data = built.data;
-            options.annotations = [];
+            options.annotations = built.annotations;
+            builtRef.current = built;
 
             // Point decimation: one sample per horizontal pixel is plenty.
             for (const datum of options.data) {
@@ -185,18 +204,69 @@ export function useFunctionPlot(
             try {
                 const chart = functionPlot(options) as ChartInstance;
                 chartRef.current = chart;
-                // after:draw also fires on pan/zoom, keeping the shaded
-                // half-plane aligned with the rescaled axes.
+                // function-plot caches the instance per options.id, so the same
+                // chart object is reused across redraws. Attach the listeners
+                // once, otherwise every redraw piles another one on top.
                 const withEvents = chart as unknown as {
                     on: (event: string, listener: (payload?: unknown) => void) => void;
+                    removeListener: (event: string, listener: (payload?: unknown) => void) => void;
                 };
-                withEvents.on("after:draw", () => renderShading(chart, built.shading));
-                withEvents.on("tip:update", (payload) => {
-                    const update = payload as { x?: number; y?: number } | undefined;
-                    if (typeof update?.x === "number" && typeof update.y === "number") {
-                        positionTip(chart, update.x, update.y);
+                if (listenersRef.current?.chart !== chart) {
+                    const previous = listenersRef.current;
+                    if (previous) {
+                        const previousEvents = previous.chart as unknown as {
+                            removeListener: (
+                                event: string,
+                                listener: (payload?: unknown) => void,
+                            ) => void;
+                        };
+                        previousEvents.removeListener("after:draw", previous.afterDraw);
+                        previousEvents.removeListener("tip:update", previous.tipUpdate);
+                        previousEvents.removeListener("mousemove", previous.mouseMove);
+                        previousEvents.removeListener("mouseout", previous.mouseOut);
+                        previousEvents.removeListener("all:zoom", previous.viewChange);
                     }
-                });
+                    const afterDraw = (): void => {
+                        // after:draw also fires on pan/zoom, keeping the shaded
+                        // half-plane aligned with the rescaled axes.
+                        renderShading(chart, builtRef.current?.shading ?? []);
+                    };
+                    const tipUpdate = (payload?: unknown): void => {
+                        const update = payload as { x?: number; y?: number } | undefined;
+                        if (typeof update?.x === "number" && typeof update.y === "number") {
+                            positionTip(chart, update.x, update.y);
+                        }
+                    };
+                    const mouseMove = (payload?: unknown): void => {
+                        const point = payload as { x?: number } | undefined;
+                        if (typeof point?.x === "number") onTraceRef.current?.(point.x);
+                    };
+                    const mouseOut = (): void => onTraceRef.current?.(null);
+                    const viewChange = (): void => {
+                        // Read the chart's own scales so the range fields follow
+                        // pan/pinch/scroll instead of drifting out of sync.
+                        const xDomain = chart.meta?.xScale?.domain?.() as number[] | undefined;
+                        const yDomain = chart.meta?.yScale?.domain?.() as number[] | undefined;
+                        const [x0, x1] = xDomain ?? [];
+                        const [y0, y1] = yDomain ?? [];
+                        if (x0 === undefined || x1 === undefined) return;
+                        if (y0 === undefined || y1 === undefined) return;
+                        onViewChangeRef.current?.([x0, x1], [y0, y1]);
+                    };
+                    withEvents.on("after:draw", afterDraw);
+                    withEvents.on("tip:update", tipUpdate);
+                    withEvents.on("mousemove", mouseMove);
+                    withEvents.on("mouseout", mouseOut);
+                    withEvents.on("all:zoom", viewChange);
+                    listenersRef.current = {
+                        chart,
+                        afterDraw,
+                        tipUpdate,
+                        mouseMove,
+                        mouseOut,
+                        viewChange,
+                    };
+                }
                 renderShading(chart, built.shading);
                 setError(built.errors[0] ?? "");
             } catch (cause) {
@@ -247,6 +317,20 @@ export function useFunctionPlot(
             if (frameRef.current !== null) cancelFrame(frameRef.current);
             frameRef.current = null;
 
+            const listeners = listenersRef.current;
+            if (listeners) {
+                const events = listeners.chart as unknown as {
+                    removeListener: (event: string, listener: (payload?: unknown) => void) => void;
+                };
+                events.removeListener("after:draw", listeners.afterDraw);
+                events.removeListener("tip:update", listeners.tipUpdate);
+                events.removeListener("mousemove", listeners.mouseMove);
+                events.removeListener("mouseout", listeners.mouseOut);
+                events.removeListener("all:zoom", listeners.viewChange);
+                listenersRef.current = null;
+            }
+            builtRef.current = null;
+
             const options = optionsRef.current;
             chartRef.current?.root?.remove?.();
             chartRef.current = null;
@@ -257,6 +341,7 @@ export function useFunctionPlot(
             }
             optionsRef.current = null;
             lastViewRef.current = "";
+            lastSizeRef.current = { width: 0, height: 0 };
             container.replaceChildren();
         };
     }, [containerRef, schedule]);
