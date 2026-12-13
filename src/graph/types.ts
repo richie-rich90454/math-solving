@@ -32,6 +32,13 @@ export interface RegressionCurve {
     color: string;
 }
 
+export interface ShadingSpec {
+    fn: string;
+    orientation: "above" | "below";
+    color: string;
+    scope: Record<string, number>;
+}
+
 export interface PlotConfig {
     expressions: GraphExpression[];
     xRange: [number, number];

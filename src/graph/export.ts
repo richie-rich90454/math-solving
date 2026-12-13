@@ -26,6 +26,10 @@ export function downloadSvg(container: HTMLElement, filename: string): boolean {
     return true;
 }
 
+export function downloadCsv(content: string, filename: string): void {
+    download(new Blob([content], { type: "text/csv;charset=utf-8" }), filename);
+}
+
 export async function downloadPng(
     container: HTMLElement,
     filename: string,

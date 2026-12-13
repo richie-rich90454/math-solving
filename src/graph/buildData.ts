@@ -1,10 +1,11 @@
 import type { FunctionPlotAnnotation, FunctionPlotDatum } from "function-plot";
 import { parseExpression } from "./expression.js";
-import type { PlotConfig } from "./types.js";
+import type { PlotConfig, ShadingSpec } from "./types.js";
 
 export interface BuiltPlot {
     data: FunctionPlotDatum[];
     annotations: FunctionPlotAnnotation[];
+    shading: ShadingSpec[];
     errors: string[];
 }
 
@@ -16,6 +17,7 @@ export interface BuiltPlot {
 export function buildPlotData(config: PlotConfig): BuiltPlot {
     const data: FunctionPlotDatum[] = [];
     const annotations: FunctionPlotAnnotation[] = [];
+    const shading: ShadingSpec[] = [];
     const errors: string[] = [];
     const scope = config.parameters;
 
@@ -90,22 +92,20 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
                 data.push({
                     fn: parsed.primary,
                     fnType: "linear",
-                    graphType: "interval",
-                    sampler: "interval",
-                    closed: true,
-                    color,
-                    scope,
-                    skipTip: true,
-                });
-                data.push({
-                    fn: parsed.primary,
-                    fnType: "linear",
                     graphType: "polyline",
                     sampler: "builtIn",
                     color,
                     scope,
                     attr: { "stroke-dasharray": "5 4" },
                 });
+                if (parsed.orientation !== "none") {
+                    shading.push({
+                        fn: parsed.primary,
+                        orientation: parsed.orientation,
+                        color,
+                        scope,
+                    });
+                }
                 break;
             default:
                 break;
@@ -161,5 +161,5 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
         });
     }
 
-    return { data, annotations, errors };
+    return { data, annotations, shading, errors };
 }

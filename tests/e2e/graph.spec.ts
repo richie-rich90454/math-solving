@@ -92,4 +92,25 @@ test.describe("graph page", () => {
         await page.getByRole("button", { name: "Zoom in" }).click();
         await expect(xMin).not.toHaveValue("-10");
     });
+
+    test("shades the correct half-plane for inequalities", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("y < x");
+        await page.getByRole("button", { name: "Plot" }).click();
+
+        const below = page.locator('.graph-inequality-layer path[data-orientation="below"]');
+        await expect(below).toBeVisible();
+        const belowPath = await below.getAttribute("d");
+
+        await page.getByLabel("Functions").fill("y > x");
+        await page.getByRole("button", { name: "Plot" }).click();
+
+        const above = page.locator('.graph-inequality-layer path[data-orientation="above"]');
+        await expect(above).toBeVisible();
+        const abovePath = await above.getAttribute("d");
+
+        expect(belowPath).toBeTruthy();
+        expect(abovePath).toBeTruthy();
+        expect(abovePath).not.toBe(belowPath);
+    });
 });

@@ -22,3 +22,13 @@ export function parseCsv(text: string): CsvResult {
     }
     return points.length ? { points, error: "" } : { points, error: "No numeric x,y rows found." };
 }
+
+const escapeCell = (value: string | number): string => {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+/** Serializes a header row plus data rows into RFC 4180-ish CSV text. */
+export function toCsv(headers: string[], rows: (string | number)[][]): string {
+    return [headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\n");
+}

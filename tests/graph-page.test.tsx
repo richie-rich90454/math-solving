@@ -10,6 +10,8 @@ vi.mock("../src/ui/hooks/useFunctionPlot.js", () => ({
 
 import { GraphPage } from "../src/ui/pages/GraphPage.js";
 import { summarizeFeatures } from "../src/graph/features.js";
+import { shadingPath } from "../src/graph/inequality.js";
+import { toCsv } from "../src/graph/csv.js";
 
 const lastPlotConfig = () => {
     const calls = plotSpy.mock.calls;
@@ -85,6 +87,80 @@ describe("Graph page", () => {
         expect(screen.getByRole("columnheader", { name: "x" })).toBeInTheDocument();
         // header row + 11 samples
         expect(screen.getAllByRole("row")).toHaveLength(12);
+    });
+
+    it("lists every visible explicit expression as a table column", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        await user.clear(screen.getByLabelText("Functions"));
+        await user.type(screen.getByLabelText("Functions"), "x^2, sin(x)");
+        await user.click(screen.getByRole("button", { name: "Plot" }));
+
+        expect(screen.getByRole("columnheader", { name: "x^2" })).toBeInTheDocument();
+        expect(screen.getByRole("columnheader", { name: "sin(x)" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Export CSV" })).toBeEnabled();
+    });
+
+    it("shows a trace readout when hovering a table row", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        const rows = screen.getAllByRole("row");
+        await user.hover(rows[1]!);
+        expect(screen.getByText(/x = -10 ·/)).toBeInTheDocument();
+    });
+
+    it("lets parameter ranges be edited", async () => {
+        const user = userEvent.setup();
+        render(<GraphPage />);
+        await user.clear(screen.getByLabelText("Functions"));
+        await user.type(screen.getByLabelText("Functions"), "a*x");
+
+        const slider = screen.getByRole("slider", { name: "Parameter a" });
+        expect(slider).toHaveAttribute("min", "-5");
+        expect(slider).toHaveAttribute("max", "5");
+
+        const min = screen.getByLabelText("a min");
+        await user.clear(min);
+        await user.type(min, "-2");
+        const max = screen.getByLabelText("a max");
+        await user.clear(max);
+        await user.type(max, "3");
+
+        const updated = screen.getByRole("slider", { name: "Parameter a" });
+        expect(updated).toHaveAttribute("min", "-2");
+        expect(updated).toHaveAttribute("max", "3");
+    });
+
+    it("shades opposite half-planes for y < f and y > f", () => {
+        const geometry = {
+            evaluate: (x: number): number => x,
+            xMin: -10,
+            xMax: 10,
+            projectX: (x: number): number => x * 10 + 100,
+            projectY: (y: number): number => 200 - y * 10,
+            top: 0,
+            bottom: 400,
+            samples: 8,
+        };
+        const below = shadingPath({ ...geometry, orientation: "below" });
+        const above = shadingPath({ ...geometry, orientation: "above" });
+
+        expect(below).not.toEqual(above);
+        // Below closes against the bottom edge, above against the top edge.
+        expect(below).toContain(",400");
+        expect(above).toContain(",0");
+    });
+
+    it("serializes table data as csv", () => {
+        expect(
+            toCsv(
+                ["x", "y"],
+                [
+                    [1, 2],
+                    [3, 4],
+                ],
+            ),
+        ).toBe("x,y\n1,2\n3,4");
     });
 
     it("passes detected feature markers to the plot", async () => {

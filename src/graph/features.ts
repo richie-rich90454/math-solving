@@ -1,6 +1,7 @@
 import { analyzeFunction, findIntersections } from "./analysis.js";
 import { createEvaluator } from "./evaluate.js";
 import { parseExpression } from "./expression.js";
+import { findRoots } from "../engine/numeric.js";
 import type { GraphExpression, PlotMarker } from "./types.js";
 import { formatNumber } from "./format.js";
 
@@ -43,17 +44,27 @@ export function summarizeFeatures(
         color: string;
         source: string;
     }[] = [];
+    const polarCurves: {
+        evaluate: ReturnType<typeof createEvaluator>;
+        color: string;
+    }[] = [];
 
     for (const expression of expressions) {
         if (!expression.visible || !expression.source.trim()) continue;
         const parsed = parseExpression(expression.source);
-        if (parsed.kind !== "explicit" || !parsed.primary) continue;
-        curves.push({
-            evaluate: createEvaluator(parsed.primary, "x", scope),
-            color: expression.color,
-            source: expression.source,
-        });
-        if (curves.length >= 3) break;
+        if (parsed.kind === "explicit" && parsed.primary) {
+            if (curves.length >= 3) continue;
+            curves.push({
+                evaluate: createEvaluator(parsed.primary, "x", scope),
+                color: expression.color,
+                source: expression.source,
+            });
+        } else if (parsed.kind === "polar" && parsed.primary && polarCurves.length < 3) {
+            polarCurves.push({
+                evaluate: createEvaluator(parsed.primary, "theta", scope),
+                color: expression.color,
+            });
+        }
     }
 
     const markers = summary.markers;
@@ -155,6 +166,41 @@ export function summarizeFeatures(
             }
         }
     });
+
+    // Explicit vs polar: parametrize the polar curve by theta and look for
+    // f(x(theta)) - y(theta) = 0. Implicit curves have no single parametrization
+    // here, so they stay out of this pass.
+    for (const curve of curves) {
+        for (const polar of polarCurves) {
+            try {
+                const difference = (theta: number): number => {
+                    const r = polar.evaluate(theta);
+                    if (!Number.isFinite(r)) return NaN;
+                    const x = r * Math.cos(theta);
+                    const y = r * Math.sin(theta);
+                    const value = curve.evaluate(x);
+                    if (!Number.isFinite(value)) return NaN;
+                    return value - y;
+                };
+                for (const theta of findRoots(difference, -Math.PI, Math.PI, 1200)) {
+                    const r = polar.evaluate(theta);
+                    const x = r * Math.cos(theta);
+                    const y = r * Math.sin(theta);
+                    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+                    summary.intersections.push(`(${formatNumber(x, 2)}, ${formatNumber(y, 2)})`);
+                    pushMarker({
+                        kind: "intersection",
+                        x,
+                        y,
+                        label: `∩ ${formatNumber(x, 2)}`,
+                        color: "#8a8a8a",
+                    });
+                }
+            } catch {
+                // Intersections are a bonus; ignore failures.
+            }
+        }
+    }
 
     return summary;
 }

@@ -17,10 +17,10 @@ import { createEvaluator } from "../../graph/evaluate.js";
 import { parseExpression, splitTopLevel } from "../../graph/expression.js";
 import { emptyFeatureSummary, summarizeFeatures } from "../../graph/features.js";
 import type { FeatureSummary } from "../../graph/features.js";
-import { parseCsv } from "../../graph/csv.js";
+import { parseCsv, toCsv } from "../../graph/csv.js";
 import { regress } from "../../graph/regression.js";
 import type { RegressionKind } from "../../graph/regression.js";
-import { downloadPng, downloadSvg } from "../../graph/export.js";
+import { downloadCsv, downloadPng, downloadSvg } from "../../graph/export.js";
 import { formatNumber } from "../../graph/format.js";
 import type { DataPoint, GraphExpression, PlotConfig } from "../../graph/types.js";
 import "../styles/graph.css";
@@ -36,6 +36,14 @@ interface ParsedRange {
     x: [number, number];
     y: [number, number];
 }
+
+interface ParameterRange {
+    min: string;
+    max: string;
+    step: string;
+}
+
+const DEFAULT_PARAMETER_RANGE: ParameterRange = { min: "-5", max: "5", step: "0.01" };
 
 const DEFAULT_RANGES: RangeFields = {
     xMin: "-10",
@@ -82,6 +90,18 @@ const parseRanges = (fields: RangeFields): ParsedRange | null => {
         y: [Number(fields.yMin), Number(fields.yMax)],
     };
 };
+
+const resolveParameterRange = (
+    range: ParameterRange,
+): { min: number; max: number; step: number } => {
+    const min = parseNumber(range.min) ?? -5;
+    const max = parseNumber(range.max) ?? 5;
+    const step = parseNumber(range.step) ?? 0.01;
+    if (!(min < max) || !(step > 0)) return { min: -5, max: 5, step: 0.01 };
+    return { min, max, step };
+};
+
+const TABLE_STEPS = 10;
 
 const shortNumber = (value: number): string => String(Number(value.toFixed(2)));
 
@@ -164,6 +184,12 @@ export function GraphPage(): React.ReactElement {
     ]);
     const [ranges, setRanges] = useState<RangeFields>(DEFAULT_RANGES);
     const [parameters, setParameters] = useState<Record<string, number>>({ a: 1, b: 1, c: 1 });
+    const [parameterRanges, setParameterRanges] = useState<Record<string, ParameterRange>>({
+        a: { ...DEFAULT_PARAMETER_RANGE },
+        b: { ...DEFAULT_PARAMETER_RANGE },
+        c: { ...DEFAULT_PARAMETER_RANGE },
+    });
+    const [traceX, setTraceX] = useState<number | null>(null);
     const [animating, setAnimating] = useState(false);
     const [showFeatures, setShowFeatures] = useState(true);
     const [viewRevision, setViewRevision] = useState(0);
@@ -175,6 +201,15 @@ export function GraphPage(): React.ReactElement {
 
     const parsedRange = useMemo(() => parseRanges(ranges), [ranges]);
     const rangeMessage = useMemo(() => validateRanges(ranges), [ranges]);
+    const parameterBounds = useMemo(() => {
+        const bounds: Record<string, { min: number; max: number; step: number }> = {};
+        for (const letter of PARAMETER_LETTERS) {
+            bounds[letter] = resolveParameterRange(
+                parameterRanges[letter] ?? DEFAULT_PARAMETER_RANGE,
+            );
+        }
+        return bounds;
+    }, [parameterRanges]);
 
     const usedParameters = useMemo(() => {
         const found = new Set<string>();
@@ -195,21 +230,47 @@ export function GraphPage(): React.ReactElement {
         }
     }, [showFeatures, expressions, parameters, parsedRange]);
 
-    const tableRows = useMemo(() => {
+    const tableXs = useMemo(() => {
         if (!parsedRange) return [];
-        const first = expressions.find((item) => item.visible && item.source.trim());
-        if (!first) return [];
-        const parsed = parseExpression(first.source);
-        if (parsed.kind !== "explicit" || !parsed.primary) return [];
-        const evaluate = createEvaluator(parsed.primary, "x", parameters);
-        const steps = 10;
-        const rows: { x: number; y: number }[] = [];
-        for (let index = 0; index <= steps; index += 1) {
-            const x = parsedRange.x[0] + ((parsedRange.x[1] - parsedRange.x[0]) * index) / steps;
-            rows.push({ x, y: evaluate(x) });
+        const [xMin, xMax] = parsedRange.x;
+        return Array.from(
+            { length: TABLE_STEPS + 1 },
+            (_, index) => xMin + ((xMax - xMin) * index) / TABLE_STEPS,
+        );
+    }, [parsedRange]);
+
+    const tableColumns = useMemo(() => {
+        if (!parsedRange) return [];
+        const columns: {
+            id: string;
+            label: string;
+            color: string;
+            evaluate: (x: number) => number;
+            values: number[];
+        }[] = [];
+        for (const expression of expressions) {
+            if (!expression.visible || !expression.source.trim()) continue;
+            const parsed = parseExpression(expression.source);
+            if (parsed.kind !== "explicit" || !parsed.primary) continue;
+            const evaluate = createEvaluator(parsed.primary, "x", parameters);
+            columns.push({
+                id: expression.id,
+                label: expression.source,
+                color: expression.color,
+                evaluate,
+                values: tableXs.map((x) => evaluate(x)),
+            });
         }
-        return rows;
-    }, [expressions, parameters, parsedRange]);
+        return columns;
+    }, [expressions, parameters, parsedRange, tableXs]);
+
+    const traceReadout = useMemo(() => {
+        if (traceX === null || tableColumns.length === 0) return "";
+        const parts = tableColumns.map(
+            (column) => `${column.label}: ${formatNumber(column.evaluate(traceX), 3)}`,
+        );
+        return `x = ${formatNumber(traceX, 2)} · ${parts.join(" · ")}`;
+    }, [traceX, tableColumns]);
 
     const regression = useMemo(() => {
         if (csvPoints.length < 2) return null;
@@ -269,8 +330,15 @@ export function GraphPage(): React.ReactElement {
                 setParameters((previous) => {
                     const next: Record<string, number> = { ...previous };
                     for (const letter of usedParameters) {
+                        const bounds =
+                            parameterBounds[letter] ??
+                            resolveParameterRange(DEFAULT_PARAMETER_RANGE);
+                        const midpoint = (bounds.min + bounds.max) / 2;
+                        const amplitude = (bounds.max - bounds.min) / 2;
                         next[letter] = Number(
-                            (2 * Math.sin(time + letter.charCodeAt(0))).toFixed(3),
+                            (midpoint + amplitude * Math.sin(time + letter.charCodeAt(0))).toFixed(
+                                3,
+                            ),
                         );
                     }
                     return next;
@@ -280,7 +348,7 @@ export function GraphPage(): React.ReactElement {
         };
         handle = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(handle);
-    }, [animating, usedParameters]);
+    }, [animating, usedParameters, parameterBounds]);
 
     const updateExpression = (id: string, patch: Partial<GraphExpression>): void => {
         setExpressions((current) =>
@@ -315,6 +383,20 @@ export function GraphPage(): React.ReactElement {
 
     const updateRange = (key: keyof RangeFields, value: string): void => {
         setRanges((current) => ({ ...current, [key]: value }));
+    };
+
+    const updateParameterRange = (
+        letter: string,
+        key: keyof ParameterRange,
+        value: string,
+    ): void => {
+        setParameterRanges((current) => ({
+            ...current,
+            [letter]: {
+                ...(current[letter] ?? DEFAULT_PARAMETER_RANGE),
+                [key]: value,
+            },
+        }));
     };
 
     const zoomView = (factor: number): void => {
@@ -363,6 +445,22 @@ export function GraphPage(): React.ReactElement {
         const container = containerRef.current;
         const ok = container ? await downloadPng(container, "graph.png") : false;
         setExportNote(ok ? "PNG exported." : "Could not export the plot.");
+    };
+
+    const exportTableCsv = (): void => {
+        if (tableColumns.length === 0) {
+            setExportNote("Nothing to export in the table.");
+            return;
+        }
+        const content = toCsv(
+            ["x", ...tableColumns.map((column) => column.label)],
+            tableXs.map((x, index) => [
+                formatNumber(x, 4),
+                ...tableColumns.map((column) => formatNumber(column.values[index] ?? NaN, 4)),
+            ]),
+        );
+        downloadCsv(content, "table.csv");
+        setExportNote("Table exported as CSV.");
     };
 
     const rangeFields: { key: keyof RangeFields; label: string }[] = [
@@ -441,26 +539,47 @@ export function GraphPage(): React.ReactElement {
 
                 {usedParameters.length > 0 ? (
                     <div className="graph-parameters">
-                        {usedParameters.map((letter) => (
-                            <Field
-                                key={letter}
-                                label={`${letter} = ${formatNumber(parameters[letter] ?? 1, 2)}`}
-                            >
-                                <Slider
-                                    min={-5}
-                                    max={5}
-                                    step={0.01}
-                                    value={parameters[letter] ?? 1}
-                                    aria-label={`Parameter ${letter}`}
-                                    onChange={(_, data) =>
-                                        setParameters((previous) => ({
-                                            ...previous,
-                                            [letter]: data.value,
-                                        }))
-                                    }
-                                />
-                            </Field>
-                        ))}
+                        {usedParameters.map((letter) => {
+                            const bounds =
+                                parameterBounds[letter] ??
+                                resolveParameterRange(DEFAULT_PARAMETER_RANGE);
+                            const fields = parameterRanges[letter] ?? DEFAULT_PARAMETER_RANGE;
+                            const value = Math.min(
+                                Math.max(parameters[letter] ?? 1, bounds.min),
+                                bounds.max,
+                            );
+                            return (
+                                <Field key={letter} label={`${letter} = ${formatNumber(value, 2)}`}>
+                                    <Slider
+                                        min={bounds.min}
+                                        max={bounds.max}
+                                        step={bounds.step}
+                                        value={value}
+                                        aria-label={`Parameter ${letter}`}
+                                        onChange={(_, data) =>
+                                            setParameters((previous) => ({
+                                                ...previous,
+                                                [letter]: data.value,
+                                            }))
+                                        }
+                                    />
+                                    <div className="graph-parameter-range">
+                                        {(["min", "max", "step"] as const).map((key) => (
+                                            <Input
+                                                key={key}
+                                                type="number"
+                                                size="small"
+                                                aria-label={`${letter} ${key}`}
+                                                value={fields[key]}
+                                                onChange={(_, data) =>
+                                                    updateParameterRange(letter, key, data.value)
+                                                }
+                                            />
+                                        ))}
+                                    </div>
+                                </Field>
+                            );
+                        })}
                         <Button
                             appearance="subtle"
                             icon={animating ? <StopRegular /> : <PlayRegular />}
@@ -533,7 +652,20 @@ export function GraphPage(): React.ReactElement {
                 }
             >
                 <div className="graph-plot">
-                    <div ref={containerRef} className="graph-plot__canvas" />
+                    <div
+                        ref={containerRef}
+                        className="graph-plot__canvas"
+                        onMouseMove={(event) => {
+                            if (!parsedRange) return;
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            if (!rect.width) return;
+                            const fraction = (event.clientX - rect.left) / rect.width;
+                            setTraceX(
+                                parsedRange.x[0] + fraction * (parsedRange.x[1] - parsedRange.x[0]),
+                            );
+                        }}
+                        onMouseLeave={() => setTraceX(null)}
+                    />
                     <span className="graph-plot__axis graph-plot__axis--x" aria-hidden="true">
                         x
                     </span>
@@ -561,24 +693,57 @@ export function GraphPage(): React.ReactElement {
                     <FeaturesPanel summary={featureSummary} />
                 </ResultCard>
 
-                <ResultCard label="Table of values">
-                    {tableRows.length ? (
-                        <table className="graph-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">x</th>
-                                    <th scope="col">y</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {tableRows.map((row, index) => (
-                                    <tr key={index}>
-                                        <td>{formatNumber(row.x, 2)}</td>
-                                        <td>{formatNumber(row.y, 3)}</td>
+                <ResultCard
+                    label="Table of values"
+                    actions={
+                        <Button
+                            appearance="subtle"
+                            size="small"
+                            onClick={exportTableCsv}
+                            disabled={tableColumns.length === 0}
+                        >
+                            Export CSV
+                        </Button>
+                    }
+                >
+                    {tableColumns.length ? (
+                        <>
+                            <p className="graph-trace" aria-live="polite">
+                                {traceReadout || "Hover a row or the plot to trace values."}
+                            </p>
+                            <table className="graph-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">x</th>
+                                        {tableColumns.map((column) => (
+                                            <th
+                                                key={column.id}
+                                                scope="col"
+                                                style={{ color: column.color }}
+                                            >
+                                                {column.label}
+                                            </th>
+                                        ))}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {tableXs.map((x, index) => (
+                                        <tr
+                                            key={index}
+                                            onMouseEnter={() => setTraceX(x)}
+                                            onMouseLeave={() => setTraceX(null)}
+                                        >
+                                            <td>{formatNumber(x, 2)}</td>
+                                            {tableColumns.map((column) => (
+                                                <td key={column.id}>
+                                                    {formatNumber(column.values[index] ?? NaN, 3)}
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </>
                     ) : (
                         <p className="graph-features__empty">Nothing to tabulate.</p>
                     )}

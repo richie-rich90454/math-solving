@@ -148,6 +148,21 @@
     gap: 12px;
 }
 
+.graph-parameter-range {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.graph-trace {
+    margin: 0 0 8px;
+    min-height: 20px;
+    color: var(--colorNeutralForeground2);
+    font-family: var(--fontFamilyMonospace);
+    font-size: 12px;
+}
+
 .graph-panels {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
