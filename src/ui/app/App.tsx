@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
     Button,
     FluentProvider,
@@ -11,10 +11,8 @@ import {
 import { SplitHorizontalRegular } from "@fluentui/react-icons";
 import { AppShell } from "../layout/AppShell.js";
 import { NAV_ROUTES, ROUTES } from "../routes.js";
-import { CommandPalette } from "../components/CommandPalette.js";
 import { ErrorBoundary } from "../components/ErrorBoundary.js";
 import { StateMessage } from "../components/StateMessage.js";
-import { Suspense } from "react";
 import { usePathRoute } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
 import { useServiceWorkerUpdate } from "../lib/useServiceWorkerUpdate.js";
@@ -37,6 +35,13 @@ const META_KEYS: Record<string, string> = {
 };
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+// The palette is only opened on demand, so it stays out of the entry chunk.
+const CommandPalette = lazy(() =>
+    import("../components/CommandPalette.js").then((module) => ({
+        default: module.CommandPalette,
+    })),
+);
 
 const SPLIT_QUERY = "(min-width: 1200px)";
 
@@ -252,11 +257,13 @@ function AppView({
                 </MessageBar>
             ) : null}
             {paletteOpen ? (
-                <CommandPalette
-                    routes={ROUTES}
-                    onClose={() => setPaletteOpen(false)}
-                    onNavigate={navigate}
-                />
+                <Suspense fallback={null}>
+                    <CommandPalette
+                        routes={ROUTES}
+                        onClose={() => setPaletteOpen(false)}
+                        onNavigate={navigate}
+                    />
+                </Suspense>
             ) : null}
         </FluentProvider>
     );
