@@ -6,7 +6,6 @@ import {
     MessageBarActions,
     MessageBarBody,
     ToggleButton,
-    type Theme,
 } from "@fluentui/react-components";
 import { SplitHorizontalRegular } from "@fluentui/react-icons";
 import { AppShell } from "../layout/AppShell.js";
@@ -14,11 +13,12 @@ import { NAV_ROUTES, ROUTES } from "../routes.js";
 import { ErrorBoundary } from "../components/ErrorBoundary.js";
 import { StateMessage } from "../components/StateMessage.js";
 import { usePathRoute } from "../hooks/usePathRoute.js";
+import { normalizePath, resolveLocation } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
 import { useServiceWorkerUpdate } from "../lib/useServiceWorkerUpdate.js";
 import { useDocumentMeta } from "../lib/useDocumentMeta.js";
 import { useNotify } from "../lib/toast.js";
-import { darkTheme, lightTheme } from "../theme.js";
+import { darkTheme, lightTheme, scaledTheme } from "../theme.js";
 import { I18nProvider, useI18n } from "../../i18n/I18nProvider.js";
 import { localePath, localePrefix } from "../../i18n/path.js";
 import { detectBrowserLocale, readStoredLocale } from "../../i18n/detect.js";
@@ -32,6 +32,11 @@ const META_KEYS: Record<string, string> = {
     "/practice": "practice",
     "/formulas": "formulas",
     "/tools": "tools",
+    "/science": "science",
+    "/notebook": "notebook",
+    "/guide": "guide",
+    "/settings": "settings",
+    "/about": "about",
 };
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -64,22 +69,11 @@ function useWideScreen(): boolean {
 }
 
 function initialLocale(): Locale {
-    return localePrefix(window.location.pathname) ?? readStoredLocale() ?? detectBrowserLocale();
-}
-
-function scaleTheme(base: Theme, scale: number): Theme {
-    if (scale === 1) return base;
-    const out: Record<string, unknown> = { ...base };
-    for (const [key, value] of Object.entries(base)) {
-        if (
-            /^(fontSize|lineHeight)/.test(key) &&
-            typeof value === "string" &&
-            value.endsWith("px")
-        ) {
-            out[key] = `${Math.round(parseFloat(value) * scale * 100) / 100}px`;
-        }
-    }
-    return out as unknown as Theme;
+    // The raw pathname still contains the deployment base, so strip it first:
+    // under /math-solving/ the first segment is not the locale.
+    const { locale } = resolveLocation(window.location.pathname);
+    if (localePrefix(normalizePath(window.location.pathname)) !== null) return locale;
+    return readStoredLocale() ?? detectBrowserLocale();
 }
 
 export function App(): React.ReactElement {
@@ -131,22 +125,21 @@ function AppView({
             firstSync.current = false;
             return;
         }
-        const href = `${BASE}${localePath(locale, path)}`;
-        if (window.location.pathname === href) return;
+        const href = `${BASE}${localePath(locale, path)}${window.location.search}`;
         if (firstSync.current) window.history.replaceState(null, "", href);
         else window.history.pushState(null, "", href);
         firstSync.current = false;
     }, [locale, path]);
     useEffect(() => {
         firstSync.current = false;
-        const onPop = () => setLocale(localePrefix(window.location.pathname) ?? "en");
+        const onPop = () => setLocale(resolveLocation(window.location.pathname).locale);
         window.addEventListener("popstate", onPop);
         return () => window.removeEventListener("popstate", onPop);
     }, [setLocale]);
 
     const scale = fontSize === 14 ? 0.9 : fontSize === 18 ? 1.15 : 1;
     const fluentTheme = useMemo(
-        () => scaleTheme(theme === "dark" ? darkTheme : lightTheme, scale),
+        () => scaledTheme(theme === "dark" ? darkTheme : lightTheme, scale),
         [theme, scale],
     );
 
@@ -184,10 +177,10 @@ function AppView({
 
     useEffect(() => {
         const onError = (event: ErrorEvent) => {
-            notify("Unexpected error", event.message, "error");
+            notify(t("app.error.title"), event.message, "error");
         };
         const onRejection = (event: PromiseRejectionEvent) => {
-            notify("Unexpected error", String(event.reason), "error");
+            notify(t("app.error.title"), String(event.reason), "error");
         };
         window.addEventListener("error", onError);
         window.addEventListener("unhandledrejection", onRejection);
@@ -195,7 +188,7 @@ function AppView({
             window.removeEventListener("error", onError);
             window.removeEventListener("unhandledrejection", onRejection);
         };
-    }, [notify]);
+    }, [notify, t]);
 
     return (
         <FluentProvider

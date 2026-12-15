@@ -14,7 +14,23 @@ export default {
     "meta.tools.title": "Herramientas matemáticas - Kalveriel",
     "meta.tools.description":
         "Convierte unidades históricas y modernas, resuelve matrices, sistemas, triángulos, geometría, teoría de números, distribuciones y finanzas.",
+    "meta.science.title": "Calculadoras científicas - Kalveriel",
+    "meta.science.description":
+        "Tabla periódica, masa molar, constantes, calculadoras de química, pH, gas ideal y dilución, totalmente sin conexión.",
+    "meta.notebook.title": "Cuaderno de matemáticas - Kalveriel",
+    "meta.notebook.description":
+        "Un cuaderno de sesión de expresiones, notas y gráficas que se pueden enviar a Resolver o Gráfica.",
+    "meta.guide.title": "Guía - Kalveriel",
+    "meta.guide.description":
+        "Cómo funciona cada parte de Kalveriel, además de la sintaxis de gráficas, atajos de teclado y consejos de OCR.",
+    "meta.settings.title": "Ajustes - Kalveriel",
+    "meta.settings.description":
+        "Apariencia, idioma, copia de seguridad y borrado de datos locales.",
+    "meta.about.title": "Acerca de - Kalveriel",
+    "meta.about.description":
+        "Acerca del resolvedor de matemáticas sin conexión: qué hace, quién lo creó y por qué.",
     loading: "Cargando",
+    "error.title": "Error inesperado",
     "update.available": "Hay una nueva versión disponible.",
     "update.action": "Actualizar",
     "nav.solve": "Resolver",

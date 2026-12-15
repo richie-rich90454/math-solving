@@ -36,9 +36,9 @@ export function SettingsDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={(_, data) => {
-                if (!data.open) onClose();
-            }}
+            // Without a DialogTrigger the surface can only request a close
+            // (Escape, backdrop), so every change notification means close.
+            onOpenChange={() => onClose()}
         >
             <DialogSurface
                 aria-label={t("shell.settings.title")}

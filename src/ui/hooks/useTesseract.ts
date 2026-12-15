@@ -55,10 +55,7 @@ export function useTesseract(): OcrState {
                     setBusy(false);
                 }
             });
-            queue.current = next.then(
-                () => undefined,
-                () => undefined,
-            );
+            queue.current = next.then(() => undefined);
             return next;
         },
         [getCapture, t],

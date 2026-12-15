@@ -50,6 +50,7 @@ import type { Locale } from "../../i18n/types.js";
 import type { TranslateParams } from "../../i18n/translate.js";
 import { useLocalizedHref } from "../../i18n/useLocalizedHref.js";
 import { sendToGraph, sendToNotebook } from "../../session/workspace.js";
+import { DATA_CLEARED_EVENT } from "../components/SettingsContent.js";
 import "../styles/formulas.css";
 
 const FAVORITES_KEY = "kalveriel-formula-favorites";
@@ -113,7 +114,7 @@ for (const formula of FORMULAS) {
 }
 
 function categoryCount(category: FormulaCategory): number {
-    return CATEGORY_COUNTS.get(category) ?? 0;
+    return CATEGORY_COUNTS.get(category)!;
 }
 
 function groupBySubcategory(formulas: Formula[]): Array<[string, Formula[]]> {
@@ -264,7 +265,7 @@ function FormulaCard({
                                 value={
                                     target === ""
                                         ? t("formulas.solveFor.all")
-                                        : `${target} — ${localized.variables.find((variable) => variable.symbol === target)?.meaning ?? ""}`
+                                        : `${target} — ${localized.variables.find((variable) => variable.symbol === target)!.meaning}`
                                 }
                                 onOptionSelect={(_, data) => {
                                     const value = data.optionValue;
@@ -342,11 +343,9 @@ function FormulaCard({
                                 {variant.name}
                             </Subtitle2>
                             <MathBlock latex={variant.latex} />
-                            {variant.note ? (
-                                <Body1 as="p" className="formula-card__description">
-                                    {variant.note}
-                                </Body1>
-                            ) : null}
+                            <Body1 as="p" className="formula-card__description">
+                                {variant.note}
+                            </Body1>
                         </div>
                     ))}
                     {related.length > 0 ? (
@@ -511,6 +510,12 @@ export function FormulasPage(): React.ReactElement {
     };
 
     useEffect(() => {
+        const refresh = (): void => setFavorites(readFavorites());
+        window.addEventListener(DATA_CLEARED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_CLEARED_EVENT, refresh);
+    }, []);
+
+    useEffect(() => {
         if (copiedId === null) return;
         const timer = window.setTimeout(() => setCopiedId(null), COPIED_RESET_MS);
         return () => window.clearTimeout(timer);
@@ -535,8 +540,7 @@ export function FormulasPage(): React.ReactElement {
                         onOptionSelect={(_, data) => {
                             const next = FORMULA_CATEGORIES.find(
                                 (item) => item === data.optionValue,
-                            );
-                            if (!next) return;
+                            )!;
                             setCategory(next);
                             setSubcategory(ALL_SUBCATEGORIES);
                         }}
@@ -558,7 +562,7 @@ export function FormulasPage(): React.ReactElement {
                                 : subcategory
                         }
                         onOptionSelect={(_, data) => {
-                            if (data.optionValue) setSubcategory(data.optionValue);
+                            setSubcategory(data.optionValue!);
                         }}
                     >
                         <Option value={ALL_SUBCATEGORIES}>{t("formulas.subcategory.all")}</Option>
@@ -577,6 +581,7 @@ export function FormulasPage(): React.ReactElement {
                 />
                 <TabList
                     className="formula-view-tabs"
+                    aria-label={t("formulas.view.label")}
                     selectedValue={view}
                     onTabSelect={(_, data) =>
                         setView(data.value === SHEET_VIEW ? SHEET_VIEW : CARDS_VIEW)

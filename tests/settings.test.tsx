@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DATA_CLEARED_EVENT, SettingsDialog } from "../src/ui/components/SettingsDialog.js";
 import { SettingsPage } from "../src/ui/pages/SettingsPage.js";
 import { ThemeControls } from "../src/ui/layout/ThemeControls.js";
-import { usePreferences } from "../src/ui/hooks/usePreferences.js";
+import { usePreferences, resetPreferences } from "../src/ui/hooks/usePreferences.js";
 import type { StorageBackend } from "../src/storage/IndexedDBManager.js";
 import type { FontSize } from "../src/ui/hooks/usePreferences.js";
 import type { ThemeMode } from "../src/ui/ThemeManager.js";
@@ -215,8 +215,11 @@ describe("Settings dialog", () => {
             await user.click(screen.getByRole("button", { name: "Clear data" }));
 
             await waitFor(() => expect(onCleared).toHaveBeenCalledTimes(1));
-            expect(onFontSize).toHaveBeenCalledWith(16);
-            expect(onToggleTheme).toHaveBeenCalledTimes(1);
+            // The in-memory reset must not write the cleared values back.
+            expect(onFontSize).not.toHaveBeenCalled();
+            expect(onToggleTheme).not.toHaveBeenCalled();
+            expect(document.documentElement.dataset.theme).toBe("light");
+            expect(localStorage.getItem("kalveriel-locale")).toBe("en");
         } finally {
             window.removeEventListener(DATA_CLEARED_EVENT, onCleared);
         }
@@ -232,6 +235,16 @@ describe("Settings page", () => {
         expect(screen.getByRole("button", { name: "Export snapshot" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Import snapshot" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Clear local data" })).toBeInTheDocument();
+    });
+
+    it("toggles the theme both ways", async () => {
+        const user = userEvent.setup();
+        renderWithI18n(<SettingsPage />);
+        const toggle = screen.getByRole("switch", { name: "Dark theme" });
+        await user.click(toggle);
+        expect(toggle).toBeChecked();
+        await user.click(toggle);
+        expect(toggle).not.toBeChecked();
     });
 
     it("changes the text size", async () => {
@@ -283,6 +296,23 @@ function PreferencesHarness() {
 }
 
 describe("usePreferences", () => {
+    beforeEach(() => {
+        resetPreferences(true);
+    });
+
+    it("shares one state between independent hook instances", () => {
+        preferencesLoad.promise = Promise.resolve(undefined);
+        render(
+            <>
+                <PreferencesHarness />
+                <PreferencesHarness />
+            </>,
+        );
+        fireEvent.click(screen.getAllByRole("button", { name: "light" })[0]!);
+        expect(screen.getAllByRole("button", { name: "dark" })).toHaveLength(2);
+        fireEvent.click(screen.getAllByRole("button", { name: "16" })[0]!);
+        expect(screen.getAllByRole("button", { name: "18" })).toHaveLength(2);
+    });
     it("keeps a change made while saved preferences are loading", async () => {
         let resolveLoad!: (value: { theme: string; fontSize: number } | undefined) => void;
         preferencesLoad.promise = new Promise((resolve) => {
@@ -309,5 +339,347 @@ describe("usePreferences", () => {
         await user.click(screen.getByRole("button", { name: "16" }));
         await waitFor(() => expect(preferencesLoad.saves).toHaveLength(2));
         expect(preferencesLoad.saves.at(-1)).toMatchObject({ theme: "dark", fontSize: 18 });
+    });
+});
+
+describe("Settings content - data management", () => {
+    it("imports a snapshot and restores the saved localStorage", async () => {
+        const db = new MemoryBackend();
+        await db.put("history", { id: "h1", expression: "1+1", resultLatex: "2", createdAt: 1 });
+        renderWithI18n(<SettingsPage db={db} />);
+
+        const snapshot = {
+            version: 1,
+            exportedAt: 1,
+            history: [{ id: "h2", expression: "2+2", resultLatex: "4", createdAt: 2 }],
+            sessions: [],
+            preferences: [],
+            localStorage: [["kalveriel-locale", "de"], ["only-one"], [1, 2], ["k", 5], "nope"],
+        };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+
+        expect(await screen.findByRole("status")).toHaveTextContent(
+            "Imported 1 new and 0 updated records.",
+        );
+        expect(await db.get("history", "h2")).toBeDefined();
+        expect(localStorage.getItem("kalveriel-locale")).toBe("de");
+        expect(localStorage.getItem("k")).toBeNull();
+    });
+
+    it("imports a snapshot without a localStorage section", async () => {
+        const db = new MemoryBackend();
+        renderWithI18n(<SettingsPage db={db} />);
+        const snapshot = { history: [], sessions: [], preferences: [] };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+        expect(await screen.findByRole("status")).toHaveTextContent("Imported 0 new");
+    });
+
+    it("ignores a localStorage section that is not a list", async () => {
+        const db = new MemoryBackend();
+        renderWithI18n(<SettingsPage db={db} />);
+        const snapshot = { history: [], sessions: [], preferences: [], localStorage: "nope" };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+        expect(await screen.findByRole("status")).toHaveTextContent("Imported 0 new");
+    });
+
+    it("reports a failed import from the database", async () => {
+        class FailingBackend extends MemoryBackend {
+            override async put<T>(store: string, value: T & { id: string }): Promise<void> {
+                void store;
+                void value;
+                throw new Error("Disk full");
+            }
+        }
+        renderWithI18n(<SettingsPage db={new FailingBackend()} />);
+        const snapshot = {
+            history: [{ id: "h1", expression: "1", resultLatex: "1", createdAt: 1 }],
+        };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+        expect(await screen.findByRole("alert")).toHaveTextContent("Disk full");
+    });
+
+    it("reports an export failure", async () => {
+        class FailingBackend extends MemoryBackend {
+            override async getAll<T>(): Promise<T[]> {
+                throw new Error("Read failed");
+            }
+        }
+        const user = userEvent.setup();
+        renderWithI18n(<SettingsPage db={new FailingBackend()} />);
+        await user.click(screen.getByRole("button", { name: "Export snapshot" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("Read failed");
+    });
+
+    it("reports a non-Error export failure", async () => {
+        class FailingBackend extends MemoryBackend {
+            override async getAll<T>(): Promise<T[]> {
+                throw "boom";
+            }
+        }
+        const user = userEvent.setup();
+        renderWithI18n(<SettingsPage db={new FailingBackend()} />);
+        await user.click(screen.getByRole("button", { name: "Export snapshot" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
+    });
+
+    it("does nothing when the file input reports no file", () => {
+        renderWithI18n(<SettingsPage db={new MemoryBackend()} />);
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [] } });
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("opens the file picker from the import button", async () => {
+        const user = userEvent.setup();
+        const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+        renderWithI18n(<SettingsPage db={new MemoryBackend()} />);
+        await user.click(screen.getByRole("button", { name: "Import snapshot" }));
+        expect(click).toHaveBeenCalled();
+    });
+
+    it("exports even when localStorage cannot be read", async () => {
+        const user = userEvent.setup();
+        const original = Object.entries;
+        const spy = vi.spyOn(Object, "entries").mockImplementation((object: object) => {
+            if (object === localStorage) throw new Error("denied");
+            return original(object);
+        });
+        renderWithI18n(<SettingsPage db={new MemoryBackend()} />);
+        await user.click(screen.getByRole("button", { name: "Export snapshot" }));
+        expect(await screen.findByRole("status")).toHaveTextContent("Backup exported.");
+        spy.mockRestore();
+    });
+
+    it("uses the application database when no backend is passed", async () => {
+        const user = userEvent.setup();
+        renderWithI18n(<SettingsPage />);
+        await user.click(screen.getByRole("button", { name: "Export snapshot" }));
+        expect(await screen.findByRole("alert")).toBeInTheDocument();
+    });
+
+    it("cancels the erase dialog from its button and from Escape", async () => {
+        const user = userEvent.setup();
+        const db = new MemoryBackend();
+        await db.put("history", { id: "h1", expression: "1+1", resultLatex: "2", createdAt: 1 });
+        renderWithI18n(<SettingsPage db={db} />);
+
+        await user.click(screen.getByRole("button", { name: "Clear local data" }));
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(screen.queryByText("Erase all local data?")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Clear local data" }));
+        await user.keyboard("{Escape}");
+        await waitFor(() =>
+            expect(screen.queryByText("Erase all local data?")).not.toBeInTheDocument(),
+        );
+        expect(db.data.get("history")?.size).toBe(1);
+    });
+
+    it("clears localStorage, sessionStorage and every store without restoring them", async () => {
+        const user = userEvent.setup();
+        const db = new MemoryBackend();
+        await db.put("history", { id: "h1", expression: "1+1", resultLatex: "2", createdAt: 1 });
+        localStorage.setItem("kalveriel-workspace", '{"saved":true}');
+        localStorage.setItem("kalveriel-theme", "dark");
+        sessionStorage.setItem("kalveriel-workspace", "cards");
+
+        const { unmount } = renderWithI18n(<SettingsPage db={db} />);
+        await user.click(screen.getByRole("button", { name: "Clear local data" }));
+        await user.click(screen.getByRole("button", { name: "Clear data" }));
+
+        expect(await screen.findByText("All local data erased.")).toBeInTheDocument();
+        expect(await db.getAll("history")).toEqual([]);
+        expect(sessionStorage.getItem("kalveriel-workspace")).toBeNull();
+        expect(localStorage.getItem("kalveriel-workspace")).toBeNull();
+        expect(localStorage.getItem("kalveriel-theme")).toBeNull();
+        expect(localStorage.getItem("kalveriel-font-size")).toBeNull();
+
+        // Reload simulation: a fresh mount starts from the cleared storage.
+        unmount();
+        resetPreferences();
+        renderWithI18n(<SettingsPage db={db} />);
+        expect(screen.getByRole("radio", { name: "Medium" })).toBeChecked();
+        expect(await db.getAll("history")).toEqual([]);
+    });
+
+    it("trims an oversized import to the history cap with a warning", async () => {
+        const db = new MemoryBackend();
+        renderWithI18n(<SettingsPage db={db} />);
+        const history = Array.from({ length: 60 }, (_, i) => ({
+            id: `h${i}`,
+            expression: "1+1",
+            resultLatex: "2",
+            createdAt: i,
+        }));
+        const file = new File([JSON.stringify({ history })], "big.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+
+        const status = await screen.findByRole("status");
+        expect(status).toHaveTextContent("trimmed to the newest 50");
+        const stored = await db.getAll<{ id: string }>("history");
+        expect(stored).toHaveLength(50);
+        expect(stored.map((entry) => entry.id)).not.toContain("h0");
+    });
+
+    it("restores only known localStorage keys and applies them to the live app", async () => {
+        const onToggleTheme = vi.fn();
+        const onFontSize = vi.fn();
+        renderWithI18n(
+            <SettingsDialog
+                open
+                onClose={vi.fn()}
+                theme="light"
+                onToggleTheme={onToggleTheme}
+                fontSize={16}
+                onFontSize={onFontSize}
+                db={new MemoryBackend()}
+            />,
+        );
+        const snapshot = {
+            history: [],
+            sessions: [],
+            preferences: [],
+            localStorage: [
+                ["kalveriel-theme", "dark"],
+                ["kalveriel-font-size", "18"],
+                ["kalveriel-locale", "de"],
+                ["evil", "ignored"],
+            ],
+        };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+
+        await screen.findByRole("status");
+        expect(localStorage.getItem("evil")).toBeNull();
+        expect(onToggleTheme).toHaveBeenCalledTimes(1);
+        expect(onFontSize).toHaveBeenCalledWith(18);
+        await waitFor(() => expect(document.documentElement.lang).toBe("de"));
+    });
+
+    it("restores legacy keys and ignores values that already match", async () => {
+        const onToggleTheme = vi.fn();
+        const onFontSize = vi.fn();
+        renderWithI18n(
+            <SettingsDialog
+                open
+                onClose={vi.fn()}
+                theme="light"
+                onToggleTheme={onToggleTheme}
+                fontSize={16}
+                onFontSize={onFontSize}
+                db={new MemoryBackend()}
+            />,
+        );
+        const snapshot = {
+            history: [],
+            sessions: [],
+            preferences: [],
+            localStorage: [
+                ["openmathsolver-theme", "dark"],
+                ["openmathsolver-font-size", "18"],
+            ],
+        };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+
+        await screen.findByRole("status");
+        expect(onToggleTheme).toHaveBeenCalledTimes(1);
+        expect(onFontSize).toHaveBeenCalledWith(18);
+
+        const same = {
+            history: [],
+            sessions: [],
+            preferences: [],
+            localStorage: [
+                ["kalveriel-theme", "light"],
+                ["kalveriel-font-size", "16"],
+                ["kalveriel-locale", "en"],
+            ],
+        };
+        const sameFile = new File([JSON.stringify(same)], "same.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), {
+            target: { files: [sameFile] },
+        });
+        await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(1));
+        expect(onToggleTheme).toHaveBeenCalledTimes(1);
+        expect(onFontSize).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores unknown restored values", async () => {
+        const onToggleTheme = vi.fn();
+        const onFontSize = vi.fn();
+        renderWithI18n(
+            <SettingsDialog
+                open
+                onClose={vi.fn()}
+                theme="light"
+                onToggleTheme={onToggleTheme}
+                fontSize={16}
+                onFontSize={onFontSize}
+                db={new MemoryBackend()}
+            />,
+        );
+        const snapshot = {
+            history: [],
+            sessions: [],
+            preferences: [],
+            localStorage: [
+                ["kalveriel-theme", "sepia"],
+                ["kalveriel-font-size", "huge"],
+                ["kalveriel-locale", "nope"],
+            ],
+        };
+        const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+            type: "application/json",
+        });
+        fireEvent.change(screen.getByLabelText("Snapshot file"), { target: { files: [file] } });
+
+        await screen.findByRole("status");
+        expect(onToggleTheme).not.toHaveBeenCalled();
+        expect(onFontSize).not.toHaveBeenCalled();
+    });
+
+    it("keeps importing when localStorage rejects a restored key", async () => {
+        renderWithI18n(<SettingsPage db={new MemoryBackend()} />);
+        const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+            throw new Error("blocked");
+        });
+        try {
+            const snapshot = {
+                history: [],
+                sessions: [],
+                preferences: [],
+                localStorage: [["kalveriel-theme", "dark"]],
+            };
+            const file = new File([JSON.stringify(snapshot)], "snapshot.json", {
+                type: "application/json",
+            });
+            fireEvent.change(screen.getByLabelText("Snapshot file"), {
+                target: { files: [file] },
+            });
+            expect(await screen.findByRole("status")).toHaveTextContent("Imported 0 new");
+        } finally {
+            setItem.mockRestore();
+        }
     });
 });

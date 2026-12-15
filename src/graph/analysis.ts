@@ -70,7 +70,6 @@ function goldenMinimize(
     left: number,
     right: number,
 ): { x: number; value: number } | null {
-    if (!(right > left)) return null;
     const ratio = (Math.sqrt(5) - 1) / 2;
     let a = left;
     let b = right;
@@ -188,6 +187,10 @@ function signChangeCandidates(
                     left = middle;
                     leftValue = value;
                 }
+                // Keep the refined midpoint: the initial bracket midpoint is
+                // half a sample away from the pole and would duplicate the
+                // candidate found by the reciprocal scan.
+                pole = middle;
             }
             found.push(pole);
         }
@@ -204,9 +207,8 @@ const nerdamerLimit = (
 ).limit;
 
 function symbolicLimit(expression: string, infinity: number): number | null {
-    if (!nerdamerLimit) return null;
     try {
-        const result = Number(String(nerdamerLimit(expression, "x", infinity)));
+        const result = Number(String(nerdamerLimit!(expression, "x", infinity)));
         return Number.isFinite(result) ? result : null;
     } catch {
         return null;
@@ -305,6 +307,9 @@ export function analyzeFunction(
     };
     const poleCandidates = unique([
         ...findRoots(reciprocal, min, max, 800),
+        // An even-order pole (1/x^2) never changes sign, so it is only visible
+        // as a touching zero of the reciprocal.
+        ...touchingRoots(reciprocal, min, max),
         ...signChangeCandidates(safe, min, max, 800),
     ]);
     const baseEpsilon = Math.max(span / 1000, 1e-6);
@@ -321,7 +326,7 @@ export function analyzeFunction(
             previous = magnitude;
             seen += 1;
         }
-        return seen > 0 ? previous : 0;
+        return previous;
     };
     report.verticalAsymptotes = unique(
         poleCandidates.filter((x) => Math.max(explosion(x, -1), explosion(x, 1)) > 5),
@@ -373,5 +378,6 @@ export function findIntersections(
         return a - b;
     };
     const roots = [...findRoots(difference, min, max, 800), ...touchingRoots(difference, min, max)];
-    return dedupePoints(roots.map((x) => ({ x, y: safeEvaluate(first, x) ?? 0 }))).slice(0, 10);
+    // Roots only come back where the difference is finite, so the first curve is too.
+    return dedupePoints(roots.map((x) => ({ x, y: safeEvaluate(first, x)! }))).slice(0, 10);
 }

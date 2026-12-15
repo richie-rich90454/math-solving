@@ -1,5 +1,5 @@
 import type { PracticeSession } from "../types/index.js";
-import type { HistoryEntry } from "./HistoryStore.js";
+import { HISTORY_LIMIT, type HistoryEntry } from "./HistoryStore.js";
 import type { StorageBackend } from "./IndexedDBManager.js";
 
 export interface PreferencesRecord {
@@ -51,7 +51,9 @@ export interface MergeResult extends SnapshotContents {
     stats: MergeStatsMap;
 }
 
-export type ImportResult = { ok: true; stats: MergeStatsMap } | { ok: false; errors: string[] };
+export type ImportResult =
+    | { ok: true; stats: MergeStatsMap; warnings: string[] }
+    | { ok: false; errors: string[] };
 
 export function createSnapshot(
     input: SnapshotContents & { exportedAt?: number; version?: number },
@@ -167,8 +169,20 @@ export async function importSnapshot(db: StorageBackend, json: string): Promise<
         db.getAll<PreferencesRecord>("preferences"),
     ]);
     const merged = mergeSnapshot({ history, sessions, preferences }, parsed.snapshot);
+    const warnings: string[] = [];
+    // The next history write enforces HISTORY_LIMIT, so an import must not
+    // silently create records that would be deleted moments later.
+    let mergedHistory = merged.history;
+    if (mergedHistory.length > HISTORY_LIMIT) {
+        mergedHistory = [...mergedHistory]
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .slice(0, HISTORY_LIMIT);
+        warnings.push(
+            `history was trimmed to the newest ${HISTORY_LIMIT} of ${merged.history.length} records.`,
+        );
+    }
     const entries = [
-        ...merged.history.map((value) => ({ store: "history", value })),
+        ...mergedHistory.map((value) => ({ store: "history", value })),
         ...merged.sessions.map((value) => ({ store: "sessions", value })),
         ...merged.preferences.map((value) => ({ store: "preferences", value })),
     ];
@@ -181,7 +195,7 @@ export async function importSnapshot(db: StorageBackend, json: string): Promise<
     } catch (error) {
         return { ok: false, errors: [error instanceof Error ? error.message : "Import failed."] };
     }
-    return { ok: true, stats: merged.stats };
+    return { ok: true, stats: merged.stats, warnings };
 }
 
 function mergeById<T extends { id: string }>(

@@ -17,6 +17,12 @@ interface State {
     error: Error | null;
 }
 
+function isChunkError(error: Error): boolean {
+    return /dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError/i.test(
+        error.message,
+    );
+}
+
 function ErrorFallback({
     error,
     onRetry,
@@ -25,6 +31,9 @@ function ErrorFallback({
     onRetry: () => void;
 }): React.ReactElement {
     const t = useShellT();
+    // React.lazy caches a rejected import, so a retry can never recover a
+    // failed chunk: the only way out is a fresh page load.
+    const chunkError = isChunkError(error);
     return (
         <div className="page">
             <MessageBar intent="error">
@@ -36,10 +45,20 @@ function ErrorFallback({
                 </MessageBarBody>
             </MessageBar>
             <div style={{ display: "flex", gap: "var(--spacingHorizontalS)" }}>
-                <Button appearance="primary" onClick={onRetry}>
-                    {t("shell.error.tryAgain")}
-                </Button>
-                <Button onClick={() => window.location.reload()}>{t("shell.error.reload")}</Button>
+                {chunkError ? (
+                    <Button appearance="primary" onClick={() => window.location.reload()}>
+                        {t("shell.error.reload")}
+                    </Button>
+                ) : (
+                    <>
+                        <Button appearance="primary" onClick={onRetry}>
+                            {t("shell.error.tryAgain")}
+                        </Button>
+                        <Button onClick={() => window.location.reload()}>
+                            {t("shell.error.reload")}
+                        </Button>
+                    </>
+                )}
             </div>
         </div>
     );

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input } from "@fluentui/react-components";
 import { MathBlock } from "./MathBlock.js";
 import { toLatex } from "../lib/toLatex.js";
@@ -286,9 +286,7 @@ function slotsOf(parts: (string | { slot: string })[]): string[] {
 
 function assemble(parts: (string | { slot: string })[], values: string[]): string {
     let index = 0;
-    return parts
-        .map((part) => (typeof part === "string" ? part : (values[index++] ?? "")))
-        .join("");
+    return parts.map((part) => (typeof part === "string" ? part : values[index++]!)).join("");
 }
 
 export function MathKeyboard({
@@ -307,6 +305,13 @@ export function MathKeyboard({
     const pressTimer = useRef<number | null>(null);
     const longPressed = useRef(false);
 
+    useEffect(
+        () => () => {
+            if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+        },
+        [],
+    );
+
     const template = TEMPLATES.find((item) => item.id === templateId) ?? null;
     const parts = useMemo(() => template?.variants[variant]?.parts ?? [], [template, variant]);
     const slots = useMemo(() => slotsOf(parts), [parts]);
@@ -315,7 +320,7 @@ export function MathKeyboard({
     const openTemplate = (item: TemplateKey, variantIndex: number): void => {
         setTemplateId(item.id);
         setVariant(variantIndex);
-        setValues(slotsOf(item.variants[variantIndex]?.parts ?? []).map(() => ""));
+        setValues(slotsOf(item.variants[variantIndex]!.parts).map(() => ""));
         setVariantFor(null);
     };
 
@@ -393,19 +398,19 @@ export function MathKeyboard({
                             role="menu"
                             aria-label={t("solve.keyboardVariants")}
                         >
-                            {(TEMPLATES.find((item) => item.id === variantFor)?.variants ?? []).map(
+                            {TEMPLATES.find((item) => item.id === variantFor)!.variants.map(
                                 (option, index) => (
                                     <Button
                                         key={`${variantFor}-${index}`}
                                         role="menuitem"
                                         appearance="subtle"
                                         size="small"
-                                        onClick={() => {
-                                            const item = TEMPLATES.find(
-                                                (entry) => entry.id === variantFor,
-                                            );
-                                            if (item) openTemplate(item, index);
-                                        }}
+                                        onClick={() =>
+                                            openTemplate(
+                                                TEMPLATES.find((entry) => entry.id === variantFor)!,
+                                                index,
+                                            )
+                                        }
                                     >
                                         {option.label}
                                     </Button>
@@ -434,7 +439,7 @@ export function MathKeyboard({
                                         key={`${template.id}-${variant}-${index}`}
                                         size="small"
                                         className="math-keyboard__slot"
-                                        value={values[index] ?? ""}
+                                        value={values[index]!}
                                         placeholder={hint}
                                         aria-label={t("solve.keyboardSlot", { index: index + 1 })}
                                         onChange={(_, data) =>

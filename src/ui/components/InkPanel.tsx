@@ -26,8 +26,7 @@ export function InkPanel({
     const [canRedo, setCanRedo] = useState(false);
 
     useEffect(() => {
-        const host = hostRef.current;
-        if (!host) return;
+        const host = hostRef.current!;
         const ink = new InkCanvas(host, Math.min(620, host.clientWidth || 620), 220);
         ink.onChange(() => {
             setCanUndo(ink.canUndo);

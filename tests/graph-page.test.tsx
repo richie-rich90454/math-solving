@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    render,
+    renderHook,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Chart, EvalBuiltIn } from "function-plot";
 import { I18nProvider } from "../src/i18n/I18nProvider.js";
@@ -61,6 +69,7 @@ beforeEach(() => {
     traceBridge.callback = null;
     viewBridge.callback = null;
     resetWorkspace();
+    sessionStorage.clear();
 });
 
 describe("Graph page", () => {
@@ -132,6 +141,33 @@ describe("Graph page", () => {
         expect(screen.getByRole("columnheader", { name: "x" })).toBeInTheDocument();
         // header row + 11 samples
         expect(screen.getAllByRole("row")).toHaveLength(12);
+        expect(screen.getAllByRole("row")[1]).toHaveAccessibleName("Row at x = -10");
+    });
+
+    it("applies a workspace seed once and not again after a remount", () => {
+        sendToGraph(["sin(x)"]);
+        const first = renderGraph();
+        expect(screen.getByLabelText("Functions")).toHaveValue("sin(x)");
+        first.unmount();
+        renderGraph();
+        // The handled revision survives the remount, so the seed is not replayed.
+        expect(screen.getByLabelText("Functions")).toHaveValue("x^2");
+    });
+
+    it("reports a shaded area across a pole as undefined", async () => {
+        const user = userEvent.setup();
+        renderGraph();
+        const input = screen.getByLabelText("Functions");
+        await user.clear(input);
+        await user.type(input, "1/x");
+        await user.click(screen.getByRole("checkbox", { name: "Shade area" }));
+        const from = screen.getByLabelText("From x");
+        await user.clear(from);
+        await user.type(from, "-1");
+        const to = screen.getByLabelText("To x");
+        await user.clear(to);
+        await user.type(to, "1");
+        expect(screen.getByText("Area: —")).toBeInTheDocument();
     });
 
     it("lists every visible explicit expression as a table column", async () => {
@@ -773,14 +809,12 @@ describe("graph extras", () => {
     });
 
     it("enters present mode and leaves it with Escape", async () => {
-        const user = userEvent.setup();
         renderGraph();
-        await user.click(screen.getByRole("button", { name: "Present" }));
-        expect(screen.getByRole("button", { name: "Exit present" })).toBeInTheDocument();
-        fireEvent.keyDown(window, { key: "Escape" });
-        await waitFor(() =>
-            expect(screen.queryByRole("button", { name: "Exit present" })).not.toBeInTheDocument(),
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Present" }));
+        const dialog = await screen.findByRole("dialog", {}, { timeout: 30_000 });
+        expect(within(dialog).getByRole("button", { name: "Exit present" })).toBeInTheDocument();
+        fireEvent.keyDown(dialog, { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
     it("links each expression to Solve", async () => {

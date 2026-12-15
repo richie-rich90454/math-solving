@@ -21,7 +21,7 @@ test.describe("solve page", () => {
 
     test("navigates between pages", async ({ page }) => {
         await page.goto("/solve");
-        await page.getByRole("tab", { name: "Tools" }).click();
+        await page.locator(".sidebar").getByRole("link", { name: "Tools" }).click();
         await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible(SOLVED);
     });
 

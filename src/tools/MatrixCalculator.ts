@@ -116,10 +116,11 @@ export class MatrixCalculator {
     /**
      * Real eigenvalues of a square matrix.
      *
-     * 1x1, 2x2 and 3x3 use closed forms. 2x2 throws when the discriminant is
-     * negative (complex pair); 3x3 returns only the real root when the pair is
-     * complex. Larger sizes are supported only for symmetric matrices, solved
-     * with the Jacobi rotation method.
+     * 1x1, 2x2 and 3x3 use closed forms (a symmetric 3x3 goes through Jacobi,
+     * which is exact for clustered eigenvalues). 2x2 throws when the
+     * discriminant is negative (complex pair); 3x3 returns only the real root
+     * when the pair is complex. Larger sizes are supported only for symmetric
+     * matrices, solved with the Jacobi rotation method.
      */
     eigenvalues(m: Matrix): number[] {
         this.#validate(m, "m");
@@ -135,20 +136,30 @@ export class MatrixCalculator {
         let values: number[];
         if (n === 1) values = [normalized[0]![0]!];
         else if (n === 2) values = this.#eigen2(normalized);
-        else if (n === 3) values = this.#eigen3(normalized);
-        else {
-            for (let i = 0; i < n; i++) {
-                for (let j = i + 1; j < n; j++) {
-                    if (Math.abs(normalized[i]![j]! - normalized[j]![i]!) > EPS) {
-                        throw new Error(
-                            `Eigenvalues of a ${n}x${n} matrix are only supported for symmetric matrices above 3x3.`,
-                        );
-                    }
-                }
+        else if (n === 3) {
+            // A symmetric 3x3 has three real eigenvalues; Jacobi stays accurate
+            // when they are nearly equal, where the closed-form cubic does not.
+            values = this.#isSymmetric(normalized)
+                ? this.#jacobi(normalized)
+                : this.#eigen3(normalized);
+        } else {
+            if (!this.#isSymmetric(normalized)) {
+                throw new Error(
+                    `Eigenvalues of a ${n}x${n} matrix are only supported for symmetric matrices above 3x3.`,
+                );
             }
             values = this.#jacobi(normalized);
         }
         return values.map((value) => value * scale);
+    }
+
+    #isSymmetric(m: Matrix): boolean {
+        for (let i = 0; i < m.length; i++) {
+            for (let j = i + 1; j < m.length; j++) {
+                if (Math.abs(m[i]![j]! - m[j]![i]!) > EPS) return false;
+            }
+        }
+        return true;
     }
 
     #eigen2(m: Matrix): number[] {

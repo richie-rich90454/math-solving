@@ -15,6 +15,7 @@ import { useI18n } from "../../i18n/I18nProvider.js";
 import { localePath } from "../../i18n/path.js";
 import { LOCALES, htmlLang } from "../../i18n/types.js";
 import type { ContentPage as ContentPageData } from "../../content/types.js";
+import { useEffect } from "react";
 import "../styles/content.css";
 
 export function ContentPage({ page }: { page: ContentPageData }): React.ReactElement {
@@ -40,6 +41,15 @@ export function ContentPage({ page }: { page: ContentPageData }): React.ReactEle
     });
 
     const canonical = new URL(path.replace(/^\/+/, ""), SITE_URL).href;
+    // The prerendered shell already ships these scripts in <head>; drop them
+    // once React renders its own copies so crawlers never see duplicates.
+    useEffect(() => {
+        for (const script of document.head.querySelectorAll(
+            'script[type="application/ld+json"][data-prerendered]',
+        )) {
+            script.remove();
+        }
+    }, [page.slug]);
     const faqJsonLd = faqPageSchema(faq);
     const breadcrumbJsonLd = breadcrumbListSchema([
         { name: t("content.breadcrumb.home"), url: SITE_URL },

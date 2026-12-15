@@ -24,6 +24,9 @@ export type HistoryWriteResult =
 
 const QUOTA_ATTEMPTS = 5;
 
+/** Newest entries kept; imports and writes both honor it. */
+export const HISTORY_LIMIT = 50;
+
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : "The write failed.";
 }
@@ -46,7 +49,7 @@ function newestFirst(a: HistoryEntry, b: HistoryEntry): number {
 
 export class HistoryStore {
     #db: StorageBackend;
-    #limit = 50;
+    #limit = HISTORY_LIMIT;
 
     constructor(db: StorageBackend) {
         this.#db = db;

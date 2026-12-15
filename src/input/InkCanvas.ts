@@ -120,12 +120,9 @@ export class InkCanvas {
         const ctx = out.getContext("2d")!;
         ctx.drawImage(this.#canvas, 0, 0);
         ctx.fillStyle = INK_COLOR;
-        for (const stroke of this.#strokes) {
-            if (stroke.path) ctx.fill(new Path2D(stroke.path));
-        }
+        for (const stroke of this.#strokes) ctx.fill(new Path2D(stroke.path));
         for (const path of Array.from(this.#svg.querySelectorAll("path"))) {
-            const d = path.getAttribute("d");
-            if (d) ctx.fill(new Path2D(d));
+            ctx.fill(new Path2D(path.getAttribute("d")!));
         }
         return out.toDataURL("image/png");
     }
@@ -171,7 +168,7 @@ export class InkCanvas {
         }
         for (const point of pending) this.#ctx.lineTo(point.x, point.y);
         this.#ctx.stroke();
-        this.#lastDrawn = pending[pending.length - 1] ?? null;
+        this.#lastDrawn = pending[pending.length - 1]!;
     };
 
     #onPointerUp = (): void => {
@@ -235,7 +232,6 @@ function outlinePath(points: Point[]): string {
 }
 
 function getSvgPathFromStroke(stroke: number[][]): string {
-    if (stroke.length === 0) return "";
     const [firstX, firstY] = stroke[0]!;
     let d = `M ${firstX!.toFixed(2)} ${firstY!.toFixed(2)} `;
     for (let i = 1; i < stroke.length - 1; i++) {
@@ -247,11 +243,7 @@ function getSvgPathFromStroke(stroke: number[][]): string {
         const my = (py + ny) / 2;
         d += `Q ${px!.toFixed(2)} ${py!.toFixed(2)} ${mx.toFixed(2)} ${my.toFixed(2)} `;
     }
-    if (stroke.length > 1) {
-        const last = stroke[stroke.length - 1]!;
-        const lx = last[0] ?? 0;
-        const ly = last[1] ?? 0;
-        d += `L ${lx.toFixed(2)} ${ly.toFixed(2)}`;
-    }
+    const last = stroke[stroke.length - 1]!;
+    d += `L ${last[0]!.toFixed(2)} ${last[1]!.toFixed(2)}`;
     return d;
 }

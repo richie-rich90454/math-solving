@@ -55,6 +55,7 @@ export default {
     "table.traceHint": "Pasa el cursor por una fila o el gráfico para seguir los valores.",
     "table.empty": "Nada que tabular.",
     "table.x": "x",
+    "table.row": "Fila en x = {x}",
     "trace.lock": "Bloquear seguimiento",
     "trace.unlock": "Desbloquear seguimiento",
     solveRoots: "Resolver las raíces de esta curva",

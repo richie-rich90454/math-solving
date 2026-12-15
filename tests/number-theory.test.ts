@@ -44,6 +44,17 @@ describe("NumberTheory", () => {
         expect(() => isPrime(Number.NaN)).toThrow(/integer/);
     });
 
+    it("rejects integers beyond the safe range", () => {
+        const unsafe = 2 ** 53;
+        expect(() => isPrime(unsafe)).toThrow(/safe integer/);
+        expect(() => gcd(unsafe, 1)).toThrow(/safe integer/);
+        expect(() => lcm(unsafe, 1)).toThrow(/safe integer/);
+        expect(() => modPow(unsafe, 1, 3)).toThrow(/safe integer/);
+        expect(() => modInverse(unsafe, 3)).toThrow(/safe integer/);
+        expect(() => chineseRemainder([unsafe], [3])).toThrow(/safe integer/);
+        expect(() => chineseRemainder([1], [unsafe])).toThrow(/safe integer/);
+    });
+
     it("computes fast modular powers", () => {
         expect(modPow(2, 10, 1000)).toBe(24);
         expect(modPow(3, 0, 7)).toBe(1);
@@ -70,6 +81,13 @@ describe("NumberTheory", () => {
     it("rejects non-invertible elements", () => {
         expect(() => modInverse(2, 4)).toThrow(/no inverse/);
         expect(() => modInverse(2, 1)).toThrow(/greater than 1/);
+    });
+
+    it("keeps modular inverses exact near 2^53", () => {
+        const modulus = 9_007_199_254_739_881;
+        const inverse = modInverse(7, modulus);
+        expect(inverse).toBe(1_286_742_750_677_126);
+        expect((7n * BigInt(inverse)) % BigInt(modulus)).toBe(1n);
     });
 
     it("solves the Chinese remainder theorem", () => {

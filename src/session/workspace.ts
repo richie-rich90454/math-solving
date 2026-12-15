@@ -36,19 +36,29 @@ const STORAGE_KEY = "kalveriel-workspace";
 
 const EMPTY: WorkspaceState = { graph: null, practice: null, notebook: null, split: "none" };
 
-function isWorkspace(value: unknown): value is WorkspaceState {
-    if (!value || typeof value !== "object") return false;
-    const candidate = value as Partial<WorkspaceState>;
-    return (
-        (candidate.graph === null ||
-            (candidate.graph !== undefined && Array.isArray(candidate.graph.expressions))) &&
-        (candidate.practice === null ||
-            (candidate.practice !== undefined && Array.isArray(candidate.practice.problems))) &&
-        (candidate.notebook === null ||
-            candidate.notebook === undefined ||
-            Array.isArray(candidate.notebook.cards)) &&
-        (candidate.split === "none" || candidate.split === "solve-graph")
-    );
+function revisionOf(value: unknown): number {
+    return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function graphSeed(value: unknown): GraphSeed | null {
+    if (!value || typeof value !== "object") return null;
+    const candidate = value as Partial<GraphSeed>;
+    if (!Array.isArray(candidate.expressions)) return null;
+    return { expressions: candidate.expressions, revision: revisionOf(candidate.revision) };
+}
+
+function practiceSeed(value: unknown): PracticeSeed | null {
+    if (!value || typeof value !== "object") return null;
+    const candidate = value as Partial<PracticeSeed>;
+    if (!Array.isArray(candidate.problems)) return null;
+    return { problems: candidate.problems, revision: revisionOf(candidate.revision) };
+}
+
+function notebookSeed(value: unknown): NotebookSeed | null {
+    if (!value || typeof value !== "object") return null;
+    const candidate = value as Partial<NotebookSeed>;
+    if (!Array.isArray(candidate.cards)) return null;
+    return { cards: candidate.cards, revision: revisionOf(candidate.revision) };
 }
 
 function read(): WorkspaceState {
@@ -56,8 +66,15 @@ function read(): WorkspaceState {
         const raw = sessionStorage.getItem(STORAGE_KEY);
         if (!raw) return EMPTY;
         const parsed: unknown = JSON.parse(raw);
-        // Older sessions have no notebook field: merge over the defaults.
-        return isWorkspace(parsed) ? { ...EMPTY, ...parsed } : EMPTY;
+        if (!parsed || typeof parsed !== "object") return EMPTY;
+        // Each field is validated on its own: one bad value only resets that field.
+        const candidate = parsed as Partial<WorkspaceState>;
+        return {
+            graph: graphSeed(candidate.graph),
+            practice: practiceSeed(candidate.practice),
+            notebook: notebookSeed(candidate.notebook),
+            split: candidate.split === "solve-graph" ? "solve-graph" : "none",
+        };
     } catch {
         return EMPTY;
     }

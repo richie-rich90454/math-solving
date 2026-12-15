@@ -14,7 +14,22 @@ export default {
     "meta.tools.title": "Math Tools - Kalveriel",
     "meta.tools.description":
         "Convert historical and modern units, solve matrices, systems, triangles, geometry, number theory, distributions and finance.",
+    "meta.science.title": "Science Calculators - Kalveriel",
+    "meta.science.description":
+        "Periodic table, molar mass, constants, chemistry calculators, pH, ideal gas and dilution, fully offline.",
+    "meta.notebook.title": "Math Notebook - Kalveriel",
+    "meta.notebook.description":
+        "A session notebook of expressions, notes and plots that can be sent to Solve or Graph.",
+    "meta.guide.title": "Guide - Kalveriel",
+    "meta.guide.description":
+        "How each part of Kalveriel works, plus graph syntax, keyboard shortcuts and OCR tips.",
+    "meta.settings.title": "Settings - Kalveriel",
+    "meta.settings.description": "Appearance, language, data backup and clearing local data.",
+    "meta.about.title": "About - Kalveriel",
+    "meta.about.description":
+        "About the offline-first math solver: what it does, who built it and why.",
     loading: "Loading",
+    "error.title": "Unexpected error",
     "update.available": "A new version is available.",
     "update.action": "Update",
     "nav.solve": "Solve",

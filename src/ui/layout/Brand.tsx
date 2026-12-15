@@ -4,7 +4,7 @@ const MAJOR_TICKS = [0, 90, 180, 270];
 export function BrandMark(): React.ReactElement {
     return (
         <div className="brand">
-            <svg className="brand__mark" viewBox="0 0 64 64" role="img" aria-label="Kalveriel">
+            <svg className="brand__mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
                 <defs>
                     <linearGradient id="brand-bg" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stopColor="var(--colorBrandBackgroundHover)" />

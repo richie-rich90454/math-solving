@@ -9,6 +9,7 @@ export default {
     "favorites.only": "僅收藏",
     "view.cards": "卡片",
     "view.sheet": "表格",
+    "view.label": "檢視",
     compact: "精簡",
     "count.inCategory": "{category}中的 {count} 條公式",
     "count.allCategories": "所有分類中的 {count} 條公式",

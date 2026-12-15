@@ -54,6 +54,7 @@ export default {
     "table.traceHint": "Hover a row or the plot to trace values.",
     "table.empty": "Nothing to tabulate.",
     "table.x": "x",
+    "table.row": "Row at x = {x}",
     "trace.lock": "Lock trace",
     "trace.unlock": "Unlock trace",
     solveRoots: "Solve this curve's roots",

@@ -75,6 +75,11 @@ describe("Distributions", () => {
         expect(Number.isFinite(poissonPmf(171, 100))).toBe(true);
     });
 
+    it("keeps the poisson pmf finite past lambda = 745", () => {
+        expect(poissonPmf(1000, 1000)).toBeCloseTo(0.0126, 3);
+        expect(poissonPmf(1000, 800)).toBeGreaterThan(0);
+    });
+
     it("poisson cdf sums to one over its support", () => {
         expect(poissonCdf(30, 3)).toBeCloseTo(1, 6);
     });

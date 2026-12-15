@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HistoryStore, type HistoryEntry } from "../../storage/HistoryStore.js";
 import { getAppDb } from "../../storage/appDb.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
+import { DATA_CLEARED_EVENT } from "../components/SettingsContent.js";
 
 export function useHistory(): {
     entries: HistoryEntry[];
@@ -26,6 +27,13 @@ export function useHistory(): {
     }, [store, t]);
 
     useEffect(refresh, [refresh]);
+
+    // Erasing local data empties the store behind this hook; reload instead of
+    // showing (and rewriting) the stale in-memory list.
+    useEffect(() => {
+        window.addEventListener(DATA_CLEARED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_CLEARED_EVENT, refresh);
+    }, [refresh]);
 
     const add = useCallback(
         (expression: string, resultLatex: string) => {

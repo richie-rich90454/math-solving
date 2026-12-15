@@ -53,8 +53,7 @@ import type {
 } from "../../science/index.js";
 import "../styles/science.css";
 
-const TAB_VALUES = ["elements", "molar", "constants", "chemistry", "trends"] as const;
-type ScienceTab = (typeof TAB_VALUES)[number];
+type ScienceTab = "elements" | "molar" | "constants" | "chemistry" | "trends";
 
 function formatNumber(value: number): string {
     if (!Number.isFinite(value)) return "not a number";
@@ -72,7 +71,7 @@ function formatConstant(value: number): string {
 }
 
 function message(caught: unknown): string {
-    return caught instanceof Error ? caught.message : "Could not compute the result.";
+    return (caught as Error).message;
 }
 
 function parseOptionalNumber(text: string, label: string): number | undefined {
@@ -876,8 +875,7 @@ function StoichiometryCard(): React.ReactElement {
                                 : t("tools.stoichiometry.mass")
                         }
                         onOptionSelect={(_, data) => {
-                            if (data.optionValue === "moles" || data.optionValue === "mass")
-                                setMode(data.optionValue);
+                            setMode(data.optionValue as "moles" | "mass");
                         }}
                     >
                         <Option value="moles">{t("tools.stoichiometry.moles")}</Option>
@@ -1022,8 +1020,7 @@ function TrendsTab(): React.ReactElement {
                         selectedOptions={[sortKey]}
                         value={t(SORT_LABEL_KEYS[sortKey])}
                         onOptionSelect={(_, data) => {
-                            const next = ELEMENT_SORT_KEYS.find((key) => key === data.optionValue);
-                            if (next) setSortKey(next);
+                            setSortKey(data.optionValue as ElementSortKey);
                         }}
                     >
                         {ELEMENT_SORT_KEYS.map((key) => (
@@ -1037,7 +1034,7 @@ function TrendsTab(): React.ReactElement {
                     <Dropdown
                         selectedOptions={[category]}
                         value={category === "all" ? t("tools.trends.all") : category}
-                        onOptionSelect={(_, data) => setCategory(data.optionValue ?? "all")}
+                        onOptionSelect={(_, data) => setCategory(data.optionValue as string)}
                     >
                         <Option value="all">{t("tools.trends.all")}</Option>
                         {TREND_CATEGORIES.map((name) => (
@@ -1103,8 +1100,7 @@ export function SciencePage(): React.ReactElement {
                 className="science-tabs"
                 selectedValue={tab}
                 onTabSelect={(_, data) => {
-                    const next = TAB_VALUES.find((value) => value === data.value);
-                    if (next) setTab(next);
+                    setTab(data.value as ScienceTab);
                 }}
             >
                 <Tab value="elements">{t("tools.tab.elements")}</Tab>

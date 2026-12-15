@@ -82,6 +82,34 @@ describe("TriangleSolver - SAS", () => {
         expect(r.sideC).toBeCloseTo(5, 6);
         expect(r.area).toBeCloseTo(6, 6);
     });
+
+    const sasCorpus: TriangleInput[] = [
+        { sideA: 3, sideB: 4, angleC: 90 },
+        { sideA: 5, sideB: 7, angleC: 60 },
+        { sideA: 4, sideB: 5, angleC: 120 },
+        { sideA: 5, sideB: 3, angleC: 30 },
+        { sideA: 7, sideB: 2, angleC: 150 },
+    ];
+
+    sasCorpus.forEach((input) => {
+        it(`matches the SSS solution for ${JSON.stringify(input)}`, () => {
+            const sas = ts.solve(input);
+            expect(sas.error).toBeUndefined();
+            expect(sas.angleA + sas.angleB + sas.angleC).toBeCloseTo(180, 9);
+            const sss = ts.solve({ sideA: sas.sideA, sideB: sas.sideB, sideC: sas.sideC });
+            expect(sss.error).toBeUndefined();
+            expect(sas.angleA).toBeCloseTo(sss.angleA, 6);
+            expect(sas.angleB).toBeCloseTo(sss.angleB, 6);
+            expect(sas.angleC).toBeCloseTo(sss.angleC, 6);
+            expect(sas.area).toBeCloseTo(sss.area, 6);
+        });
+    });
+
+    it("keeps an obtuse angle next to a short given side", () => {
+        const r = ts.solve({ sideA: 5, sideB: 3, angleC: 30 });
+        expect(r.angleA).toBeCloseTo(118.0152, 3);
+        expect(r.angleB).toBeCloseTo(31.9848, 3);
+    });
 });
 
 describe("TriangleSolver - ASA and AAS", () => {

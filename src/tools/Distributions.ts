@@ -25,12 +25,8 @@ const LANCZOS = [
     1.5056327351493116e-7,
 ];
 
-/** log Gamma(x) for x > 0 (Lanczos, ~15 digits). */
+/** log Gamma(x) for x >= 0.5 (Lanczos, ~15 digits). */
 function lgamma(x: number): number {
-    if (x < 0.5) {
-        // Reflection keeps every argument in the well-conditioned region.
-        return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
-    }
     const z = x - 1;
     let series = LANCZOS[0]!;
     for (let i = 1; i < LANCZOS.length; i++) series += LANCZOS[i]! / (z + i);
@@ -42,9 +38,8 @@ const EPS = 1e-14;
 const FPMIN = 1e-300;
 const MAX_ITER = 1000;
 
-/** Regularized lower incomplete gamma P(a, x). */
+/** Regularized lower incomplete gamma P(a, x) for x > 0. */
 function gammaP(a: number, x: number): number {
-    if (x <= 0) return 0;
     if (x < a + 1) {
         // Series representation converges quickly for x < a + 1.
         let ap = a;
@@ -61,9 +56,8 @@ function gammaP(a: number, x: number): number {
     return 1 - gammaQ(a, x);
 }
 
-/** Regularized upper incomplete gamma Q(a, x) by continued fraction. */
+/** Regularized upper incomplete gamma Q(a, x) by continued fraction for x > 0. */
 function gammaQ(a: number, x: number): number {
-    if (x <= 0) return 1;
     if (x < a + 1) return 1 - gammaP(a, x);
     let b = x + 1 - a;
     let c = 1 / FPMIN;
@@ -73,9 +67,7 @@ function gammaQ(a: number, x: number): number {
         const an = -i * (i - a);
         b += 2;
         d = an * d + b;
-        if (Math.abs(d) < FPMIN) d = FPMIN;
         c = b + an / c;
-        if (Math.abs(c) < FPMIN) c = FPMIN;
         d = 1 / d;
         const del = d * c;
         h *= del;
@@ -99,23 +91,18 @@ function betaI(x: number, a: number, b: number): number {
 function betaContinuedFraction(x: number, a: number, b: number): number {
     let c = 1;
     let d = 1 - ((a + b) * x) / (a + 1);
-    if (Math.abs(d) < FPMIN) d = FPMIN;
     d = 1 / d;
     let h = d;
     for (let m = 1; m <= MAX_ITER; m++) {
         const m2 = 2 * m;
         let aa = (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
         d = 1 + aa * d;
-        if (Math.abs(d) < FPMIN) d = FPMIN;
         c = 1 + aa / c;
-        if (Math.abs(c) < FPMIN) c = FPMIN;
         d = 1 / d;
         h *= d * c;
         aa = (-(a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
         d = 1 + aa * d;
-        if (Math.abs(d) < FPMIN) d = FPMIN;
         c = 1 + aa / c;
-        if (Math.abs(c) < FPMIN) c = FPMIN;
         d = 1 / d;
         const del = d * c;
         h *= del;
@@ -166,7 +153,6 @@ export function binomialCdf(k: number, n: number, p: number): number {
     assertCount(k, n);
     assertProbability(p);
     if (k >= n) return 1;
-    if (k < 0) return 0;
     // P(X <= k) = I_{1-p}(n - k, k + 1).
     return betaI(1 - p, n - k, k + 1);
 }
@@ -182,11 +168,9 @@ const assertTrial = (k: number): void => {
 export function poissonPmf(k: number, lambda: number): number {
     assertTrial(k);
     assertLambda(lambda);
-    // Build e^-lambda * lambda^k / k! term by term so nothing overflows.
-    // shortcut: exp(-lambda) underflows to 0 for lambda > ~745, so the pmf reads 0 there.
-    let term = Math.exp(-lambda);
-    for (let i = 1; i <= k; i++) term *= lambda / i;
-    return term;
+    // exp(-lambda) underflows to 0 past lambda ~745, so evaluate the log pmf
+    // and exponentiate it instead: k ln(lambda) - lambda - ln(k!).
+    return Math.exp(k * Math.log(lambda) - lambda - lgamma(k + 1));
 }
 
 export function poissonCdf(k: number, lambda: number): number {

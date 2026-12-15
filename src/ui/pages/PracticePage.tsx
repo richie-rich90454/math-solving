@@ -25,6 +25,7 @@ import {
 import { PageHeader } from "../components/PageHeader.js";
 import { MathBlock } from "../components/MathBlock.js";
 import { StateMessage } from "../components/StateMessage.js";
+import { DATA_CLEARED_EVENT } from "../components/SettingsContent.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
 import { useWorkspace } from "../../session/workspace.js";
 import type { PracticeSeed } from "../../session/workspace.js";
@@ -171,7 +172,6 @@ export function PracticePage(): React.ReactElement {
     const [categories, setCategories] = useState<SolverCategory[]>(() => [...PRACTICE_CATEGORIES]);
     const [difficulty, setDifficulty] = useState<1 | 2 | 3>(1);
     const [count, setCount] = useState(10);
-    const [startError, setStartError] = useState("");
     const [autoTune, setAutoTune] = useState(false);
     const [includeReviews, setIncludeReviews] = useState(true);
 
@@ -227,7 +227,7 @@ export function PracticePage(): React.ReactElement {
             ? workspace.practice
             : null;
 
-    const getElapsed = useCallback(() => managerRef.current?.elapsedMs ?? 0, []);
+    const getElapsed = useCallback(() => managerRef.current!.elapsedMs, []);
 
     const difficultyLabel = useCallback(
         (value: 1 | 2 | 3): string =>
@@ -248,17 +248,33 @@ export function PracticePage(): React.ReactElement {
         [],
     );
 
+    // The settings dialog can erase local data while this page stays mounted.
+    useEffect(() => {
+        const refresh = (): void => {
+            setSrs(loadSrs());
+            setStreak(loadStreak());
+            setSets(loadSets());
+        };
+        window.addEventListener(DATA_CLEARED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_CLEARED_EVENT, refresh);
+    }, []);
+
+    // The timerRef survives a new session, so always cancel the pending answer
+    // step before starting another one.
+    const cancelPendingAnswer = useCallback((): void => {
+        if (timeoutRef.current !== null) {
+            window.clearTimeout(timeoutRef.current);
+            timeoutRef.current = null;
+        }
+    }, []);
+
     const startWith = useCallback(
         (problems: PracticeProblem[]): void => {
-            if (problems.length === 0) {
-                setStartError(t("practice.start.errorNoCategory"));
-                return;
-            }
+            cancelPendingAnswer();
             const manager = new PracticeSessionManager(store);
             manager.start(problems);
             managerRef.current = manager;
             lockedRef.current = false;
-            setStartError("");
             setProblem(manager.currentProblem);
             setProgress(manager.progress);
             setAnswer("");
@@ -269,7 +285,7 @@ export function PracticePage(): React.ReactElement {
             setSaveError("");
             setPhase("session");
         },
-        [store, t],
+        [store, cancelPendingAnswer],
     );
 
     // A solved problem hands its seed over through the workspace; each revision starts once.
@@ -288,18 +304,16 @@ export function PracticePage(): React.ReactElement {
         return () => window.clearTimeout(id);
     }, [workspace.practice, generator, startWith, phase, dismissedSeed, handledSeed]);
 
-    const startPendingSeed = (): void => {
-        if (!pendingSeed) return;
-        setHandledSeed(pendingSeed.revision);
-        writeHandledSeed(pendingSeed.revision);
-        startWith(generator.variantsOf(pendingSeed.problems[0]!, 5));
+    const startPendingSeed = (seed: PracticeSeed): void => {
+        setHandledSeed(seed.revision);
+        writeHandledSeed(seed.revision);
+        startWith(generator.variantsOf(seed.problems[0]!, 5));
     };
 
-    const dismissPendingSeed = (): void => {
-        if (!pendingSeed) return;
-        setHandledSeed(pendingSeed.revision);
-        writeHandledSeed(pendingSeed.revision);
-        setDismissedSeed(pendingSeed.revision);
+    const dismissPendingSeed = (seed: PracticeSeed): void => {
+        setHandledSeed(seed.revision);
+        writeHandledSeed(seed.revision);
+        setDismissedSeed(seed.revision);
     };
 
     const chartData = useMemo(() => {
@@ -337,37 +351,38 @@ export function PracticePage(): React.ReactElement {
         startWith(problems);
     };
 
-    const complete = useCallback(async (): Promise<void> => {
-        const manager = managerRef.current;
-        if (!manager) return;
-        setPhase("summary");
-        setSummary({
-            score: manager.getScore(),
-            total: manager.progress.total,
-            results: manager.getResults().map(({ problem: item, correct }) => ({
-                problem: item,
-                correct,
-            })),
-            mistakes: manager.getMistakes().map((mistake) => ({
-                ...mistake,
-                explanation: explainProblem(mistake.problem, t),
-            })),
-        });
-        setStreak(recordSessionDay());
-        setSrs(loadSrs());
-        try {
-            await manager.finish();
-        } catch {
-            setSaveError(t("practice.summary.saveError"));
-        }
-        try {
-            const sessions = await store.getAll();
-            setHistory([...sessions].sort((a, b) => b.date - a.date).slice(0, 5));
-            setHistoryError("");
-        } catch {
-            setHistoryError(t("practice.summary.historyError"));
-        }
-    }, [store, t]);
+    const complete = useCallback(
+        async (manager: PracticeSessionManager): Promise<void> => {
+            setPhase("summary");
+            setSummary({
+                score: manager.getScore(),
+                total: manager.progress.total,
+                results: manager.getResults().map(({ problem: item, correct }) => ({
+                    problem: item,
+                    correct,
+                })),
+                mistakes: manager.getMistakes().map((mistake) => ({
+                    ...mistake,
+                    explanation: explainProblem(mistake.problem, t),
+                })),
+            });
+            setStreak(recordSessionDay());
+            setSrs(loadSrs());
+            try {
+                await manager.finish();
+            } catch {
+                setSaveError(t("practice.summary.saveError"));
+            }
+            try {
+                const sessions = await store.getAll();
+                setHistory([...sessions].sort((a, b) => b.date - a.date).slice(0, 5));
+                setHistoryError("");
+            } catch {
+                setHistoryError(t("practice.summary.historyError"));
+            }
+        },
+        [store, t],
+    );
 
     const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
         event.preventDefault();
@@ -382,9 +397,11 @@ export function PracticePage(): React.ReactElement {
         timeoutRef.current = window.setTimeout(
             () => {
                 timeoutRef.current = null;
+                // A newer session replaced this one while the answer was shown.
+                if (managerRef.current !== manager) return;
                 lockedRef.current = false;
                 if (manager.isComplete) {
-                    void complete();
+                    void complete(manager);
                     return;
                 }
                 manager.beginProblem();
@@ -400,6 +417,14 @@ export function PracticePage(): React.ReactElement {
     };
 
     const restart = (): void => {
+        cancelPendingAnswer();
+        // A seed that arrived during the session must not auto-start now that
+        // the page is back on setup: the user chose to leave the session.
+        const seed = workspace.practice;
+        if (seed && handledSeed !== seed.revision) {
+            setHandledSeed(seed.revision);
+            writeHandledSeed(seed.revision);
+        }
         managerRef.current = null;
         lockedRef.current = false;
         setPhase("setup");
@@ -492,10 +517,10 @@ export function PracticePage(): React.ReactElement {
                         {t("practice.seed.pending.body")}
                     </MessageBarBody>
                     <MessageBarActions>
-                        <Button appearance="primary" onClick={startPendingSeed}>
+                        <Button appearance="primary" onClick={() => startPendingSeed(pendingSeed)}>
                             {t("practice.seed.pending.start")}
                         </Button>
-                        <Button appearance="subtle" onClick={dismissPendingSeed}>
+                        <Button appearance="subtle" onClick={() => dismissPendingSeed(pendingSeed)}>
                             {t("practice.seed.pending.dismiss")}
                         </Button>
                     </MessageBarActions>
@@ -528,11 +553,7 @@ export function PracticePage(): React.ReactElement {
                                 onChange={(_, data) =>
                                     setCategories((previous) => {
                                         const on = data.checked === true;
-                                        if (on) {
-                                            return previous.includes(category)
-                                                ? previous
-                                                : [...previous, category];
-                                        }
+                                        if (on) return [...previous, category];
                                         return previous.filter((value) => value !== category);
                                     })
                                 }
@@ -553,8 +574,7 @@ export function PracticePage(): React.ReactElement {
                                 value={difficultyLabel(difficulty)}
                                 selectedOptions={[String(difficulty)]}
                                 onOptionSelect={(_, data) => {
-                                    const next = Number(data.optionValue);
-                                    if (next === 1 || next === 2 || next === 3) setDifficulty(next);
+                                    setDifficulty(Number(data.optionValue) as 1 | 2 | 3);
                                 }}
                             >
                                 {DIFFICULTIES.map((value) => (
@@ -589,8 +609,7 @@ export function PracticePage(): React.ReactElement {
                                 value={t("practice.problems.count", { count })}
                                 selectedOptions={[String(count)]}
                                 onOptionSelect={(_, data) => {
-                                    const next = Number(data.optionValue);
-                                    if (COUNTS.some((value) => value === next)) setCount(next);
+                                    setCount(Number(data.optionValue));
                                 }}
                             >
                                 {COUNTS.map((value) => (
@@ -707,7 +726,6 @@ export function PracticePage(): React.ReactElement {
                         ) : null}
                     </details>
 
-                    {startError ? <StateMessage kind="error" title={startError} /> : null}
                     <div className="practice-setup__actions">
                         <Button appearance="subtle" onClick={() => setWorksheetOpen(true)}>
                             {t("practice.worksheet.open")}
@@ -803,12 +821,12 @@ export function PracticePage(): React.ReactElement {
                         />
                     </div>
                     <ProgressBar
-                        value={progress.total ? progress.current / progress.total : 0}
+                        value={progress.current / progress.total}
                         aria-label={t("practice.session.progress")}
                     />
                     <div className="practice-question">
                         <Text as="p" className="practice-question__text" weight="semibold">
-                            {problemText?.question ?? problem.question}
+                            {problemText!.question}
                         </Text>
                         <MathBlock latex={problem.questionLatex} />
                     </div>
@@ -851,9 +869,7 @@ export function PracticePage(): React.ReactElement {
                                                 answer: feedback.answer,
                                             })}
                                         </MessageBarTitle>
-                                        {explanation ? (
-                                            <ExplanationList explanation={explanation} limit={2} />
-                                        ) : null}
+                                        <ExplanationList explanation={explanation!} limit={2} />
                                     </>
                                 )}
                             </MessageBarBody>
@@ -885,13 +901,11 @@ export function PracticePage(): React.ReactElement {
                         </div>
                         {hintCount > 0 ? (
                             <ol className="practice-hints__list">
-                                {(problemText?.hints ?? problem.hints)
-                                    .slice(0, hintCount)
-                                    .map((hint, index) => (
-                                        <li key={index}>
-                                            <Text>{hint}</Text>
-                                        </li>
-                                    ))}
+                                {problemText!.hints.slice(0, hintCount).map((hint, index) => (
+                                    <li key={index}>
+                                        <Text>{hint}</Text>
+                                    </li>
+                                ))}
                             </ol>
                         ) : null}
                     </div>
@@ -924,23 +938,15 @@ export function PracticePage(): React.ReactElement {
                             </Text>
                         ) : null}
                     </div>
-                    {chartData ? (
-                        <div className="practice-chart">
-                            <Suspense
-                                fallback={
-                                    <StateMessage
-                                        kind="loading"
-                                        title={t("practice.chart.loading")}
-                                    />
-                                }
-                            >
-                                <SummaryChart
-                                    data={chartData}
-                                    label={t("practice.chart.accuracy")}
-                                />
-                            </Suspense>
-                        </div>
-                    ) : null}
+                    <div className="practice-chart">
+                        <Suspense
+                            fallback={
+                                <StateMessage kind="loading" title={t("practice.chart.loading")} />
+                            }
+                        >
+                            <SummaryChart data={chartData!} label={t("practice.chart.accuracy")} />
+                        </Suspense>
+                    </div>
                     {saveError ? <StateMessage kind="error" title={saveError} /> : null}
                     {summary.mistakes.length > 0 ? (
                         <section className="practice-mistakes">
@@ -980,9 +986,7 @@ export function PracticePage(): React.ReactElement {
                                                     </Text>
                                                     <Text className="practice-mistakes__given">
                                                         {t("practice.summary.yourAnswer", {
-                                                            answer:
-                                                                given.trim() ||
-                                                                t("practice.summary.blank"),
+                                                            answer: given.trim(),
                                                         })}
                                                     </Text>
                                                     <Text className="practice-mistakes__answer">
@@ -1073,11 +1077,7 @@ export function PracticePage(): React.ReactElement {
                                             onChange={(_, data) =>
                                                 setWorksheetCategories((previous) => {
                                                     const on = data.checked === true;
-                                                    if (on) {
-                                                        return previous.includes(category)
-                                                            ? previous
-                                                            : [...previous, category];
-                                                    }
+                                                    if (on) return [...previous, category];
                                                     return previous.filter(
                                                         (value) => value !== category,
                                                     );
@@ -1100,10 +1100,7 @@ export function PracticePage(): React.ReactElement {
                                     })}
                                     selectedOptions={[String(worksheetCount)]}
                                     onOptionSelect={(_, data) => {
-                                        const next = Number(data.optionValue);
-                                        if (COUNTS.some((value) => value === next)) {
-                                            setWorksheetCount(next);
-                                        }
+                                        setWorksheetCount(Number(data.optionValue));
                                     }}
                                 >
                                     {COUNTS.map((value) => (

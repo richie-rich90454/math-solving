@@ -15,17 +15,16 @@ export const LOCALE_LABELS: Record<Locale, string> = {
     es: "Español",
 };
 
-const LOCALE_BY_LOWER: Record<string, Locale> = Object.fromEntries(
-    LOCALES.map((locale) => [locale.toLowerCase(), locale]),
-) as Record<string, Locale>;
+const LOCALE_BY_LOWER = new Map(LOCALES.map((locale) => [locale.toLowerCase(), locale]));
 
 export function isLocale(value: unknown): value is Locale {
-    return typeof value === "string" && value in LOCALE_LABELS;
+    // hasOwn, not `in`: "toString" or "constructor" must never pass as a locale.
+    return typeof value === "string" && Object.hasOwn(LOCALE_LABELS, value);
 }
 
 /** Case-insensitive lookup used by the path prefix parser. */
 export function localeFromSegment(segment: string): Locale | null {
-    return LOCALE_BY_LOWER[segment.toLowerCase()] ?? null;
+    return LOCALE_BY_LOWER.get(segment.toLowerCase()) ?? null;
 }
 
 export function htmlLang(locale: Locale): string {
@@ -41,6 +40,7 @@ export function localeFromLanguageTag(tag: string): Locale | null {
         if (/hant|tw|hk|mo/.test(lower)) return "zh-Hant";
         return "zh-Hans";
     }
-    const base = lower.split("-")[0] ?? "";
-    return LOCALE_BY_LOWER[base] ?? null;
+    const dash = lower.indexOf("-");
+    const base = dash === -1 ? lower : lower.slice(0, dash);
+    return LOCALE_BY_LOWER.get(base) ?? null;
 }

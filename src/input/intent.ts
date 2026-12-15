@@ -61,7 +61,7 @@ function makeResult(
     expression: string,
     raw: string,
     resultLatex: string,
-    steps: { description: string; expression: string; latex?: string }[] = [],
+    steps: { description: string; expression: string; latex: string }[] = [],
 ): SolverResult {
     return {
         expression,
@@ -72,7 +72,7 @@ function makeResult(
             index,
             description: step.description,
             expression: step.expression,
-            latex: step.latex ?? "",
+            latex: step.latex,
         })),
     };
 }
@@ -170,7 +170,19 @@ export function evaluateWith(expression: string, variables: Record<string, numbe
         return token?.type === "op" && token.value === value;
     };
 
-    const parseExpr = (): number => parseTerm();
+    const parseExpr = (): number => {
+        let value = parseTerm();
+        for (;;) {
+            const token = peek();
+            if (token?.type === "op" && (token.value === "+" || token.value === "-")) {
+                take();
+                const right = parseTerm();
+                value = token.value === "+" ? value + right : value - right;
+                continue;
+            }
+            return value;
+        }
+    };
     const parseTerm = (): number => {
         let value = parseUnary();
         for (;;) {
@@ -243,9 +255,9 @@ export function evaluateWith(expression: string, variables: Record<string, numbe
     return index === tokens.length ? value : Number.isFinite(value) ? value : NaN;
 }
 
-function simpson(expression: string, from: number, to: number, intervals = 1000): number | null {
+function simpson(expression: string, from: number, to: number): number | null {
     if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
-    const n = intervals % 2 === 0 ? intervals : intervals + 1;
+    const n = 1000;
     const h = (to - from) / n;
     let total = evaluateAt(expression, from) + evaluateAt(expression, to);
     if (!Number.isFinite(total)) return null;
@@ -320,8 +332,8 @@ interface UnitConversion {
 export function parseUnitExpression(text: string): UnitConversion | null {
     const match = /^(.*?)\s+(?:in|to)\s+([a-zA-Z\u00B0\u2032\u2033]+)\s*$/.exec(text.trim());
     if (!match) return null;
-    const [, quantities, targetText] = match;
-    if (!quantities || !targetText) return null;
+    const quantities = match[1]!;
+    const targetText = match[2]!;
 
     let category: UnitCategory | undefined;
     let target: Unit | undefined;
@@ -336,20 +348,17 @@ export function parseUnitExpression(text: string): UnitConversion | null {
     if (!category || !target) return null;
 
     let total = 0;
-    let found = false;
     const parts = quantities.match(/([+-]?)\s*(\d+(?:\.\d+)?)\s*([a-zA-Z\u00B0\u2032\u2033]+)/g);
     if (!parts) return null;
     for (const part of parts) {
-        const piece = /^([+-]?)\s*(\d+(?:\.\d+)?)\s*([a-zA-Z\u00B0\u2032\u2033]+)$/.exec(part);
-        if (!piece) return null;
-        const [, sign, amount, unitText] = piece;
-        const unit = findUnitLoose(category, unitText ?? "");
+        const piece = /^([+-]?)\s*(\d+(?:\.\d+)?)\s*([a-zA-Z\u00B0\u2032\u2033]+)$/.exec(part)!;
+        const sign = piece[1]!;
+        const amount = piece[2]!;
+        const unit = findUnitLoose(category, piece[3]!);
         if (!unit) return null;
         const value = Number(amount) * (sign === "-" ? -1 : 1);
         total += toBase(unit, value);
-        found = true;
     }
-    if (!found) return null;
     return { value: fromBase(target, total), unit: target, category };
 }
 

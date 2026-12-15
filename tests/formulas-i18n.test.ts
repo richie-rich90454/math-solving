@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FORMULAS, getFormula } from "../src/formulas/index.js";
-import { localizeFormula } from "../src/formulas/i18n.js";
+import { formulaTranslationCoverage, localizeFormula } from "../src/formulas/i18n.js";
 import { LOCALE_OVERLAYS, WORD_UNITS } from "../src/formulas/overlays/index.js";
 import type { Locale } from "../src/i18n/types.js";
 
@@ -68,6 +68,24 @@ describe("formula content translations", () => {
         expect(localized.variables).toHaveLength(formula.variables.length);
     });
 
+    it("keeps the English catalog unchanged for the en locale", () => {
+        const formula = getFormula("math.algebra.quadratic")!;
+        const localized = localizeFormula(formula, "en");
+        expect(localized.name).toBe(formula.name);
+        expect(localized.description).toBe(formula.description);
+        expect(localized.conditions).toBe(formula.conditions);
+        expect(localized.variables.map((variable) => variable.meaning)).toEqual(
+            formula.variables.map((variable) => variable.meaning),
+        );
+        expect(localized.translation).toEqual({
+            name: false,
+            description: false,
+            conditions: false,
+            meanings: 0,
+            units: formula.variables.filter((variable) => !WORD_UNIT_SET.has(variable.unit)).length,
+        });
+    });
+
     it("translates the showcase formulas", () => {
         const quadratic = getFormula("math.algebra.quadratic");
         expect(quadratic).toBeDefined();
@@ -126,5 +144,97 @@ describe("formula content translations", () => {
             meanings: 0,
             units: 0,
         });
+    });
+});
+
+describe("formulaTranslationCoverage", () => {
+    it("counts English as fully covered", () => {
+        const variables = FORMULAS.reduce((sum, formula) => sum + formula.variables.length, 0);
+        expect(formulaTranslationCoverage("en")).toEqual({
+            formulas: FORMULAS.length,
+            names: FORMULAS.length,
+            descriptions: FORMULAS.length,
+            conditions: FORMULAS.length,
+            variables,
+            meanings: variables,
+            units: variables,
+        });
+    });
+
+    it("matches the per-formula translation flags for each locale", () => {
+        for (const locale of LOCALES) {
+            const expected = {
+                formulas: FORMULAS.length,
+                names: 0,
+                descriptions: 0,
+                conditions: 0,
+                variables: 0,
+                meanings: 0,
+                units: 0,
+            };
+            for (const formula of FORMULAS) {
+                const localized = localizeFormula(formula, locale);
+                expected.variables += formula.variables.length;
+                if (localized.translation.name) expected.names++;
+                if (localized.translation.description) expected.descriptions++;
+                if (localized.translation.conditions) expected.conditions++;
+                expected.meanings += localized.translation.meanings;
+                expected.units += localized.translation.units;
+            }
+            expect(formulaTranslationCoverage(locale), locale).toEqual(expected);
+        }
+    });
+
+    it("counts only translated fields when an overlay is incomplete", async () => {
+        vi.resetModules();
+        vi.doMock("../src/formulas/overlays/index.js", async (importOriginal) => {
+            const actual =
+                await importOriginal<typeof import("../src/formulas/overlays/index.js")>();
+            return {
+                ...actual,
+                overlayFor: () => ({ formulas: {}, meanings: {}, units: {} }),
+            };
+        });
+        try {
+            const { formulaTranslationCoverage: coverage } =
+                await import("../src/formulas/i18n.js");
+            const result = coverage("de");
+            expect(result.names).toBe(0);
+            expect(result.descriptions).toBe(0);
+            expect(result.conditions).toBe(0);
+            expect(result.meanings).toBe(0);
+            expect(result.units).toBeLessThan(result.variables);
+        } finally {
+            vi.doUnmock("../src/formulas/overlays/index.js");
+            vi.resetModules();
+        }
+    });
+});
+
+describe("overlay assembly", () => {
+    it("skips a data module without a payload", async () => {
+        vi.resetModules();
+        vi.doMock("../src/formulas/overlays/data/statistics-de.ts", () => ({ default: undefined }));
+        try {
+            const overlays = await import("../src/formulas/overlays/index.js");
+            expect(Object.keys(overlays.LOCALE_OVERLAYS.de.formulas).length).toBeGreaterThan(0);
+        } finally {
+            vi.doUnmock("../src/formulas/overlays/data/statistics-de.ts");
+            vi.resetModules();
+        }
+    });
+
+    it("skips a data module for an unknown locale", async () => {
+        vi.resetModules();
+        vi.doMock("../src/formulas/overlays/data/statistics-de.ts", () => ({
+            default: { locale: "en", meanings: { "Arbitrary meaning": "ignored" } },
+        }));
+        try {
+            const overlays = await import("../src/formulas/overlays/index.js");
+            expect(overlays.LOCALE_OVERLAYS.de.meanings["Arbitrary meaning"]).toBeUndefined();
+        } finally {
+            vi.doUnmock("../src/formulas/overlays/data/statistics-de.ts");
+            vi.resetModules();
+        }
     });
 });

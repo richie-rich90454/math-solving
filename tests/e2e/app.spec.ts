@@ -50,7 +50,7 @@ test.describe("app shell", () => {
     test("keeps the bottom tabs usable on a narrow phone", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto("/solve");
-        const tabs = page.getByRole("tab");
+        const tabs = page.locator(".bottom-tabs").getByRole("link");
         await expect(tabs.first()).toBeVisible();
         const count = await tabs.count();
         expect(count).toBeGreaterThan(1);
@@ -59,7 +59,7 @@ test.describe("app shell", () => {
             await tabs.nth(index).scrollIntoViewIfNeeded();
             await expect(tabs.nth(index)).toBeVisible();
         }
-        await page.getByRole("tab", { name: "Tools" }).click();
+        await page.locator(".bottom-tabs").getByRole("link", { name: "Tools" }).click();
         await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
     });
 
@@ -69,7 +69,7 @@ test.describe("app shell", () => {
         const main = page.locator(".app-main");
         await main.evaluate((element) => element.scrollTo(0, 600));
         expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-        await page.getByRole("tab", { name: "Tools" }).click();
+        await page.locator(".sidebar").getByRole("link", { name: "Tools" }).click();
         await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(0);
     });
 

@@ -14,7 +14,7 @@ export default defineConfig({
                 globPatterns: ["**/*.{js,css,html,woff2,svg,png,ico,wasm,gz}"],
                 // OCR assets are ~24 MB and unused until the user opens Scan, so
                 // they are cached on first use instead of on first visit.
-                globIgnores: ["tesseract/**"],
+                globIgnores: ["tesseract/**", "**/noto-sans-sc-*.woff2", "**/noto-sans-tc-*.woff2"],
                 runtimeCaching: [
                     {
                         urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
@@ -30,6 +30,15 @@ export default defineConfig({
                         options: {
                             cacheName: "tesseract-cache",
                             expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                        },
+                    },
+                    {
+                        // CJK font subsets load on demand and are cached once used.
+                        urlPattern: /\/assets\/noto-sans-(sc|tc)-.*\.(woff2|woff)$/i,
+                        handler: "CacheFirst",
+                        options: {
+                            cacheName: "cjk-fonts",
+                            expiration: { maxEntries: 700, maxAgeSeconds: 60 * 60 * 24 * 365 },
                         },
                     },
                 ],
@@ -83,12 +92,17 @@ export default defineConfig({
         include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
         environment: "jsdom",
         setupFiles: ["tests/setup.ts"],
+        // Fluent dialogs and full-page renders are slow under a parallel suite.
+        // Fewer workers keeps memory and CPU contention from starving a render.
+        testTimeout: 60_000,
+        hookTimeout: 30_000,
+        maxWorkers: 4,
         coverage: {
             provider: "v8",
             reporter: ["text-summary"],
             include: ["src/**/*.{ts,tsx}"],
             exclude: ["src/**/*.d.ts", "src/main.tsx", "src/vite-env.d.ts", "src/pwa.d.ts"],
-            thresholds: { statements: 65, branches: 60, functions: 59, lines: 66 },
+            thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
         },
     },
 });

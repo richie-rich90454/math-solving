@@ -12,6 +12,7 @@ import {
 import { CalculatorRegular } from "@fluentui/react-icons";
 import { ArithmeticSolver } from "../../engine/solvers/ArithmeticSolver.js";
 import { evaluateUnitExpression } from "../../tools/UnitConverter.js";
+import { CONTENT_PAGES } from "../../content/index.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
 import type { AppRoute } from "../routes.js";
 import "../styles/command-palette.css";
@@ -32,10 +33,9 @@ interface PaletteItem {
 }
 
 const ARITHMETIC = /^[\d\s.+\-*/^%()eE]+$/;
-const NUMBER = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 });
 
 /** Inline result for an arithmetic expression or a unit conversion. */
-function evaluateQuery(query: string): Evaluation | null {
+function evaluateQuery(query: string, numberFormat: Intl.NumberFormat): Evaluation | null {
     const text = query.trim();
     if (!text || !/\d/.test(text)) return null;
 
@@ -50,13 +50,14 @@ function evaluateQuery(query: string): Evaluation | null {
         }
     }
 
-    // Accept "to" and arrows as synonyms of the converter's "in".
-    const normalized = text.replace(/\s*(?:to|->|→)\s*/i, " in ");
+    // Accept "to" and arrows as synonyms of the converter's "in", but only as
+    // whole words: "2 stones to kg" must not become "2 s in nes to kg".
+    const normalized = text.replace(/\s+(?:to|->|→)\s+/i, " in ");
     if (!/\sin\s/i.test(normalized)) return null;
     try {
         const converted = evaluateUnitExpression(normalized);
         if (!Number.isFinite(converted.value)) return null;
-        const value = NUMBER.format(converted.value);
+        const value = numberFormat.format(converted.value);
         return {
             label: `${text} = ${value} ${converted.target.symbol}`,
             detailKey: "palette.convert",
@@ -76,15 +77,19 @@ export function CommandPalette({
     onClose: () => void;
     onNavigate: (path: string) => void;
 }): React.ReactElement {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(0);
     const listRef = useRef<HTMLDivElement>(null);
+    const numberFormat = useMemo(
+        () => new Intl.NumberFormat(locale, { maximumSignificantDigits: 10 }),
+        [locale],
+    );
 
     const items = useMemo<PaletteItem[]>(() => {
         const needle = query.trim().toLowerCase();
         const next: PaletteItem[] = [];
-        const evaluation = evaluateQuery(query);
+        const evaluation = evaluateQuery(query, numberFormat);
         if (evaluation) {
             next.push({
                 value: "__evaluation__",
@@ -97,17 +102,25 @@ export function CommandPalette({
                 },
             });
         }
+        const titleOf = (route: AppRoute): string => {
+            if (route.titleKey) return t(route.titleKey);
+            // Content routes carry the English h1 as their title; prefer the
+            // localized content title for the active locale.
+            const page = CONTENT_PAGES.find((entry) => `/${entry.slug}` === route.path);
+            return page?.locales?.[locale]?.h1 ?? page?.h1 ?? route.title;
+        };
         const pages = routes
             .filter((route) => {
                 if (!needle) return true;
-                const title = route.titleKey ? t(route.titleKey) : route.title;
-                return `${title} ${route.title} ${route.path}`.toLowerCase().includes(needle);
+                return `${titleOf(route)} ${route.title} ${route.path}`
+                    .toLowerCase()
+                    .includes(needle);
             })
             .slice(0, 8);
         for (const route of pages) {
             next.push({
                 value: route.path,
-                label: route.titleKey ? t(route.titleKey) : route.title,
+                label: titleOf(route),
                 icon: route.icon,
                 select: () => {
                     onNavigate(route.path);
@@ -116,7 +129,7 @@ export function CommandPalette({
             });
         }
         return next;
-    }, [query, routes, t, onNavigate, onClose]);
+    }, [query, routes, t, locale, numberFormat, onNavigate, onClose]);
 
     // Clamp so a stale index can never point past a shorter result list.
     const activeIndex = items.length === 0 ? -1 : Math.min(active, items.length - 1);
@@ -133,6 +146,13 @@ export function CommandPalette({
                 <DialogBody>
                     <Input
                         autoFocus
+                        role="combobox"
+                        aria-label={t("shell.palette.placeholder")}
+                        aria-expanded
+                        aria-controls="command-palette-listbox"
+                        aria-activedescendant={
+                            activeItem ? `command-palette-option-${activeIndex}` : undefined
+                        }
                         value={query}
                         placeholder={t("shell.palette.placeholder")}
                         onChange={(_, data) => {
@@ -156,6 +176,7 @@ export function CommandPalette({
                     />
                     <div ref={listRef}>
                         <Listbox
+                            id="command-palette-listbox"
                             className="command-palette__list"
                             aria-label={t("shell.palette.results")}
                             disableAutoFocus
@@ -166,6 +187,7 @@ export function CommandPalette({
                         >
                             {items.map((item, index) => (
                                 <Option
+                                    id={`command-palette-option-${index}`}
                                     key={item.value}
                                     value={item.value}
                                     text={item.label}

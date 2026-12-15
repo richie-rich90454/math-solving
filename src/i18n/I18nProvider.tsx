@@ -15,6 +15,9 @@ export interface I18n {
 
 const I18nContext = createContext<I18n | null>(null);
 
+// English catalogs are always bundled: they are the source and the fallback.
+const ENGLISH_MESSAGES = englishMessages();
+
 export function I18nProvider({
     children,
     initialLocale = DEFAULT_LOCALE,
@@ -23,17 +26,25 @@ export function I18nProvider({
     initialLocale?: Locale;
 }): React.ReactElement {
     const [locale, setLocaleState] = useState<Locale>(initialLocale);
-    const [messages, setMessages] = useState<Catalog>(englishMessages);
+    const [loaded, setLoaded] = useState<{ locale: Locale; messages: Catalog } | null>(null);
+
+    // Derived, not stored: switching back to English drops the other catalog
+    // immediately, and a locale still loading shows English until it arrives.
+    const messages =
+        locale === DEFAULT_LOCALE
+            ? ENGLISH_MESSAGES
+            : loaded?.locale === locale
+              ? loaded.messages
+              : ENGLISH_MESSAGES;
 
     useEffect(() => {
         document.documentElement.lang = htmlLang(locale);
         void loadLocaleFonts(locale);
         if (locale === DEFAULT_LOCALE) return;
         let active = true;
-        // English stays underneath as the fallback for a key a translation misses.
         loadLocaleMessages(locale)
-            .then((loaded) => {
-                if (active) setMessages({ ...englishMessages(), ...loaded });
+            .then((catalog) => {
+                if (active) setLoaded({ locale, messages: { ...ENGLISH_MESSAGES, ...catalog } });
             })
             .catch(() => {});
         return () => {

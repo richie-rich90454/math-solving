@@ -38,37 +38,33 @@ function solve(matrix: number[][], vector: number[]): number[] | null {
     ) {
         return null;
     }
-    const a = matrix.map((row, index) => [...row, vector[index] ?? 0]);
+    const a = matrix.map((row, index) => [...row, vector[index]!]);
     for (let column = 0; column < size; column += 1) {
         let pivot = column;
         for (let row = column + 1; row < size; row += 1) {
-            const candidate = Math.abs(a[row]?.[column] ?? 0);
-            if (candidate > Math.abs(a[pivot]?.[column] ?? 0)) pivot = row;
+            if (Math.abs(a[row]![column]!) > Math.abs(a[pivot]![column]!)) pivot = row;
         }
-        const pivotRow = a[pivot];
-        const currentRow = a[column];
-        if (!pivotRow || !currentRow) return null;
-        if (Math.abs(pivotRow[column] ?? 0) < 1e-12) return null;
+        const pivotRow = a[pivot]!;
+        const currentRow = a[column]!;
+        if (Math.abs(pivotRow[column]!) < 1e-12) return null;
         a[pivot] = currentRow;
         a[column] = pivotRow;
         for (let row = column + 1; row < size; row += 1) {
-            const target = a[row];
-            if (!target) continue;
-            const factor = (target[column] ?? 0) / (pivotRow[column] ?? 1);
+            const target = a[row]!;
+            const factor = target[column]! / pivotRow[column]!;
             for (let k = column; k <= size; k += 1) {
-                target[k] = (target[k] ?? 0) - factor * (pivotRow[k] ?? 0);
+                target[k] = target[k]! - factor * pivotRow[k]!;
             }
         }
     }
     const solution = new Array<number>(size).fill(0);
     for (let row = size - 1; row >= 0; row -= 1) {
-        const current = a[row];
-        if (!current) return null;
-        let value = current[size] ?? 0;
+        const current = a[row]!;
+        let value = current[size]!;
         for (let column = row + 1; column < size; column += 1) {
-            value -= (current[column] ?? 0) * (solution[column] ?? 0);
+            value -= current[column]! * solution[column]!;
         }
-        solution[row] = value / (current[row] ?? 1);
+        solution[row] = value / current[row]!;
         if (!Number.isFinite(solution[row])) return null;
     }
     return solution;
@@ -90,7 +86,8 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
         const sxy = points.reduce((s, p) => s + p.x * p.y, 0);
         const denominator = n * sxx - sx * sx;
         if (!Number.isFinite(denominator)) return failure(kind, "graph.regression.tooLarge");
-        if (Math.abs(denominator) < 1e-12) return failure(kind, "graph.regression.sameX");
+        if (Math.abs(denominator) <= 1e-12 * Math.max(n * sxx, sx * sx))
+            return failure(kind, "graph.regression.sameX");
         const slope = (n * sxy - sx * sy) / denominator;
         const intercept = (sy - slope * sx) / n;
         if (!Number.isFinite(slope) || !Number.isFinite(intercept)) {
@@ -111,11 +108,12 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
         const sums = [0, 0, 0, 0, 0].map((_, power) =>
             points.reduce((s, p) => s + p.x ** power, 0),
         );
-        const rhs = [0, 1, 2].map((power) => points.reduce((s, p) => s + p.y * p.x ** power, 0));
+        // rhs rows match the matrix rows: [sum x^2*y, sum x*y, sum y].
+        const rhs = [2, 1, 0].map((power) => points.reduce((s, p) => s + p.y * p.x ** power, 0));
         const matrix = [
-            [sums[4] ?? 0, sums[3] ?? 0, sums[2] ?? 0],
-            [sums[3] ?? 0, sums[2] ?? 0, sums[1] ?? 0],
-            [sums[2] ?? 0, sums[1] ?? 0, sums[0] ?? 0],
+            [sums[4]!, sums[3]!, sums[2]!],
+            [sums[3]!, sums[2]!, sums[1]!],
+            [sums[2]!, sums[1]!, sums[0]!],
         ];
         const solution = solve(matrix, rhs);
         if (!solution) return failure(kind, "graph.regression.singular");
@@ -141,7 +139,8 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
     const sxy = points.reduce((s, p) => s + p.x * Math.log(p.y), 0);
     const denominator = n * sxx - sx * sx;
     if (!Number.isFinite(denominator)) return failure(kind, "graph.regression.tooLarge");
-    if (Math.abs(denominator) < 1e-12) return failure(kind, "graph.regression.sameX");
+    if (Math.abs(denominator) <= 1e-12 * Math.max(n * sxx, sx * sx))
+        return failure(kind, "graph.regression.sameX");
     const rate = (n * sxy - sx * sy) / denominator;
     const scale = Math.exp((sy - rate * sx) / n);
     if (!Number.isFinite(rate) || !Number.isFinite(scale)) {

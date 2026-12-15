@@ -4,9 +4,11 @@ test.describe("locale routing", () => {
     test("a locale prefix localizes the document and stays on navigation", async ({ page }) => {
         await page.goto("/de/solve");
         await expect(page.locator("html")).toHaveAttribute("lang", "de");
-        await expect(page.getByRole("tab", { name: "Lösen" }).first()).toBeVisible();
+        await expect(
+            page.locator(".sidebar").getByRole("link", { name: "Lösen" }).first(),
+        ).toBeVisible();
 
-        await page.getByRole("tab", { name: "Formeln" }).first().click();
+        await page.locator(".sidebar").getByRole("link", { name: "Formeln" }).first().click();
         await expect(page).toHaveURL(/\/de\/formulas$/);
         await expect(page.locator("html")).toHaveAttribute("lang", "de");
     });
@@ -14,7 +16,9 @@ test.describe("locale routing", () => {
     test("Traditional Chinese and Spanish prefixes render their own language", async ({ page }) => {
         await page.goto("/zh-Hant/solve");
         await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");
-        await expect(page.getByRole("tab", { name: "求解" }).first()).toBeVisible();
+        await expect(
+            page.locator(".sidebar").getByRole("link", { name: "求解" }).first(),
+        ).toBeVisible();
 
         await page.goto("/es/solve");
         await expect(page.locator("html")).toHaveAttribute("lang", "es");

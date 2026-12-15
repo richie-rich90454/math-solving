@@ -3,6 +3,7 @@ import { PracticeSessionManager } from "../src/practice/PracticeSession.js";
 import {
     addToStudyCards,
     dueCount,
+    dueCards,
     dueProblems,
     deleteSet,
     loadSets,
@@ -15,6 +16,7 @@ import {
     suggestedDifficulty,
     suggestedDifficultyFromStats,
 } from "../src/practice/PracticeSrs.js";
+import type { SrsCard, SrsState } from "../src/practice/PracticeSrs.js";
 import type { PracticeStore } from "../src/storage/PracticeStore.js";
 import type { PracticeProblem } from "../src/types/index.js";
 
@@ -262,5 +264,177 @@ describe("PracticeSrs", () => {
         const stats = { algebra: { attempts: 5, correct: 5 } };
         expect(suggestedDifficultyFromStats(stats, ["algebra"], 1)).toBe(2);
         expect(suggestedDifficultyFromStats(stats, ["calculus"], 1)).toBe(1);
+    });
+
+    it("keeps the current difficulty for a middling accuracy", () => {
+        const stats = { algebra: { attempts: 5, correct: 3 } };
+        expect(suggestedDifficultyFromStats(stats, ["algebra"], 2)).toBe(2);
+    });
+
+    it("graduates a card after enough correct reviews", () => {
+        const p = problem("3");
+        recordAnswer(p, false, 1000);
+        for (let i = 1; i <= 5; i++) recordAnswer(p, true, 1000 * i);
+        expect(reviewQueue(loadSrs())).toHaveLength(0);
+    });
+
+    it("orders due problems by due date", () => {
+        recordAnswer({ ...problem("1", "late"), question: "late" }, false, 2000);
+        recordAnswer({ ...problem("2", "early"), question: "early" }, false, 1000);
+        expect(dueProblems(3000).map((item) => item.id)).toEqual(["early", "late"]);
+    });
+
+    it("orders due cards and the review queue by due date", () => {
+        const card = (id: string, dueAt: number): SrsCard => ({
+            id,
+            problem: problem("1", id),
+            ease: 2.5,
+            intervalDays: 0,
+            dueAt,
+            lapses: 0,
+            reviews: 0,
+        });
+        const state: SrsState = {
+            cards: { b: card("b", 2000), a: card("a", 1000) },
+            stats: {},
+            updatedAt: 0,
+        };
+        expect(dueCards(state, 3000).map((item) => item.id)).toEqual(["a", "b"]);
+        expect(dueCards(state, 500).map((item) => item.id)).toEqual([]);
+        expect(reviewQueue(state).map((item) => item.id)).toEqual(["a", "b"]);
+    });
+
+    it("drops invalid stored cards and stats", () => {
+        localStorage.setItem(
+            "kalveriel-srs",
+            JSON.stringify({
+                cards: { a: null, b: 7, c: { id: "c", problem: {} } },
+                stats: { algebra: { attempts: "many", correct: 1 }, calculus: null } as never,
+            }),
+        );
+        const state = loadSrs();
+        expect(state.cards).toEqual({});
+        expect(state.stats.algebra).toBeUndefined();
+    });
+
+    it("falls back to defaults on malformed storage", () => {
+        localStorage.setItem("kalveriel-srs", "{not json");
+        expect(loadSrs().cards).toEqual({});
+        localStorage.setItem("kalveriel-practice-sets", "{not json");
+        expect(loadSets()).toEqual([]);
+        localStorage.setItem("kalveriel-practice-streak", JSON.stringify({ current: "x" }));
+        expect(loadStreak()).toEqual({ current: 0, best: 0, lastDay: "" });
+    });
+
+    it("ignores stored sets that are not objects", () => {
+        localStorage.setItem(
+            "kalveriel-practice-sets",
+            JSON.stringify([
+                null,
+                5,
+                "nope",
+                { id: "s", name: "Ok", categories: [], difficulty: 1, count: 3 },
+            ]),
+        );
+        expect(loadSets().map((set) => set.name)).toEqual(["Ok"]);
+    });
+
+    it("replaces a set with the same name and caps the list at twelve", () => {
+        saveSet({ name: "Warm up", categories: ["algebra"], difficulty: 1, count: 5 });
+        saveSet({ name: "Warm up", categories: ["calculus"], difficulty: 3, count: 10 });
+        expect(loadSets()).toHaveLength(1);
+        expect(loadSets()[0]!.count).toBe(10);
+        for (let i = 0; i < 15; i++) {
+            saveSet({ name: `Set ${i}`, categories: ["algebra"], difficulty: 2, count: 5 });
+        }
+        expect(loadSets()).toHaveLength(12);
+    });
+
+    it("works without local storage", () => {
+        const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+        Object.defineProperty(window, "localStorage", { configurable: true, value: undefined });
+        try {
+            expect(loadSrs().cards).toEqual({});
+            expect(recordAnswer(problem("3"), true, 1000)).toBeNull();
+            expect(saveSet({ name: "x", categories: [], difficulty: 1, count: 1 })).toHaveLength(1);
+        } finally {
+            if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+            else delete (window as { localStorage?: Storage }).localStorage;
+        }
+    });
+
+    it("survives local storage that throws", () => {
+        const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+        Object.defineProperty(window, "localStorage", {
+            configurable: true,
+            get() {
+                throw new Error("blocked");
+            },
+        });
+        try {
+            expect(loadSrs().cards).toEqual({});
+            expect(recordAnswer(problem("3"), false, 1000)?.id).toBe("algebra:q");
+        } finally {
+            if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+            else delete (window as { localStorage?: Storage }).localStorage;
+        }
+    });
+
+    it("restarts the streak when the stored day cannot be parsed", () => {
+        localStorage.setItem(
+            "kalveriel-practice-streak",
+            JSON.stringify({ current: 4, best: 9, lastDay: "not-a-day" }),
+        );
+        const next = recordSessionDay(new Date(2026, 0, 10, 12).getTime());
+        expect(next).toEqual({ current: 1, best: 9, lastDay: "2026-1-10" });
+    });
+});
+
+describe("PracticeSessionManager - equivalence edge cases", () => {
+    it("evaluates unicode square roots", async () => expect(await check("1.414", "√2")).toBe(true));
+    it("treats an unparsable square root as no number", async () =>
+        expect(await check("x", "sqrt(x)")).toBe(false));
+    it("rejects a non-finite result", async () => expect(await check("x", "1/0")).toBe(false));
+    it("stops exponent scanning at a closing parenthesis", async () =>
+        expect(await check("x^2", "(x^2)")).toBe(true));
+    it("rejects unbalanced parentheses before the CAS", async () =>
+        expect(await check("x", "x)")).toBe(false));
+    it("treats an unmeasurable exponent tower as unsafe", async () =>
+        expect(await check("x", "x^(y^z)")).toBe(false));
+    it("treats a dangling exponent as safe", async () =>
+        expect(await check("x", "x^")).toBe(false));
+    it("handles an empty expression inside a square root", async () =>
+        expect(await check("x", "sqrt()")).toBe(false));
+    it("reuses each answer part only once", async () =>
+        expect(await check("2 or 3", "2 or 2")).toBe(false));
+    it("rejects a non-finite result", async () => expect(await check("x", "0/0")).toBe(false));
+    it("rejects an overflowing number", async () => expect(await check("x", "1e999")).toBe(false));
+    it("reports elapsed time", () => {
+        const m = new PracticeSessionManager(store());
+        m.start([]);
+        expect(m.elapsedMs).toBeGreaterThanOrEqual(0);
+    });
+
+    it("reports empty progress state after the last problem", async () => {
+        const m = new PracticeSessionManager(store());
+        m.start([problem("1")]);
+        expect(m.getScore()).toBe(0);
+        await m.submitAnswer("1");
+        expect(m.isComplete).toBe(true);
+        expect(m.currentProblem).toBeNull();
+        expect(await m.submitAnswer("1")).toBe(false);
+    });
+
+    it("returns false when the CAS throws", async () => {
+        const algebrite = (await import("algebrite")).default;
+        const original = algebrite.run;
+        algebrite.run = (() => {
+            throw new Error("boom");
+        }) as typeof original;
+        try {
+            expect(await check("(x+1)^2", "x^2+2x+1")).toBe(false);
+        } finally {
+            algebrite.run = original;
+        }
     });
 });

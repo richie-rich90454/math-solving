@@ -15,9 +15,13 @@ const localeModules = import.meta.glob("./messages/*/*.ts") as Record<
     () => Promise<CatalogModule>
 >;
 
+const NAMESPACE_PREFIX = "./messages/";
+
+// Every key comes from the "./messages/<namespace>/<locale>.ts" glob, so the
+// namespace is the segment between the prefix and the next slash.
 function namespaceOf(path: string): string {
-    const match = /^\.\/messages\/([^/]+)\/[^/]+\.ts$/.exec(path);
-    return match?.[1] ?? "";
+    const start = NAMESPACE_PREFIX.length;
+    return path.slice(start, path.indexOf("/", start));
 }
 
 function modulePath(namespace: string, locale: Locale): string {

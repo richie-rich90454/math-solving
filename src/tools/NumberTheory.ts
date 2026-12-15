@@ -4,6 +4,9 @@ export const assertInteger = (value: number, name: string): void => {
     if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value)) {
         throw new Error(`${name} must be an integer.`);
     }
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER) {
+        throw new Error(`${name} must be a safe integer (|n| <= 2^53 - 1).`);
+    }
 };
 
 const B0 = BigInt(0);
@@ -28,7 +31,6 @@ function modPowBig(base: bigint, exponent: bigint, modulus: bigint): bigint {
 }
 
 function isPrimeBig(n: bigint): boolean {
-    if (n < B2) return false;
     for (const small of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]) {
         const p = BigInt(small);
         if (n === p) return true;
@@ -41,7 +43,6 @@ function isPrimeBig(n: bigint): boolean {
         s += B1;
     }
     for (const a of MILLER_RABIN_WITNESSES) {
-        if (a % n === B0) continue;
         let x = modPowBig(a, d, n);
         if (x === B1 || x === n - B1) continue;
         let composite = true;
@@ -64,8 +65,8 @@ export function isPrime(n: number): boolean {
 }
 
 function gcdBig(a: bigint, b: bigint): bigint {
-    let x = a < B0 ? -a : a;
-    let y = b < B0 ? -b : b;
+    let x = a;
+    let y = b;
     while (y) {
         [x, y] = [y, x % y];
     }
@@ -75,7 +76,6 @@ function gcdBig(a: bigint, b: bigint): bigint {
 // Brent's variant of Pollard rho: same cycle-finding idea as Floyd but with
 // batched gcd products, so a 64-bit semiprime factors in far fewer iterations.
 function pollardBrent(n: bigint, seed: bigint): bigint {
-    if (n % B2 === B0) return B2;
     let y = seed;
     const c = B1;
     const m = BigInt(128);
@@ -112,7 +112,6 @@ function pollardBrent(n: bigint, seed: bigint): bigint {
 }
 
 function factorBig(n: bigint, out: bigint[]): void {
-    if (n === B1) return;
     if (isPrimeBig(n)) {
         out.push(n);
         return;
@@ -185,18 +184,14 @@ export function modInverse(a: number, modulus: number): number {
     assertInteger(a, "a");
     assertInteger(modulus, "Modulus");
     if (modulus <= 1) throw new Error("Modulus must be greater than 1.");
-    const normalized = ((a % modulus) + modulus) % modulus;
-    let [oldR, r] = [normalized, modulus];
-    let [oldS, s] = [1, 0];
-    while (r !== 0) {
-        const quotient = Math.floor(oldR / r);
-        [oldR, r] = [r, oldR - quotient * r];
-        [oldS, s] = [s, oldS - quotient * s];
+    const bigModulus = BigInt(modulus);
+    const common = gcdBigInt(BigInt(((a % modulus) + modulus) % modulus), bigModulus);
+    if (common !== B1) {
+        throw new Error(`${a} has no inverse modulo ${modulus} (gcd is ${common}).`);
     }
-    if (oldR !== 1) {
-        throw new Error(`${a} has no inverse modulo ${modulus} (gcd is ${oldR}).`);
-    }
-    return ((oldS % modulus) + modulus) % modulus;
+    // BigInt keeps the Bezout coefficients exact: the double form loses whole
+    // units once the modulus nears 2^53.
+    return Number(modInverseBigInt(BigInt(a), bigModulus));
 }
 
 /**
@@ -238,8 +233,8 @@ export function chineseRemainder(residues: number[], moduli: number[]): number {
 }
 
 function gcdBigInt(a: bigint, b: bigint): bigint {
-    let x = a < B0 ? -a : a;
-    let y = b < B0 ? -b : b;
+    let x = a;
+    let y = b;
     while (y) {
         [x, y] = [y, x % y];
     }
@@ -254,6 +249,5 @@ function modInverseBigInt(a: bigint, modulus: bigint): bigint {
         [oldR, r] = [r, oldR - quotient * r];
         [oldS, s] = [s, oldS - quotient * s];
     }
-    if (oldR !== B1) throw new Error("The value has no modular inverse.");
     return ((oldS % modulus) + modulus) % modulus;
 }

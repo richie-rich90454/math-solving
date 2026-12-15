@@ -112,7 +112,6 @@ function parseLinearSide(input: string): LinearSide | null {
     for (const term of terms) {
         const sign = term.startsWith("-") ? -1 : 1;
         const body = term.replace(/^[+-]/, "");
-        if (!body) return null;
         if (/^\d*\.?\d+$/.test(body)) {
             constant += sign * Number(body);
             continue;
@@ -132,9 +131,8 @@ function parseLinearEquation(
 ): { coeffs: Map<string, number>; constant: number } | null {
     const sides = equation.split("=");
     if (sides.length !== 2) return null;
-    const [leftText, rightText] = sides;
-    const left = parseLinearSide(leftText ?? "");
-    const right = parseLinearSide(rightText ?? "");
+    const left = parseLinearSide(sides[0]!);
+    const right = parseLinearSide(sides[1]!);
     if (!left || !right) return null;
     const coeffs = new Map(left.coeffs);
     for (const [name, value] of right.coeffs) coeffs.set(name, (coeffs.get(name) ?? 0) - value);
@@ -287,7 +285,7 @@ export function SolvePage(): React.ReactElement {
     const [turnState, setTurnState] = useState<{
         step: number;
         input: string;
-        feedback: { ok: boolean; message: string } | null;
+        feedback: { message: string } | null;
     }>({ step: 0, input: "", feedback: null });
     const [hintState, setHintState] = useState<{ step: number; level: number }>({
         step: 0,
@@ -297,6 +295,10 @@ export function SolvePage(): React.ReactElement {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const resultsRef = useRef<HTMLElement>(null);
     const solveRequest = useRef(0);
+    const turnRequest = useRef(0);
+    const bootstrapped = useRef(false);
+    const lastSolvedExpression = useRef<string | null>(null);
+    const expressionRef = useRef(expression);
     const ocr = useTesseract();
     const history = useHistory();
     const notify = useNotify();
@@ -325,6 +327,9 @@ export function SolvePage(): React.ReactElement {
             const input = raw.trim();
             if (!input) return;
             const request = ++solveRequest.current;
+            // The text the user had when this solve started; routing may change the
+            // expression actually sent to the engine.
+            const source = expressionRef.current;
             setBusy(true);
             setError("");
             setSystemError("");
@@ -336,23 +341,29 @@ export function SolvePage(): React.ReactElement {
                 if (systemLines) {
                     const system = parseSystem(systemLines);
                     if (system) {
+                        lastSolvedExpression.current = expressionRef.current;
                         setSystemResult(new SystemSolver().solve(system));
                         addHistory(input, "");
                         return;
                     }
                 }
                 const next = await client.solve(input, cat === "auto" ? undefined : cat);
-                // A newer solve or a clear happened while this one was running.
-                if (solveRequest.current !== request) return;
+                // A newer solve, an edit or a clear happened while this one was running.
+                if (solveRequest.current !== request || expressionRef.current !== source) return;
+                lastSolvedExpression.current = expressionRef.current;
                 if (next.error && systemLines) {
                     setSystemError(t("solve.systemError"));
                     return;
                 }
                 setResult(next);
                 setVisibleSteps(1);
+                setTurnState({ step: 0, input: "", feedback: null });
+                setHintState({ step: 0, level: 0 });
+                turnRequest.current++;
                 if (!next.error) addHistory(input, next.resultLatex);
             } catch (e) {
                 if (solveRequest.current !== request) return;
+                lastSolvedExpression.current = expressionRef.current;
                 setResult(null);
                 setError(e instanceof Error ? e.message : String(e));
             } finally {
@@ -369,7 +380,8 @@ export function SolvePage(): React.ReactElement {
         if (kind === "graph") {
             const list = intent.graph?.length ? intent.graph : [intent.expression];
             workspace.sendToGraph(list);
-            navigateTo("/graph");
+            // In a split view the graph is already on screen; navigating would close it.
+            if (workspace.getWorkspace().split === "none") navigateTo("/graph");
             notify(t("solve.sentToGraph"));
             return;
         }
@@ -388,6 +400,10 @@ export function SolvePage(): React.ReactElement {
             setCheckResult(null);
             setResult(intent.result);
             setVisibleSteps(1);
+            lastSolvedExpression.current = expression;
+            setTurnState({ step: 0, input: "", feedback: null });
+            setHintState({ step: 0, level: 0 });
+            turnRequest.current++;
             addHistory(expression, intent.result.resultLatex);
             return;
         }
@@ -414,6 +430,7 @@ export function SolvePage(): React.ReactElement {
     ]);
 
     useEffect(() => {
+        if (bootstrapped.current) return;
         let active = true;
         let timer: ReturnType<typeof setTimeout> | undefined;
         void import("../lib/shareSolution.js")
@@ -422,11 +439,8 @@ export function SolvePage(): React.ReactElement {
                 if (!active) return;
                 if (sharedSolution) {
                     setExpression(sharedSolution.q);
-                    setCategory(
-                        CATEGORIES.some((entry) => entry.value === sharedSolution.c)
-                            ? (sharedSolution.c as "auto" | SolverCategory)
-                            : "auto",
-                    );
+                    // decodeSolution already validates the category.
+                    setCategory(sharedSolution.c);
                     setResult({
                         expression: sharedSolution.q,
                         latex: toLatex(sharedSolution.q),
@@ -441,14 +455,23 @@ export function SolvePage(): React.ReactElement {
                     });
                     setVisibleSteps(1);
                     setRestoredShare(true);
+                    lastSolvedExpression.current = sharedSolution.q;
+                    bootstrapped.current = true;
                     return;
                 }
                 const shared = m.decodeShare(window.location.search);
-                if (!shared) return;
+                if (!shared) {
+                    bootstrapped.current = true;
+                    return;
+                }
                 setExpression(shared.q);
                 setCategory(shared.category);
                 // Defer past StrictMode's mount/unmount remount so the solver client is not disposed mid-solve.
                 timer = setTimeout(() => {
+                    bootstrapped.current = true;
+                    // The invalidation effect may not have run for the state set
+                    // above yet, so the ref must match what the user sees.
+                    expressionRef.current = shared.q;
                     void solveExpression(shared.q, shared.category);
                 }, 0);
             })
@@ -465,18 +488,45 @@ export function SolvePage(): React.ReactElement {
     useEffect(() => {
         const onSelectionChange = (): void => {
             const selection = window.getSelection();
-            if (!selection || selection.isCollapsed || !selection.anchorNode) return;
-            if (!resultsRef.current?.contains(selection.anchorNode)) return;
+            if (
+                !selection ||
+                selection.isCollapsed ||
+                !selection.anchorNode ||
+                !resultsRef.current?.contains(selection.anchorNode)
+            ) {
+                // The lens must not outlive the selection it was opened for.
+                setSelectedText("");
+                return;
+            }
             const text = selection.toString().trim();
-            if (text) setSelectedText(text);
+            setSelectedText(text);
         };
         document.addEventListener("selectionchange", onSelectionChange);
         return () => document.removeEventListener("selectionchange", onSelectionChange);
     }, []);
 
+    // Editing the expression cancels an in-flight solve and invalidates the
+    // shown answer, its share badge and check results, so new text is never
+    // paired with an old result.
+    useEffect(() => {
+        expressionRef.current = expression;
+        if (lastSolvedExpression.current === null || lastSolvedExpression.current === expression) {
+            return;
+        }
+        solveRequest.current++;
+        turnRequest.current++;
+        setResult(null);
+        setSystemResult(null);
+        setSystemError("");
+        setError("");
+        setCheckResult(null);
+        setRestoredShare(false);
+    }, [expression]);
+
     const clear = (): void => {
         // Invalidate any solve still in flight so its result cannot repopulate the page.
         solveRequest.current++;
+        turnRequest.current++;
         setBusy(false);
         setExpression("");
         setResult(null);
@@ -491,13 +541,10 @@ export function SolvePage(): React.ReactElement {
     };
 
     const insert = (text: string): void => {
-        const ta = textareaRef.current;
-        if (!ta) {
-            setExpression((value) => value + text);
-            return;
-        }
-        const start = ta.selectionStart ?? 0;
-        const end = ta.selectionEnd ?? start;
+        // ExpressionInput always renders the textarea this ref points at.
+        const ta = textareaRef.current!;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
         setExpression((value) => value.slice(0, start) + text + value.slice(end));
         const caret = text.endsWith(")") ? start + text.length - 1 : start + text.length;
         requestAnimationFrame(() => {
@@ -507,13 +554,9 @@ export function SolvePage(): React.ReactElement {
     };
 
     const backspace = (): void => {
-        const ta = textareaRef.current;
-        if (!ta) {
-            setExpression((value) => value.slice(0, -1));
-            return;
-        }
-        const start = ta.selectionStart ?? 0;
-        const end = ta.selectionEnd ?? start;
+        const ta = textareaRef.current!;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
         if (start === 0 && end === 0) return;
         const from = start === end ? start - 1 : start;
         setExpression((value) => value.slice(0, from) + value.slice(end));
@@ -557,7 +600,7 @@ export function SolvePage(): React.ReactElement {
         return null;
     }, [result, systemResult, expression, t]);
 
-    const currentCategory = CATEGORIES.find((entry) => entry.value === category);
+    const currentCategory = CATEGORIES.find((entry) => entry.value === category)!;
     const tutorSteps =
         tutorMode && result ? result.steps.slice(0, visibleSteps) : (result?.steps ?? []);
     const noSystemValues = systemResult !== null && Object.keys(systemResult.values).length === 0;
@@ -598,8 +641,8 @@ export function SolvePage(): React.ReactElement {
     }, [result, visibleSteps, t]);
 
     const checkTurn = (): void => {
-        const expected = result?.steps[visibleSteps];
-        if (!expected) return;
+        // Rendered only while another step exists, so the step is always there.
+        const expected = result!.steps[visibleSteps]!;
         const verdict = diagnoseStep(turnInput, expected.expression);
         if (verdict === "correct") {
             setVisibleSteps((value) => value + 1);
@@ -617,10 +660,12 @@ export function SolvePage(): React.ReactElement {
         setTurnState({
             step: visibleSteps,
             input: turnInput,
-            feedback: { ok: false, message: t(reasonKey) },
+            feedback: { message: t(reasonKey) },
         });
         // The check-my-work engine can add a concrete reason on top of the guess.
+        const request = ++turnRequest.current;
         void import("../lib/shareSolution.js").then((m) => {
+            if (turnRequest.current !== request) return;
             const check = m.checkWork(expression, [turnInput]);
             const line = check.checks[0];
             if (line && !line.ok && line.reason) {
@@ -629,7 +674,6 @@ export function SolvePage(): React.ReactElement {
                         ? {
                               ...current,
                               feedback: {
-                                  ok: false,
                                   message: `${t(reasonKey)} (${line.reason})`,
                               },
                           }
@@ -640,6 +684,8 @@ export function SolvePage(): React.ReactElement {
     };
 
     const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
+        // The scan panel listens on the window and would read the same image twice.
+        if (inputMode === "scan") return;
         const image = imageFrom(event.clipboardData?.items);
         if (image) {
             event.preventDefault();
@@ -664,14 +710,12 @@ export function SolvePage(): React.ReactElement {
     };
 
     const graphSelection = (): void => {
-        if (!selectedText) return;
         workspace.sendToGraph([selectedText]);
         navigateTo("/graph");
         notify(t("solve.sentToGraph"));
     };
 
     const notebookSelection = (): void => {
-        if (!selectedText) return;
         workspace.sendToNotebook([{ kind: "expression", text: selectedText }]);
         notify(t("solve.sentToNotebook"));
         navigateTo("/notebook");
@@ -727,15 +771,13 @@ export function SolvePage(): React.ReactElement {
                                         value={t(
                                             INTENT_OPTIONS.find(
                                                 (option) => option.value === intentKind,
-                                            )?.labelKey ?? "solve.intentSolve",
+                                            )!.labelKey,
                                         )}
                                         selectedOptions={[intentKind]}
                                         onOptionSelect={(_, data) =>
                                             setIntentChoice({
                                                 expression,
-                                                kind:
-                                                    (data.optionValue as IntentKind | undefined) ??
-                                                    "solve",
+                                                kind: data.optionValue as IntentKind,
                                             })
                                         }
                                     >
@@ -757,16 +799,10 @@ export function SolvePage(): React.ReactElement {
                         <div className="solve-options">
                             <Dropdown
                                 aria-label={t("solve.category")}
-                                value={
-                                    currentCategory
-                                        ? t(currentCategory.labelKey)
-                                        : t("solve.categoryAuto")
-                                }
+                                value={t(currentCategory.labelKey)}
                                 selectedOptions={[category]}
                                 onOptionSelect={(_, data) =>
-                                    setCategory(
-                                        (data.optionValue ?? "auto") as "auto" | SolverCategory,
-                                    )
+                                    setCategory(data.optionValue as "auto" | SolverCategory)
                                 }
                             >
                                 {CATEGORIES.map((item) => (
@@ -953,10 +989,7 @@ export function SolvePage(): React.ReactElement {
                                         }
                                         selectedOptions={[activeFormat]}
                                         onOptionSelect={(_, data) =>
-                                            setFormatMode(
-                                                (data.optionValue as ResultFormat | undefined) ??
-                                                    "exact",
-                                            )
+                                            setFormatMode(data.optionValue as ResultFormat)
                                         }
                                     >
                                         {availableFormats.map((format) => (
@@ -1105,7 +1138,7 @@ export function SolvePage(): React.ReactElement {
                                                     {turnFeedback ? (
                                                         <Text
                                                             as="p"
-                                                            className={`tutor-turn__feedback ${turnFeedback.ok ? "is-ok" : "is-wrong"}`}
+                                                            className="tutor-turn__feedback is-wrong"
                                                         >
                                                             {turnFeedback.message}
                                                         </Text>
@@ -1145,7 +1178,7 @@ export function SolvePage(): React.ReactElement {
                             <ResultCard label={t("solve.systemSolution")}>
                                 {noSystemValues ? (
                                     <Text as="p" className="system-value">
-                                        {systemMessage || t("solve.noSolution")}
+                                        {systemMessage}
                                     </Text>
                                 ) : (
                                     <div className="system-values">
@@ -1162,24 +1195,29 @@ export function SolvePage(): React.ReactElement {
                                     </div>
                                 )}
                             </ResultCard>
-                            {systemResult.steps.length ? (
-                                <ResultCard
-                                    label={t("solve.steps", { count: systemResult.steps.length })}
-                                >
-                                    <List as="ol" className="system-steps">
-                                        {systemResult.steps.map((step, index) => (
-                                            <ListItem key={index}>
-                                                <code>{step}</code>
-                                            </ListItem>
-                                        ))}
-                                    </List>
-                                </ResultCard>
-                            ) : null}
+                            <ResultCard
+                                label={t("solve.steps", { count: systemResult.steps.length })}
+                            >
+                                <List as="ol" className="system-steps">
+                                    {systemResult.steps.map((step, index) => (
+                                        <ListItem key={index}>
+                                            <code>{step}</code>
+                                        </ListItem>
+                                    ))}
+                                </List>
+                            </ResultCard>
                         </>
                     ) : null}
 
                     {selectedText ? (
-                        <div className="math-lens" role="toolbar" aria-label={t("solve.lensLabel")}>
+                        <div
+                            className="math-lens"
+                            role="toolbar"
+                            aria-label={t("solve.lensLabel")}
+                            // Clicking a lens button must not collapse the selection
+                            // it acts on.
+                            onMouseDown={(event) => event.preventDefault()}
+                        >
                             <Text className="math-lens__text">{selectedText}</Text>
                             <Button
                                 appearance="subtle"
@@ -1365,6 +1403,9 @@ export function SolvePage(): React.ReactElement {
                                         appearance="transparent"
                                         className="history__entry"
                                         onClick={() => {
+                                            // A solve still running for the old text must not land here.
+                                            solveRequest.current++;
+                                            turnRequest.current++;
                                             setExpression(entry.expression);
                                             setResult(null);
                                             setSystemResult(null);

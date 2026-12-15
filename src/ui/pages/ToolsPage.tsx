@@ -271,12 +271,11 @@ const TOOL_DEFAULTS: Record<string, string> = {
 };
 
 function fieldLabel(key: string, t: T): string {
-    const labelKey = FIELD_LABELS[key];
-    return labelKey ? t(labelKey) : key;
+    return t(FIELD_LABELS[key]!);
 }
 
 function readNumber(raw: Record<string, string>, key: string, t: T): number {
-    const text = (raw[key] ?? "").trim();
+    const text = raw[key]!.trim();
     const value = Number(text);
     if (text === "" || !Number.isFinite(value)) {
         throw new Error(t("tools.error.number", { field: fieldLabel(key, t) }));
@@ -285,7 +284,7 @@ function readNumber(raw: Record<string, string>, key: string, t: T): number {
 }
 
 function readNumberList(raw: Record<string, string>, key: string, t: T): number[] {
-    const parts = (raw[key] ?? "").split(/[,\s]+/).filter(Boolean);
+    const parts = raw[key]!.split(/[,\s]+/).filter(Boolean);
     if (parts.length === 0) {
         throw new Error(t("tools.error.atLeastOneNumber", { field: fieldLabel(key, t) }));
     }
@@ -576,7 +575,7 @@ function ParameterToolCard({
     const [values, setValues] = useState<Record<string, string>>(TOOL_DEFAULTS);
     const [result, setResult] = useState("");
     const [error, setError] = useState("");
-    const current = operations.find((operation) => operation.value === op) ?? operations[0]!;
+    const current = operations.find((operation) => operation.value === op)!;
 
     const run = (): void => {
         setResult("");
@@ -584,7 +583,7 @@ function ParameterToolCard({
         try {
             setResult(compute(op, values, t));
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : t("tools.error.compute"));
+            setError((caught as Error).message);
         }
     };
 
@@ -601,12 +600,10 @@ function ParameterToolCard({
                         onOptionSelect={(_, data) => {
                             const next = operations.find(
                                 (operation) => operation.value === data.optionValue,
-                            );
-                            if (next) {
-                                setOp(next.value);
-                                setResult("");
-                                setError("");
-                            }
+                            )!;
+                            setOp(next.value);
+                            setResult("");
+                            setError("");
                         }}
                     >
                         {operations.map((operation) => (
@@ -621,7 +618,7 @@ function ParameterToolCard({
                         <Field key={field} label={fieldLabel(field, t)} className="tool-field">
                             <Input
                                 inputMode="decimal"
-                                value={values[field] ?? ""}
+                                value={values[field]!}
                                 onChange={(_, data) => {
                                     setValues((prev) => ({ ...prev, [field]: data.value }));
                                     setResult("");
@@ -708,13 +705,9 @@ export function ToolsPage(): React.ReactElement {
     const [variable, setVariable] = useState("y");
     const [rearranged, setRearranged] = useState<RearrangeResult | null>(null);
 
-    const unitCategory =
-        UNIT_CATEGORIES.find((category) => category.name === unitCategoryName) ??
-        UNIT_CATEGORIES[0]!;
-    const fromUnitDef =
-        unitCategory.units.find((unit) => unit.id === fromUnit) ?? unitCategory.units[0]!;
-    const toUnitDef =
-        unitCategory.units.find((unit) => unit.id === toUnit) ?? unitCategory.units[0]!;
+    const unitCategory = UNIT_CATEGORIES.find((category) => category.name === unitCategoryName)!;
+    const fromUnitDef = unitCategory.units.find((unit) => unit.id === fromUnit)!;
+    const toUnitDef = unitCategory.units.find((unit) => unit.id === toUnit)!;
     const fromUnitName = t(`tools.unit.${fromUnitDef.id}`);
     const toUnitName = t(`tools.unit.${toUnitDef.id}`);
     const fromUnitSymbol = fromUnitDef.symbol;
@@ -829,7 +822,7 @@ export function ToolsPage(): React.ReactElement {
         for (let r = 0; r < systemSize; r++) {
             const row: number[] = [];
             for (let c = 0; c < systemSize; c++) {
-                const raw = (systemCoeffs[r]?.[c] ?? "").trim();
+                const raw = systemCoeffs[r]![c]!.trim();
                 const value = raw ? Number(raw) : 0;
                 if (!Number.isFinite(value)) {
                     setSystemError(
@@ -846,7 +839,7 @@ export function ToolsPage(): React.ReactElement {
         }
         const constants: number[] = [];
         for (let i = 0; i < systemSize; i++) {
-            const raw = (systemConstants[i] ?? "").trim();
+            const raw = systemConstants[i]!.trim();
             const value = raw ? Number(raw) : 0;
             if (!Number.isFinite(value)) {
                 setSystemError(t("tools.error.systemConstant", { index: String(i + 1) }));
@@ -880,10 +873,6 @@ export function ToolsPage(): React.ReactElement {
             return;
         }
         const result = statisticsSolver.solve(`${statsOp}(${values.join(", ")})`);
-        if (result.error) {
-            setStatsError(result.error);
-            return;
-        }
         setStatsResult(result);
     };
 
@@ -948,7 +937,7 @@ export function ToolsPage(): React.ReactElement {
                 setMatrixOutput({ kind: "matrix", value: matrixCalculator.multiply(a, b) });
             }
         } catch (error) {
-            setMatrixError(error instanceof Error ? error.message : t("tools.error.matrix"));
+            setMatrixError((error as Error).message);
         }
     };
 
@@ -956,7 +945,7 @@ export function ToolsPage(): React.ReactElement {
         setRearranged(equationRearranger.rearrange(equation, variable));
     };
 
-    const matrixOperation = MATRIX_OPS.find((op) => op.value === matrixOp) ?? MATRIX_OPS[0]!;
+    const matrixOperation = MATRIX_OPS.find((op) => op.value === matrixOp)!;
     const usesMatrixB = matrixOp === "add" || matrixOp === "multiply";
     const noSystemValues =
         systemSolution !== null && Object.keys(systemSolution.values).length === 0;
@@ -971,7 +960,7 @@ export function ToolsPage(): React.ReactElement {
             const arithmetic = evaluateUnitExpression(unitExpression);
             return `${formatNumber(arithmetic.value)} ${arithmetic.target.symbol}`;
         } catch (caught) {
-            return caught instanceof Error ? caught.message : t("tools.error.compute");
+            return (caught as Error).message;
         }
     })();
 
@@ -984,14 +973,9 @@ export function ToolsPage(): React.ReactElement {
                         className="tools-nav__dropdown"
                         aria-label={t("tools.nav.category")}
                         selectedOptions={[section]}
-                        value={t(
-                            TOOL_SECTIONS.find((item) => item.id === section)?.labelKey ??
-                                "tools.section.units",
-                        )}
+                        value={t(TOOL_SECTIONS.find((item) => item.id === section)!.labelKey)}
                         onOptionSelect={(_, data) => {
-                            const value =
-                                typeof data.optionValue === "string" ? data.optionValue : undefined;
-                            if (isToolSection(value)) setSection(value);
+                            setSection(data.optionValue as ToolSection);
                         }}
                     >
                         {TOOL_SECTIONS.map((item) => (
@@ -1005,8 +989,7 @@ export function ToolsPage(): React.ReactElement {
                         className="tools-nav__tabs"
                         selectedValue={section}
                         onTabSelect={(_, data) => {
-                            const value = typeof data.value === "string" ? data.value : undefined;
-                            if (isToolSection(value)) setSection(value);
+                            setSection(data.value as ToolSection);
                         }}
                     >
                         {TOOL_SECTIONS.map((item) => (
@@ -1029,13 +1012,12 @@ export function ToolsPage(): React.ReactElement {
                                     selectedOptions={[unitCategory.name]}
                                     value={unitCategory.name}
                                     onOptionSelect={(_, data) => {
-                                        const next =
-                                            UNIT_CATEGORIES.find(
-                                                (category) => category.name === data.optionValue,
-                                            ) ?? UNIT_CATEGORIES[0]!;
+                                        const next = UNIT_CATEGORIES.find(
+                                            (category) => category.name === data.optionValue,
+                                        )!;
                                         setUnitCategoryName(next.name);
                                         setFromUnit(next.units[0]!.id);
-                                        setToUnit(next.units[1]?.id ?? next.units[0]!.id);
+                                        setToUnit(next.units[1]!.id);
                                     }}
                                 >
                                     {UNIT_CATEGORIES.map((category) => (
@@ -1079,9 +1061,7 @@ export function ToolsPage(): React.ReactElement {
                                     <Dropdown
                                         selectedOptions={[fromUnit]}
                                         value={`${fromUnitName} (${fromUnitSymbol})`}
-                                        onOptionSelect={(_, data) =>
-                                            setFromUnit(data.optionValue ?? fromUnit)
-                                        }
+                                        onOptionSelect={(_, data) => setFromUnit(data.optionValue!)}
                                     >
                                         {unitCategory.units.map((unit) => (
                                             <Option key={unit.id} value={unit.id}>
@@ -1101,9 +1081,7 @@ export function ToolsPage(): React.ReactElement {
                                     <Dropdown
                                         selectedOptions={[toUnit]}
                                         value={`${toUnitName} (${toUnitSymbol})`}
-                                        onOptionSelect={(_, data) =>
-                                            setToUnit(data.optionValue ?? toUnit)
-                                        }
+                                        onOptionSelect={(_, data) => setToUnit(data.optionValue!)}
                                     >
                                         {unitCategory.units.map((unit) => (
                                             <Option key={unit.id} value={unit.id}>
@@ -1336,9 +1314,7 @@ export function ToolsPage(): React.ReactElement {
                                         selectedOptions={[String(systemSize)]}
                                         value={`${systemSize}×${systemSize}`}
                                         onOptionSelect={(_, data) => {
-                                            const size = Number(data.optionValue);
-                                            if (size === 2 || size === 3 || size === 4)
-                                                changeSystemSize(size);
+                                            changeSystemSize(Number(data.optionValue));
                                         }}
                                     >
                                         {SYSTEM_SIZES.map((size) => (
@@ -1377,7 +1353,7 @@ export function ToolsPage(): React.ReactElement {
                                                     index: String(r + 1),
                                                 })}
                                                 inputMode="decimal"
-                                                value={systemConstants[r] ?? ""}
+                                                value={systemConstants[r]!}
                                                 onChange={(_, data) =>
                                                     updateSystemConstant(r, data.value)
                                                 }
@@ -1440,12 +1416,10 @@ export function ToolsPage(): React.ReactElement {
                                         onOptionSelect={(_, data) => {
                                             const next = STAT_OPS.find(
                                                 (op) => op === data.optionValue,
-                                            );
-                                            if (next) {
-                                                setStatsOp(next);
-                                                setStatsResult(null);
-                                                setStatsError("");
-                                            }
+                                            )!;
+                                            setStatsOp(next);
+                                            setStatsResult(null);
+                                            setStatsError("");
                                         }}
                                     >
                                         {STAT_OPS.map((op) => (
@@ -1490,8 +1464,7 @@ export function ToolsPage(): React.ReactElement {
                                         selectedOptions={[String(matrixSize)]}
                                         value={`${matrixSize}×${matrixSize}`}
                                         onOptionSelect={(_, data) => {
-                                            const size = Number(data.optionValue);
-                                            if (size === 2 || size === 3) changeMatrixSize(size);
+                                            changeMatrixSize(Number(data.optionValue) as 2 | 3);
                                         }}
                                     >
                                         <Option value="2">2×2</Option>
@@ -1505,12 +1478,10 @@ export function ToolsPage(): React.ReactElement {
                                         onOptionSelect={(_, data) => {
                                             const next = MATRIX_OPS.find(
                                                 (op) => op.value === data.optionValue,
-                                            );
-                                            if (next) {
-                                                setMatrixOp(next.value);
-                                                setMatrixOutput(null);
-                                                setMatrixError("");
-                                            }
+                                            )!;
+                                            setMatrixOp(next.value);
+                                            setMatrixOutput(null);
+                                            setMatrixError("");
                                         }}
                                     >
                                         {MATRIX_OPS.map((op) => (

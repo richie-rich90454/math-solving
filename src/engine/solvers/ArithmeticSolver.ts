@@ -9,11 +9,26 @@ interface Token {
 
 const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 const NUMBER_RE = /^(\d+\.?\d*|\.\d+)$/;
+const APPLY: Record<string, (a: number, b: number) => number> = {
+    "+": (a, b) => a + b,
+    "-": (a, b) => a - b,
+    "*": (a, b) => a * b,
+    "/": (a, b) => a / b,
+    "^": (a, b) => Math.pow(a, b),
+};
+const OPERATOR_SYMBOLS: Record<string, string> = {
+    "+": "+",
+    "-": "−",
+    "*": "×",
+    "/": "÷",
+    "^": "^",
+};
 
 export class ArithmeticSolver {
     solve(expression: string): SolverResult {
         const steps: SolutionStep[] = [];
-        const { tokens, error } = this.#tokenize(expression);
+        // Every other parser normalizes the exponent spelling before parsing.
+        const { tokens, error } = this.#tokenize(expression.replace(/\*\*/g, "^"));
         if (error) return this.#errorResult(expression, error);
         if (tokens.length === 0) return this.#errorResult(expression, "Enter an expression.");
 
@@ -188,44 +203,22 @@ export class ArithmeticSolver {
                 } else if (tok.type === "constant") {
                     stack.push(CONSTANTS[tok.value]!);
                 } else if (tok.type === "uop") {
-                    const v = stack.pop();
-                    const result = -(v ?? 0);
-                    if (v !== undefined) {
-                        steps.push({
-                            index: ++stepNum,
-                            description: `Negate ${this.#format(v)}`,
-                            expression: `-${this.#format(v)} = ${this.#format(result)}`,
-                            latex: `-${this.#format(v)} = ${this.#format(result)}`,
-                        });
-                    }
+                    // A unary operator in the RPN always has its operand below it.
+                    const v = stack.pop()!;
+                    const result = -v;
+                    steps.push({
+                        index: ++stepNum,
+                        description: `Negate ${this.#format(v)}`,
+                        expression: `-${this.#format(v)} = ${this.#format(result)}`,
+                        latex: `-${this.#format(v)} = ${this.#format(result)}`,
+                    });
                     stack.push(result);
                 } else {
-                    const b = stack.pop();
-                    const a = stack.pop();
-                    if (a === undefined || b === undefined)
-                        return { value: NaN, error: "Incomplete expression." };
+                    const b = stack.pop()!;
+                    const a = stack.pop()!;
                     if (tok.value === "/" && b === 0)
                         return { value: NaN, error: "Division by zero." };
-                    let result: number;
-                    switch (tok.value) {
-                        case "+":
-                            result = a + b;
-                            break;
-                        case "-":
-                            result = a - b;
-                            break;
-                        case "*":
-                            result = a * b;
-                            break;
-                        case "/":
-                            result = a / b;
-                            break;
-                        case "^":
-                            result = Math.pow(a, b);
-                            break;
-                        default:
-                            return { value: NaN, error: `Unknown operator: ${tok.value}` };
-                    }
+                    const result = APPLY[tok.value]!(a, b);
                     const desc = `${this.#format(a)} ${this.#opSymbol(tok.value)} ${this.#format(b)} = ${this.#format(result)}`;
                     steps.push({
                         index: ++stepNum,
@@ -236,7 +229,6 @@ export class ArithmeticSolver {
                     stack.push(result);
                 }
             }
-            if (stack.length !== 1) return { value: NaN, error: "Incomplete expression." };
             const value = stack[0]!;
             if (!Number.isFinite(value)) return { value, error: "Result is not a finite number." };
             return { value };
@@ -251,6 +243,6 @@ export class ArithmeticSolver {
     }
 
     #opSymbol(op: string): string {
-        return { "+": "+", "-": "−", "*": "×", "/": "÷", "^": "^" }[op] ?? op;
+        return OPERATOR_SYMBOLS[op]!;
     }
 }

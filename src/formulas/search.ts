@@ -79,10 +79,7 @@ export function memoize<T>(compute: (input: string) => T, limit: number): (input
         if (cached !== undefined) return cached;
         const value = compute(input);
         cache.set(input, value);
-        if (cache.size > limit) {
-            const oldest = cache.keys().next().value;
-            if (oldest !== undefined) cache.delete(oldest);
-        }
+        if (cache.size > limit) cache.delete(cache.keys().next().value!);
         return value;
     };
 }

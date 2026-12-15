@@ -103,8 +103,8 @@
             "area": 6,
             "steps": [
                 "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 5",
-                "Angle A = arcsin(a sin(C) / c) = 36.8699 degrees",
-                "Angle B = arcsin(b sin(C) / c) = 53.1301 degrees",
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 36.8699 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 53.1301 degrees",
                 "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 6 = 6"
             ]
         }
@@ -121,8 +121,8 @@
             "area": 15.155444566227672,
             "steps": [
                 "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 6.245",
-                "Angle A = arcsin(a sin(C) / c) = 43.8979 degrees",
-                "Angle B = arcsin(b sin(C) / c) = 76.1021 degrees",
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 43.8979 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 76.1021 degrees",
                 "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 9.1225 = 15.1554"
             ]
         }
@@ -373,8 +373,8 @@
             "area": 8.660254037844387,
             "steps": [
                 "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 7.8102",
-                "Angle A = arcsin(a sin(C) / c) = 26.3295 degrees",
-                "Angle B = arcsin(b sin(C) / c) = 33.6705 degrees",
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 26.3295 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 33.6705 degrees",
                 "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 8.4051 = 8.6603"
             ]
         }

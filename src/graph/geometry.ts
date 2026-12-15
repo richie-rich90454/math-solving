@@ -34,6 +34,7 @@ export function polygonMetrics(points: Vec2[]): PolygonMetrics {
         doubleArea += current.x * next.y - next.x * current.y;
     }
     const area = Math.abs(doubleArea) / 2;
+    const orientation = Math.sign(doubleArea);
 
     const angles = points.map((point, index) => {
         const previous = points[(index - 1 + count) % count]!;
@@ -43,7 +44,13 @@ export function polygonMetrics(points: Vec2[]): PolygonMetrics {
         const magnitude = Math.hypot(first.x, first.y) * Math.hypot(second.x, second.y);
         if (magnitude === 0) return 0;
         const cosine = (first.x * second.x + first.y * second.y) / magnitude;
-        return (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
+        const angle = (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
+        // The cross product turns the same way as the polygon at a reflex
+        // vertex and the opposite way at a convex one, so a concave corner
+        // reports its interior angle (360 - the angle between the edges).
+        const cross = first.x * second.y - first.y * second.x;
+        const reflex = orientation !== 0 && cross !== 0 && Math.sign(cross) === orientation;
+        return reflex ? 360 - angle : angle;
     });
 
     return { sides, angles, area, perimeter };

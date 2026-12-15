@@ -54,6 +54,7 @@ export default {
     "table.traceHint": "將指標移到某列或圖上以追蹤數值。",
     "table.empty": "沒有可列表的內容。",
     "table.x": "x",
+    "table.row": "列，x = {x}",
     "trace.lock": "鎖定追蹤",
     "trace.unlock": "解除鎖定",
     solveRoots: "求此曲線的根",

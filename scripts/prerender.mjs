@@ -182,7 +182,7 @@ function renderPage(page, locale) {
     html = replaceOnce(
         html,
         /<\/head>/,
-        `\n        <script type="application/ld+json">\n            ${jsonLd}\n        </script>\n    </head>`,
+        `\n        <script type="application/ld+json" data-prerendered="content">\n            ${jsonLd}\n        </script>\n    </head>`,
     );
     return html;
 }

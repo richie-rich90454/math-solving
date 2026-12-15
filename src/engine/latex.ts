@@ -1,5 +1,3 @@
-const isTokenChar = (ch: string): boolean => /[0-9a-zA-Z.]/.test(ch);
-
 export function toLatex(expr: string): string {
     const parts: string[] = [];
     for (let i = 0; i < expr.length; i++) {
@@ -21,13 +19,32 @@ export function toLatex(expr: string): string {
                         break;
                     }
                 }
-            } else if (first === "-" || first === "+") {
-                content += first;
-                j++;
-                while (j < expr.length && isTokenChar(expr[j]!)) content += expr[j++];
-            } else if (first !== undefined && isTokenChar(first)) {
-                while (j < expr.length && isTokenChar(expr[j]!)) content += expr[j++];
             } else {
+                if (first === "-" || first === "+") {
+                    content += first;
+                    j++;
+                }
+                const head = expr[j];
+                if (head !== undefined && /[0-9.]/.test(head)) {
+                    // A numeric exponent is a single factor: in x^2y the y is
+                    // a new factor, not part of the exponent.
+                    while (j < expr.length && /[0-9.]/.test(expr[j]!)) content += expr[j++];
+                } else if (head !== undefined && /[a-zA-Z]/.test(head)) {
+                    while (j < expr.length && /[a-zA-Z]/.test(expr[j]!)) content += expr[j++];
+                    // A function name keeps its balanced argument list: x^sin(2).
+                    if (expr[j] === "(") {
+                        let depth = 0;
+                        do {
+                            const c = expr[j]!;
+                            if (c === "(") depth++;
+                            if (c === ")") depth--;
+                            content += c;
+                            j++;
+                        } while (j < expr.length && depth > 0);
+                    }
+                }
+            }
+            if (!content) {
                 parts.push(ch);
                 continue;
             }

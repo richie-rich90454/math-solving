@@ -24,12 +24,11 @@ interface Fraction {
 }
 
 function frac(n: number, d = 1): Fraction {
-    if (d === 0) throw new Error("Division by zero while balancing.");
     if (d < 0) {
         n = -n;
         d = -d;
     }
-    const g = gcdInt(Math.abs(n), d) || 1;
+    const g = gcdInt(Math.abs(n), d);
     return { n: n / g, d: d / g };
 }
 
@@ -44,7 +43,7 @@ function gcdInt(a: number, b: number): number {
 }
 
 function lcmInt(a: number, b: number): number {
-    return a === 0 || b === 0 ? 0 : Math.abs((a / gcdInt(a, b)) * b);
+    return Math.abs((a / gcdInt(a, b)) * b);
 }
 
 function speciesCounts(species: string): Map<string, number> {
@@ -133,11 +132,6 @@ export function balanceEquation(equation: string): BalancedEquation {
     for (const value of solution) denominator = lcmInt(denominator, value.d);
     let integers = solution.map((value) => (value.n * denominator) / value.d);
     if (integers.some((value) => value < 0)) integers = integers.map((value) => -value);
-    if (integers.every((value) => value === 0)) {
-        throw new Error("This equation cannot be balanced.");
-    }
-    const divisor = integers.reduce((g, value) => gcdInt(g, Math.abs(value)), 0);
-    if (divisor > 1) integers = integers.map((value) => value / divisor);
 
     const reactCoeffs = integers.slice(0, reactants.length);
     const prodCoeffs = integers.slice(reactants.length);

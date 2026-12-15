@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
     PracticeGenerator,
     localizedProblem,
@@ -146,5 +146,170 @@ describe("PracticeGenerator - localization", () => {
             question: legacy.question,
             hints: legacy.hints,
         });
+    });
+});
+
+describe("PracticeGenerator - deterministic guards", () => {
+    function withRandom<T>(values: number[], run: () => T): T {
+        const spy = vi.spyOn(Math, "random");
+        let index = 0;
+        spy.mockImplementation(() => values[index++] ?? 0.5);
+        try {
+            return run();
+        } finally {
+            spy.mockRestore();
+        }
+    }
+
+    it("avoids a zero difference for subtraction", () => {
+        const problem = withRandom([0.5, 0.4, 0.1, 0.1], () =>
+            new PracticeGenerator().generate("arithmetic", 2),
+        );
+        expect(problem.answer).toBe("1");
+    });
+
+    it("avoids a zero difference when the second operand is one", () => {
+        const problem = withRandom([0.5, 0.4, 0, 0], () =>
+            new PracticeGenerator().generate("arithmetic", 2),
+        );
+        expect(problem.answer).toBe("-1");
+    });
+
+    it("avoids a unit factor in multiplication", () => {
+        const problem = withRandom([0.5, 0.9, 0, 0, 0.9, 0.9], () =>
+            new PracticeGenerator().generate("arithmetic", 2),
+        );
+        expect(problem.answer).toBe("2116");
+    });
+
+    it("uses a single root when random roots keep colliding", () => {
+        const spy = vi.spyOn(Math, "random").mockReturnValue(0.9);
+        try {
+            const problem = new PracticeGenerator().generate("algebra", 2);
+            expect(problem.answer).toBe("x = 6");
+        } finally {
+            spy.mockRestore();
+        }
+    });
+});
+
+describe("PracticeGenerator - variant skill tags", () => {
+    const generator = new PracticeGenerator();
+
+    it("keeps variants on the metadata skill of a triangle problem", () => {
+        const triangle = {
+            ...generator.generate("trigonometry", 1),
+            questionText: { key: "practice.q.trig.triangle.custom", params: {} },
+        } as PracticeProblemText;
+        expect(generator.variantsOf(triangle, 2)).toHaveLength(2);
+    });
+
+    it("recognizes the expand and definite-integral metadata tags", () => {
+        for (const key of [
+            "practice.q.algebra.expand.custom",
+            "practice.q.calculus.definite.custom",
+        ]) {
+            const problem = {
+                ...generator.generate("arithmetic", 1),
+                questionText: { key, params: {} },
+            } as PracticeProblemText;
+            expect(generator.variantsOf(problem, 2), key).toHaveLength(2);
+        }
+    });
+
+    it("recognizes legacy problems from their English wording", () => {
+        const questions = [
+            "Expand: (x + 1)(x - 1)",
+            "Solve for x: 2x = 4",
+            "Find the derivative of x^2",
+            "Find the integral of 2x",
+            "Evaluate the definite integral of x^2 from 0 to 1",
+            "In this right triangle, find the hypotenuse",
+            "What is 2 + 2?",
+            "A problem with no recognizable shape",
+        ];
+        for (const question of questions) {
+            const problem = { ...generator.generate("arithmetic", 1), question };
+            delete (problem as PracticeProblemText).questionText;
+            delete (problem as PracticeProblemText).hintTexts;
+            expect(generator.variantsOf(problem, 2), question).toHaveLength(2);
+        }
+    });
+
+    it("falls through a metadata key it does not know", () => {
+        const problem = {
+            ...generator.generate("arithmetic", 1),
+            question: "What is 1 + 1?",
+            questionText: { key: "practice.q.other.custom", params: {} },
+        } as PracticeProblemText;
+        expect(generator.variantsOf(problem, 2)).toHaveLength(2);
+    });
+
+    it("generates thousands of valid problems across categories and levels", () => {
+        const generator = new PracticeGenerator();
+        const levels = [1, 2, 3] as const;
+        for (let i = 0; i < 1500; i++) {
+            for (const category of categories) {
+                const level = levels[i % 3]!;
+                const problem = generator.generate(category, level);
+                expect(problem.answer, `${category} ${level}`).not.toMatch(
+                    /NaN|Infinity|undefined/,
+                );
+                expect(problem.question.trim()).not.toBe("");
+                expect(problem.hints.length).toBeGreaterThanOrEqual(1);
+            }
+        }
+    });
+});
+
+describe("PracticeExplain", () => {
+    const base: PracticeProblem = {
+        id: "explain-1",
+        question: "",
+        questionLatex: "",
+        answer: "4",
+        answerLatex: "4",
+        category: "calculus",
+        difficulty: 1,
+        hints: ["A hint"],
+    };
+
+    it("falls back to hints when no expression can be extracted", () => {
+        const explanation = explainProblem({ ...base, question: "Simplify this expression" });
+        expect(explanation.source).toBe("hints");
+        expect(explanation.steps.at(-1)?.description).toContain("4");
+    });
+
+    it("translates hints and the answer when a translator is given", () => {
+        const explanation = explainProblem(
+            { ...base, question: "Simplify this" },
+            (key) => `t:${key}`,
+        );
+        expect(explanation.steps[0]!.description).toBe("A hint");
+        expect(explanation.steps.at(-1)!.description).toBe("t:practice.explain.correctAnswer");
+    });
+
+    it("skips a definite integral", () => {
+        const explanation = explainProblem({
+            ...base,
+            question: "Evaluate the definite integral of x^2 from 0 to 1",
+        });
+        expect(explanation.source).toBe("hints");
+    });
+
+    it("skips an integral with no expression after it", () => {
+        const explanation = explainProblem({ ...base, question: "Find the integral of " });
+        expect(explanation.source).toBe("hints");
+    });
+
+    it("explains an indefinite integral with the solver", () => {
+        const explanation = explainProblem({ ...base, question: "Find the integral of 2x" });
+        expect(explanation.steps.length).toBeGreaterThan(0);
+    });
+
+    it("falls back to hints when the solver reports an error", () => {
+        const explanation = explainProblem({ ...base, question: "What is 2+?" });
+        expect(explanation.source).toBe("hints");
+        expect(explanation.steps.at(-1)?.description).toContain("4");
     });
 });

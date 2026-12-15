@@ -37,4 +37,8 @@ describe("latexToPlain", () => {
     it("returns an empty string for empty input", () => {
         expect(latexToPlain("")).toBe("");
     });
+
+    it("drops an unbalanced group instead of losing the rest", () => {
+        expect(latexToPlain("{x+1")).toBe("x+1");
+    });
 });

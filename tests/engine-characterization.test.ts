@@ -44,8 +44,8 @@ describe("characterization - arithmetic", () => {
 
 describe("characterization - algebra (exact)", () => {
     const cases: Array<[string, string]> = [
-        ["x+2=5", "3"],
-        ["2x+3=x+7", "4"],
+        ["x+2=5", "x = 3"],
+        ["2x+3=x+7", "x = 4"],
         ["x^2-3x+2=0", "x = 2, x = 1"],
         ["x^2=9", "x = 3, x = -3"],
         ["x^2+1=0", "No real solutions"],
@@ -56,7 +56,7 @@ describe("characterization - algebra (exact)", () => {
         ["1/x=2", "x = 1/2"],
         ["2^x=8", "3"],
         ["x^1000=0", "x = 0"],
-        ["x^3+6x^2+8x=0", "1x(x^2+6*x+8)"],
+        ["x^3+6x^2+8x=0", "x(x^2 + 6x + 8)"],
     ];
     for (const [input, raw] of cases) {
         it(input, () => expect(algebra.solve(input).raw).toBe(raw));

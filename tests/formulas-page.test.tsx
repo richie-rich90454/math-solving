@@ -4,7 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
 import { I18nProvider } from "../src/i18n/I18nProvider.js";
 import { getWorkspace, resetWorkspace } from "../src/session/workspace.js";
-import { latexToPlainText } from "../src/formulas/index.js";
+import { DATA_CLEARED_EVENT } from "../src/ui/components/SettingsContent.js";
+import {
+    FORMULAS,
+    formulasByCategory,
+    latexToPlainText,
+    relatedFormulas,
+} from "../src/formulas/index.js";
 
 const SEARCH_PLACEHOLDER = "Search formulas";
 
@@ -267,6 +273,27 @@ describe("Formulas page", () => {
         ).toHaveAttribute("aria-pressed", "true");
     }, 30000);
 
+    it("names the view tab list", () => {
+        renderPage();
+        expect(screen.getByRole("tablist", { name: "View" })).toBeInTheDocument();
+    });
+
+    it("drops favorites after local data is cleared", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        await user.click(
+            within(card).getByRole("button", { name: "Add Quadratic formula to favorites" }),
+        );
+        window.localStorage.clear();
+        act(() => {
+            window.dispatchEvent(new Event(DATA_CLEARED_EVENT));
+        });
+        expect(
+            within(card).getByRole("button", { name: "Add Quadratic formula to favorites" }),
+        ).toHaveAttribute("aria-pressed", "false");
+    }, 30000);
+
     it("migrates legacy favorite ids when reading storage", () => {
         window.localStorage.setItem(
             "kalveriel-formula-favorites",
@@ -346,5 +373,141 @@ describe("Formulas page", () => {
         expect(
             screen.getByRole("heading", { name: "Quadratische Lösungsformel" }),
         ).toBeInTheDocument();
+    }, 30000);
+
+    it("falls back to defaults when preferences cannot be read", () => {
+        const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+        Object.defineProperty(window, "localStorage", {
+            configurable: true,
+            get() {
+                throw new Error("blocked");
+            },
+        });
+        try {
+            renderPage();
+            expect(document.querySelectorAll(".formula-card")).toHaveLength(40);
+            expect(screen.getByRole("switch", { name: "Compact" })).not.toBeChecked();
+        } finally {
+            if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+            else delete (window as { localStorage?: Storage }).localStorage;
+        }
+    });
+
+    it("filters by subcategory and resets it when the category changes", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(screen.getByRole("combobox", { name: "Subcategory" }));
+        await user.click(screen.getByRole("option", { name: "Algebra" }));
+        expect(screen.getByRole("combobox", { name: "Subcategory" })).toHaveTextContent("Algebra");
+        expect(screen.getByText(/formulas in Mathematics/)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("combobox", { name: "Category" }));
+        await user.click(screen.getByRole("option", { name: /Physics/ }));
+        expect(screen.getByRole("combobox", { name: "Subcategory" })).toHaveTextContent("All");
+    }, 30000);
+
+    it("removes a favorite again", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        await user.click(
+            within(card).getByRole("button", { name: "Add Quadratic formula to favorites" }),
+        );
+        await user.click(
+            within(card).getByRole("button", { name: "Remove Quadratic formula from favorites" }),
+        );
+        expect(window.localStorage.getItem("kalveriel-formula-favorites")).not.toContain(
+            "math.algebra.quadratic",
+        );
+    }, 30000);
+
+    it("toggles compact mode back off", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const toggle = screen.getByRole("switch", { name: "Compact" });
+        await user.click(toggle);
+        await user.click(toggle);
+        expect(window.localStorage.getItem("kalveriel-formula-compact")).toBe("0");
+        expect(within(cardFor("Quadratic formula")).getByText(/Conditions:/)).toBeInTheDocument();
+    }, 30000);
+
+    it("switches back from the sheet to the cards", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(screen.getByRole("tab", { name: "Sheet" }));
+        await user.click(screen.getByRole("tab", { name: "Cards" }));
+        expect(document.querySelector(".formula-sheet")).toBeNull();
+        expect(document.querySelectorAll(".formula-card")).toHaveLength(40);
+    }, 30000);
+
+    it("ignores copy when the clipboard is unavailable", async () => {
+        const user = userEvent.setup();
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        await user.click(within(card).getByRole("button", { name: /Copy LaTeX/ }));
+        expect(within(card).getByRole("button", { name: /Copy LaTeX/ })).toBeInTheDocument();
+    }, 30000);
+
+    it("keeps the copy label when writing to the clipboard fails", async () => {
+        const user = userEvent.setup();
+        stubClipboard(() => Promise.reject(new Error("denied")));
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        await user.click(within(card).getByRole("button", { name: /Copy LaTeX/ }));
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(within(card).getByRole("button", { name: /Copy LaTeX/ })).toBeInTheDocument();
+    }, 30000);
+
+    it("shows a variant's note", async () => {
+        const withNote = FORMULAS.find((formula) => formula.variants?.some((v) => v.note));
+        expect(withNote).toBeDefined();
+        renderPage();
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
+            target: { value: withNote!.name },
+        });
+        const variants = cardFor(withNote!.name).querySelectorAll(".formula-variant");
+        expect(variants.length).toBeGreaterThan(0);
+        expect(
+            [...variants].some((variant) => variant.querySelector(".formula-card__description")),
+        ).toBe(true);
+    }, 30000);
+
+    it("hides the related section for a formula with no relatives", () => {
+        const lonely = FORMULAS.find((formula) => relatedFormulas(formula).length === 0);
+        expect(lonely).toBeDefined();
+        renderPage();
+        fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
+            target: { value: lonely!.name },
+        });
+        expect(cardFor(lonely!.name).querySelector(".formula-card__related")).toBeNull();
+    }, 30000);
+
+    it("hides show more once every result is visible", async () => {
+        const user = userEvent.setup();
+        const ids = formulasByCategory("Mathematics")
+            .slice(0, 41)
+            .map((formula) => formula.id);
+        window.localStorage.setItem("kalveriel-formula-favorites", JSON.stringify(ids));
+        const { container } = renderPage();
+        await user.click(screen.getByRole("checkbox", { name: "Favorites only" }));
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(40);
+        await user.click(screen.getByRole("button", { name: "Show more" }));
+        expect(container.querySelectorAll(".formula-card")).toHaveLength(41);
+        expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+    }, 30000);
+
+    it("sends the plain expression to the graph workspace", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        const link = within(card).getByRole("link", { name: /Plot in Graph/ });
+        link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        await user.click(link);
+        expect(getWorkspace().graph?.expressions).toEqual([
+            latexToPlainText("x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"),
+        ]);
     }, 30000);
 });

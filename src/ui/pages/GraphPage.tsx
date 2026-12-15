@@ -172,6 +172,25 @@ const resolveParameterRange = (
 
 const TABLE_STEPS = 10;
 
+const GRAPH_SEED_HANDLED_KEY = "kalveriel-graph-seed";
+
+function readHandledGraphSeed(): number | null {
+    try {
+        const raw = sessionStorage.getItem(GRAPH_SEED_HANDLED_KEY);
+        return raw ? Number(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeHandledGraphSeed(revision: number): void {
+    try {
+        sessionStorage.setItem(GRAPH_SEED_HANDLED_KEY, String(revision));
+    } catch {
+        // Storage can be unavailable; the in-memory ref still guards this mount.
+    }
+}
+
 const shortNumber = (value: number): string => String(Number(value.toPrecision(6)));
 
 /** Empty cell instead of the literal "undefined" for poles in exported CSV. */
@@ -413,7 +432,7 @@ export function GraphPage(): React.ReactElement {
     const workspace = useWorkspace();
 
     const [expressions, setExpressions] = useState<GraphExpression[]>(() => [
-        { id: nextId(), source: "x^2", color: PALETTE[0] ?? "#00A6A6", visible: true },
+        { id: nextId(), source: "x^2", color: PALETTE[0]!, visible: true },
     ]);
     const [ranges, setRanges] = useState<RangeFields>(DEFAULT_RANGES);
     const [parameters, setParameters] = useState<Record<string, number>>({ a: 1, b: 1, c: 1 });
@@ -464,9 +483,7 @@ export function GraphPage(): React.ReactElement {
     const parameterBounds = useMemo(() => {
         const bounds: Record<string, { min: number; max: number; step: number }> = {};
         for (const letter of PARAMETER_LETTERS) {
-            bounds[letter] = resolveParameterRange(
-                parameterRanges[letter] ?? DEFAULT_PARAMETER_RANGE,
-            );
+            bounds[letter] = resolveParameterRange(parameterRanges[letter]!);
         }
         return bounds;
     }, [parameterRanges]);
@@ -474,9 +491,8 @@ export function GraphPage(): React.ReactElement {
     const effectiveParameters = useMemo(() => {
         const next: Record<string, number> = { ...parameters };
         for (const letter of PARAMETER_LETTERS) {
-            const bounds = parameterBounds[letter];
-            if (!bounds) continue;
-            next[letter] = Math.min(Math.max(next[letter] ?? 1, bounds.min), bounds.max);
+            const bounds = parameterBounds[letter]!;
+            next[letter] = Math.min(Math.max(next[letter]!, bounds.min), bounds.max);
         }
         return next;
     }, [parameters, parameterBounds]);
@@ -492,17 +508,19 @@ export function GraphPage(): React.ReactElement {
     }, [expressions]);
 
     // Hand off expressions sent from Solve (or another section) exactly once
-    // per workspace revision.
-    const workspaceRevision = useRef<number | null>(null);
+    // per workspace revision. The handled revision survives a remount so the
+    // seed cannot overwrite edits made after it was applied.
+    const workspaceRevision = useRef<number | null>(readHandledGraphSeed());
     useEffect(() => {
         const seed = workspace.graph;
         if (!seed || seed.revision === workspaceRevision.current) return;
         workspaceRevision.current = seed.revision;
+        writeHandledGraphSeed(seed.revision);
         setExpressions(
             seed.expressions.map((source, index) => ({
                 id: nextId(),
                 source,
-                color: PALETTE[index % PALETTE.length] ?? "#00A6A6",
+                color: PALETTE[index % PALETTE.length]!,
                 visible: true,
             })),
         );
@@ -614,10 +632,22 @@ export function GraphPage(): React.ReactElement {
         const steps = 400;
         const step = (to - from) / steps;
         let sum = 0;
+        let previous: number | null = null;
         for (let index = 0; index <= steps; index += 1) {
             const y = column.evaluate(from + index * step);
+            // A pole inside the interval makes the area meaningless: report it
+            // as undefined instead of quietly summing a finite wrong value.
+            if (!Number.isFinite(y)) return null;
+            if (
+                previous !== null &&
+                Math.sign(y) !== Math.sign(previous) &&
+                Math.abs(y - previous) > 1 / Math.abs(step)
+            ) {
+                return null;
+            }
+            previous = y;
             const weight = index === 0 || index === steps ? 1 : index % 2 === 0 ? 2 : 4;
-            sum += weight * (Number.isFinite(y) ? y : 0);
+            sum += weight * y;
         }
         const area = (sum * step) / 3;
         return Number.isFinite(area) ? area : null;
@@ -626,11 +656,7 @@ export function GraphPage(): React.ReactElement {
     const curveRoots = useMemo(() => {
         const column = tableColumns[0];
         if (!parsedRange || !column) return [];
-        try {
-            return findRoots(column.evaluate, parsedRange.x[0], parsedRange.x[1], 400).slice(0, 6);
-        } catch {
-            return [];
-        }
+        return findRoots(column.evaluate, parsedRange.x[0], parsedRange.x[1], 400).slice(0, 6);
     }, [tableColumns, parsedRange]);
 
     const solveHref = useCallback(
@@ -708,9 +734,7 @@ export function GraphPage(): React.ReactElement {
                 setParameters((previous) => {
                     const next: Record<string, number> = { ...previous };
                     for (const letter of usedParameters) {
-                        const bounds =
-                            parameterBounds[letter] ??
-                            resolveParameterRange(DEFAULT_PARAMETER_RANGE);
+                        const bounds = parameterBounds[letter]!;
                         const midpoint = (bounds.min + bounds.max) / 2;
                         const amplitude = (bounds.max - bounds.min) / 2;
                         next[letter] = Number(
@@ -740,7 +764,7 @@ export function GraphPage(): React.ReactElement {
             {
                 id: nextId(),
                 source: "",
-                color: PALETTE[current.length % PALETTE.length] ?? "#00A6A6",
+                color: PALETTE[current.length % PALETTE.length]!,
                 visible: true,
             },
         ]);
@@ -751,7 +775,7 @@ export function GraphPage(): React.ReactElement {
             const next = current.filter((item) => item.id !== id);
             return next.length
                 ? next
-                : [{ id: nextId(), source: "", color: PALETTE[0] ?? "#00A6A6", visible: true }];
+                : [{ id: nextId(), source: "", color: PALETTE[0]!, visible: true }];
         });
     };
 
@@ -771,7 +795,7 @@ export function GraphPage(): React.ReactElement {
         setParameterRanges((current) => ({
             ...current,
             [letter]: {
-                ...(current[letter] ?? DEFAULT_PARAMETER_RANGE),
+                ...current[letter]!,
                 [key]: value,
             },
         }));
@@ -815,7 +839,7 @@ export function GraphPage(): React.ReactElement {
 
     const exportSvg = (container: HTMLElement | null): void => {
         try {
-            const ok = container ? downloadSvg(container, "graph.svg") : false;
+            const ok = downloadSvg(container as HTMLElement, "graph.svg");
             setExportNote(ok ? "graph.export.svg" : "graph.export.nothing");
         } catch {
             setExportNote("graph.export.graphFailed");
@@ -823,20 +847,16 @@ export function GraphPage(): React.ReactElement {
     };
 
     const exportPng = async (container: HTMLElement | null): Promise<void> => {
-        const ok = container ? await downloadPng(container, "graph.png") : false;
+        const ok = await downloadPng(container as HTMLElement, "graph.png");
         setExportNote(ok ? "graph.export.png" : "graph.export.plotFailed");
     };
 
     const exportTableCsv = (): void => {
-        if (tableColumns.length === 0) {
-            setExportNote("graph.export.tableNothing");
-            return;
-        }
         const content = toCsv(
             ["x", ...tableColumns.map((column) => column.label)],
             tableXs.map((x, index) => [
                 csvNumber(x, 4),
-                ...tableColumns.map((column) => csvNumber(column.values[index] ?? NaN, 4)),
+                ...tableColumns.map((column) => csvNumber(column.values[index]!, 4)),
             ]),
         );
         try {
@@ -972,11 +992,9 @@ export function GraphPage(): React.ReactElement {
                 {usedParameters.length > 0 ? (
                     <div className="graph-parameters">
                         {usedParameters.map((letter) => {
-                            const bounds =
-                                parameterBounds[letter] ??
-                                resolveParameterRange(DEFAULT_PARAMETER_RANGE);
-                            const fields = parameterRanges[letter] ?? DEFAULT_PARAMETER_RANGE;
-                            const value = effectiveParameters[letter] ?? 1;
+                            const bounds = parameterBounds[letter]!;
+                            const fields = parameterRanges[letter]!;
+                            const value = effectiveParameters[letter]!;
                             return (
                                 <Field
                                     key={letter}
@@ -1156,6 +1174,9 @@ export function GraphPage(): React.ReactElement {
                                             <TableRow
                                                 key={index}
                                                 tabIndex={0}
+                                                aria-label={t("graph.table.row", {
+                                                    x: formatNumber(x, 2),
+                                                })}
                                                 onMouseEnter={() => traceStore.set(x)}
                                                 onMouseLeave={() => traceStore.set(null)}
                                                 onFocus={() => traceStore.set(x)}
@@ -1164,10 +1185,7 @@ export function GraphPage(): React.ReactElement {
                                                 <TableCell>{formatNumber(x, 2)}</TableCell>
                                                 {tableColumns.map((column) => (
                                                     <TableCell key={column.id}>
-                                                        {formatNumber(
-                                                            column.values[index] ?? NaN,
-                                                            3,
-                                                        )}
+                                                        {formatNumber(column.values[index]!, 3)}
                                                     </TableCell>
                                                 ))}
                                             </TableRow>
@@ -1244,11 +1262,9 @@ export function GraphPage(): React.ReactElement {
                                         : t("graph.geometry.rectangle")
                                 }
                                 onOptionSelect={(_, data) => {
-                                    const kind = data.optionValue as ShapeKind | undefined;
-                                    if (kind === "triangle" || kind === "rectangle") {
-                                        setShapeKind(kind);
-                                        setShapePoints(defaultPoints(kind));
-                                    }
+                                    const kind = data.optionValue as ShapeKind;
+                                    setShapeKind(kind);
+                                    setShapePoints(defaultPoints(kind));
                                 }}
                             >
                                 <Option value="triangle">{t("graph.geometry.triangle")}</Option>
@@ -1389,9 +1405,7 @@ export function GraphPage(): React.ReactElement {
                                 selectedOptions={[regressionKind]}
                                 value={t(REGRESSION_LABEL_KEYS[regressionKind])}
                                 onOptionSelect={(_, data) => {
-                                    if (data.optionValue) {
-                                        setRegressionKind(data.optionValue as RegressionKind);
-                                    }
+                                    setRegressionKind(data.optionValue as RegressionKind);
                                 }}
                             >
                                 <Option value="linear">{t("graph.data.linear")}</Option>

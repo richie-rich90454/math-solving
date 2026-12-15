@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HistoryStore, type HistoryEntry } from "../src/storage/HistoryStore.js";
 import type { PageOptions, StorageBackend, StorageEntry } from "../src/storage/IndexedDBManager.js";
 import { PreferencesStore } from "../src/storage/PreferencesStore.js";
@@ -25,7 +25,8 @@ import {
     serializeSnapshot,
     validateSnapshot,
 } from "../src/storage/snapshot.js";
-import { APP_STORAGE_KEYS, eraseAllData } from "../src/storage/erase.js";
+import { APP_STORAGE_KEYS, deleteIndexedDatabase, eraseAllData } from "../src/storage/erase.js";
+import { APP_DB_NAME, LEGACY_DB_NAME } from "../src/storage/appDb.js";
 import type { PracticeSession } from "../src/types/index.js";
 
 /*
@@ -129,8 +130,47 @@ class IndexOnlyBackend extends MemoryBackend {
 }
 
 class FailingPutAllBackend extends MemoryBackend {
-    async putAll(): Promise<void> {
+    override async putAll(): Promise<void> {
         throw new Error("Storage is full.");
+    }
+}
+
+class StringFailingPutAllBackend extends MemoryBackend {
+    override async putAll(): Promise<void> {
+        throw "boom";
+    }
+}
+
+/** A backend with only the required methods: no bulk delete or bulk write. */
+class MinimalBackend implements StorageBackend {
+    #inner: MemoryBackend;
+
+    constructor(inner: MemoryBackend) {
+        this.#inner = inner;
+    }
+
+    put<T>(store: string, value: T & { id: string }): Promise<void> {
+        return this.#inner.put(store, value);
+    }
+
+    get<T>(store: string, id: string): Promise<T | undefined> {
+        return this.#inner.get(store, id);
+    }
+
+    getAll<T>(store: string): Promise<T[]> {
+        return this.#inner.getAll(store);
+    }
+
+    getPage<T>(store: string, options: PageOptions): Promise<T[]> {
+        return this.#inner.getPage(store, options);
+    }
+
+    delete(store: string, id: string): Promise<void> {
+        return this.#inner.delete(store, id);
+    }
+
+    clear(store: string): Promise<void> {
+        return this.#inner.clear(store);
     }
 }
 
@@ -236,6 +276,17 @@ describe("migrations", () => {
             { id: "a", value: 1 },
             { id: "b", value: 3 },
         ]);
+    });
+
+    it("creates indexes declared on a store plan", () => {
+        const { db, tx, stores } = fakeUpgradeDatabase();
+        applyMigrations(db, tx, 0, 1, [
+            {
+                version: 1,
+                stores: [{ name: "items", indexes: [{ name: "by_name", keyPath: "name" }] }],
+            },
+        ]);
+        expect(stores.get("items")).toEqual(new Set(["by_name"]));
     });
 });
 
@@ -387,6 +438,110 @@ describe("HistoryStore", () => {
         expect(backend.deleteManyCalls).toHaveLength(1);
         expect(backend.deleteManyCalls[0]).toHaveLength(6);
     });
+
+    it("walks every page when trimming far past the limit", async () => {
+        const backend = new MemoryBackend();
+        for (let i = 0; i < 260; i++) await backend.put("history", historyEntry(`h${i}`, i));
+        const store = new HistoryStore(backend);
+
+        await store.add("2+2", "4");
+
+        expect(await backend.getAll("history")).toHaveLength(50);
+    });
+
+    it("falls back to getAll when the index paging fails while trimming", async () => {
+        class FlakyIndexBackend extends MemoryBackend {
+            failures = 1;
+            override async getPage<T>(store: string, options: PageOptions): Promise<T[]> {
+                if (this.failures > 0) {
+                    this.failures--;
+                    throw new Error("index unavailable");
+                }
+                return super.getPage(store, options);
+            }
+        }
+        const backend = new FlakyIndexBackend();
+        for (let i = 0; i < 12; i++) await backend.put("history", historyEntry(`h${i}`, i));
+        backend.quotaFailures = 1;
+        const store = new HistoryStore(backend);
+
+        const result = await store.addWithResult("2+2", "4");
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        expect(result.trimmed).toBe(10);
+        expect(await backend.get("history", "h0")).toBeUndefined();
+    });
+
+    it("deletes trimmed entries one by one when the backend has no bulk delete", async () => {
+        const inner = new MemoryBackend();
+        for (let i = 0; i < 55; i++) await inner.put("history", historyEntry(`h${i}`, i));
+        const store = new HistoryStore(new MinimalBackend(inner));
+
+        await store.add("2+2", "4");
+
+        expect(await inner.getAll("history")).toHaveLength(50);
+        expect(await inner.get("history", "h0")).toBeUndefined();
+    });
+
+    it("reports a generic message for a non-Error write failure", async () => {
+        class ThrowingBackend extends MemoryBackend {
+            override async put(): Promise<void> {
+                throw "boom";
+            }
+        }
+        const result = await new HistoryStore(new ThrowingBackend()).addWithResult("1", "1");
+        expect(result).toEqual({ ok: false, reason: "error", error: "The write failed." });
+    });
+
+    it("ignores a null history record", async () => {
+        const backend = new MemoryBackend();
+        backend.data.set("history", new Map([["null", null]]));
+        expect(await new HistoryStore(backend).list()).toEqual([]);
+    });
+
+    it("removes and clears entries", async () => {
+        const backend = new MemoryBackend();
+        await backend.put("history", historyEntry("a", 1));
+        await backend.put("history", historyEntry("b", 2));
+        const store = new HistoryStore(backend);
+        await store.remove("a");
+        expect(await backend.getAll("history")).toHaveLength(1);
+        await store.clear();
+        expect(await backend.getAll("history")).toEqual([]);
+    });
+
+    it("reports the message of a non-quota Error", async () => {
+        class FailingBackend extends MemoryBackend {
+            override async put(): Promise<void> {
+                throw new Error("disk on fire");
+            }
+        }
+        const result = await new HistoryStore(new FailingBackend()).addWithResult("1", "1");
+        expect(result).toEqual({ ok: false, reason: "error", error: "disk on fire" });
+    });
+
+    it("orders duplicate index rows deterministically", async () => {
+        class DuplicateTieBackend extends MemoryBackend {
+            override async getPage<T>(store: string, options: PageOptions): Promise<T[]> {
+                const rows = await super.getPage<T>(store, options);
+                return options.lower !== undefined && options.upper !== undefined
+                    ? [...rows, ...rows]
+                    : rows;
+            }
+        }
+        const backend = new DuplicateTieBackend();
+        for (const [id, createdAt] of [
+            ["a", 5],
+            ["b", 4],
+            ["c", 4],
+            ["d", 4],
+            ["e", 3],
+        ] as const) {
+            await backend.put("history", historyEntry(id, createdAt));
+        }
+        const page = await new HistoryStore(backend).page(2, { createdAt: 4, id: "e" });
+        expect(page.entries.map((entry) => entry.id)).toEqual(["d", "d"]);
+    });
 });
 
 describe("snapshots", () => {
@@ -480,6 +635,43 @@ describe("snapshots", () => {
         expect(validateSnapshot([]).ok).toBe(false);
     });
 
+    it("rejects a non-number version or exportedAt", () => {
+        const version = validateSnapshot({ version: "1" });
+        expect(version.ok).toBe(false);
+        if (version.ok) return;
+        expect(version.errors).toContain("version must be a number.");
+
+        const exported = validateSnapshot({ exportedAt: "today" });
+        expect(exported.ok).toBe(false);
+        if (exported.ok) return;
+        expect(exported.errors).toContain("exportedAt must be a number.");
+    });
+
+    it("rejects invalid sessions, problems, preferences and history records", () => {
+        expect(validateSnapshot({ sessions: [null] }).ok).toBe(false);
+        expect(
+            validateSnapshot({ sessions: [{ id: "s", date: 1, score: 2, problems: "x" }] }).ok,
+        ).toBe(false);
+        expect(
+            validateSnapshot({
+                sessions: [
+                    { id: "s", date: 1, score: 2, problems: [{ problemId: 1, correct: true }] },
+                ],
+            }).ok,
+        ).toBe(false);
+        expect(validateSnapshot({ preferences: [{ id: "u" }] }).ok).toBe(false);
+        expect(validateSnapshot({ history: [{ id: "h" }] }).ok).toBe(false);
+    });
+
+    it("keeps default metadata when creating a snapshot", () => {
+        const snapshot = createSnapshot({ history: [], sessions: [], preferences: [] });
+        expect(snapshot.version).toBe(1);
+        expect(typeof snapshot.exportedAt).toBe("number");
+        expect(
+            createSnapshot({ history: [], sessions: [], preferences: [], version: 2 }).version,
+        ).toBe(2);
+    });
+
     it("rejects collections above the record cap with a clear reason", async () => {
         const history = Array.from({ length: MAX_SNAPSHOT_RECORDS + 1 }, (_, i) =>
             historyEntry(`h${i}`, i),
@@ -527,6 +719,51 @@ describe("snapshots", () => {
         expect([...target.data.values()].every((bucket) => bucket.size === 0)).toBe(true);
     });
 
+    it("imports one record at a time when the backend has no bulk write", async () => {
+        const inner = new MemoryBackend();
+        const snapshot = serializeSnapshot(
+            createSnapshot({
+                history: [historyEntry("h1", 1)],
+                sessions: [session],
+                preferences: [preferences],
+            }),
+        );
+        const result = await importSnapshot(new MinimalBackend(inner), snapshot);
+        expect(result.ok).toBe(true);
+        expect(await inner.getAll("history")).toHaveLength(1);
+        expect(await inner.getAll("sessions")).toHaveLength(1);
+        expect(await inner.getAll("preferences")).toHaveLength(1);
+    });
+
+    it("reports a generic import failure for a non-Error", async () => {
+        const snapshot = serializeSnapshot(
+            createSnapshot({ history: [historyEntry("h1", 1)], sessions: [], preferences: [] }),
+        );
+        expect(await importSnapshot(new StringFailingPutAllBackend(), snapshot)).toEqual({
+            ok: false,
+            errors: ["Import failed."],
+        });
+    });
+
+    it("keeps current records that are newer than the import", () => {
+        const merged = mergeSnapshot(
+            {
+                history: [historyEntry("h1", 10)],
+                sessions: [{ ...session, date: 20 }],
+                preferences: [preferences],
+            },
+            createSnapshot({
+                history: [historyEntry("h1", 5)],
+                sessions: [{ ...session, date: 5 }],
+                preferences: [{ ...preferences, theme: "light" }],
+            }),
+        );
+        expect(merged.stats.history).toEqual({ added: 0, updated: 0, kept: 1 });
+        expect(merged.stats.sessions).toEqual({ added: 0, updated: 0, kept: 1 });
+        expect(merged.stats.preferences).toEqual({ added: 0, updated: 1, kept: 0 });
+        expect(merged.preferences[0]?.theme).toBe("light");
+    });
+
     it("backs up and restores through the JSON helpers", async () => {
         const source = new MemoryBackend();
         await source.put("history", historyEntry("h1", 1));
@@ -542,51 +779,152 @@ describe("snapshots", () => {
         expect(await target.getAll("sessions")).toHaveLength(1);
         expect(await target.getAll("preferences")).toHaveLength(1);
     });
+
+    it("trims an oversized history import to the store cap with a warning", async () => {
+        const target = new MemoryBackend();
+        const history = Array.from({ length: 60 }, (_, i) => historyEntry(`h${i}`, i));
+        const result = await importSnapshot(target, JSON.stringify({ history }));
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        expect(result.warnings[0]).toContain("trimmed to the newest 50");
+        const stored = await target.getAll<HistoryEntry>("history");
+        expect(stored).toHaveLength(50);
+        expect(stored.map((entry) => entry.id)).not.toContain("h0");
+    });
 });
 
 describe("eraseAllData", () => {
-    it("clears the injected stores and removes every app storage key", async () => {
+    it("clears the injected stores, deletes the legacy database and empties both storages", async () => {
         const db = new MemoryBackend();
         await db.put("history", historyEntry("h1", 1));
-        const removed: string[] = [];
+        const cleared = vi.fn();
+        const sessionCleared = vi.fn();
         const deleted: string[] = [];
 
         await eraseAllData({
             db,
-            storage: { removeItem: (key) => void removed.push(key) },
+            storage: { clear: cleared },
+            session: { clear: sessionCleared },
             deleteDatabase: async (name) => void deleted.push(name),
         });
 
         expect(await db.getAll("history")).toEqual([]);
-        expect(removed).toEqual([...APP_STORAGE_KEYS]);
-        expect(deleted).toEqual([]);
+        // The legacy database would otherwise be copied back on the next start.
+        expect(deleted).toEqual([LEGACY_DB_NAME]);
+        expect(cleared).toHaveBeenCalledTimes(1);
+        expect(sessionCleared).toHaveBeenCalledTimes(1);
     });
 
-    it("deletes the whole database when no backend is injected", async () => {
+    it("deletes the whole app database as well when no backend is injected", async () => {
         const deleted: string[] = [];
-
         await eraseAllData({
-            storage: { removeItem: () => {} },
+            storage: { clear() {} },
+            session: { clear() {} },
             deleteDatabase: async (name) => void deleted.push(name),
         });
-
-        expect(deleted).toEqual(["kalveriel"]);
+        expect(deleted).toEqual([APP_DB_NAME, LEGACY_DB_NAME]);
     });
 
-    it("keeps erasing storage keys when one removal throws", async () => {
-        const removed: string[] = [];
-
+    it("still clears the storages when the legacy deletion fails", async () => {
+        const cleared = vi.fn();
+        const sessionCleared = vi.fn();
         await eraseAllData({
+            db: new MemoryBackend(),
+            storage: { clear: cleared },
+            session: { clear: sessionCleared },
+            deleteDatabase: async () => {
+                throw new Error("blocked");
+            },
+        });
+        expect(cleared).toHaveBeenCalled();
+        expect(sessionCleared).toHaveBeenCalled();
+    });
+
+    it("keeps clearing the other storage when one clear throws", async () => {
+        const sessionCleared = vi.fn();
+        await eraseAllData({
+            db: new MemoryBackend(),
             storage: {
-                removeItem: (key) => {
-                    if (key === APP_STORAGE_KEYS[0]) throw new Error("blocked");
-                    removed.push(key);
+                clear: () => {
+                    throw new Error("blocked");
                 },
             },
+            session: { clear: sessionCleared },
             deleteDatabase: async () => {},
         });
+        expect(sessionCleared).toHaveBeenCalled();
+    });
 
-        expect(removed).toHaveLength(APP_STORAGE_KEYS.length - 1);
+    it("uses the real storages by default", async () => {
+        localStorage.setItem("a", "1");
+        sessionStorage.setItem("b", "2");
+        await eraseAllData({ db: new MemoryBackend(), deleteDatabase: async () => {} });
+        expect(localStorage.length).toBe(0);
+        expect(sessionStorage.length).toBe(0);
+    });
+
+    it("deletes an IndexedDB database through the request callbacks", async () => {
+        const requests: {
+            onsuccess?: () => void;
+            onerror?: () => void;
+            onblocked?: () => void;
+            error?: Error;
+        }[] = [];
+        Object.defineProperty(globalThis, "indexedDB", {
+            configurable: true,
+            value: {
+                deleteDatabase: () => {
+                    const request = {};
+                    requests.push(request);
+                    return request;
+                },
+            },
+        });
+        try {
+            const ok = deleteIndexedDatabase("a");
+            requests[0]?.onsuccess?.();
+            await expect(ok).resolves.toBeUndefined();
+
+            const blocked = deleteIndexedDatabase("b");
+            requests[1]?.onblocked?.();
+            await expect(blocked).resolves.toBeUndefined();
+
+            const failed = deleteIndexedDatabase("c");
+            requests[2]!.error = new Error("cannot delete");
+            requests[2]?.onerror?.();
+            await expect(failed).rejects.toThrow("cannot delete");
+
+            const generic = deleteIndexedDatabase("d");
+            requests[3]?.onerror?.();
+            await expect(generic).rejects.toThrow("Could not delete the database.");
+        } finally {
+            Reflect.deleteProperty(globalThis, "indexedDB");
+        }
+    });
+
+    it("survives storages that cannot be accessed", async () => {
+        const local = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+        const session = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+        Object.defineProperty(globalThis, "localStorage", {
+            configurable: true,
+            get() {
+                throw new Error("blocked");
+            },
+        });
+        Object.defineProperty(globalThis, "sessionStorage", {
+            configurable: true,
+            get() {
+                throw new Error("blocked");
+            },
+        });
+        try {
+            await expect(
+                eraseAllData({ db: new MemoryBackend(), deleteDatabase: async () => {} }),
+            ).resolves.toBeUndefined();
+        } finally {
+            if (local) Object.defineProperty(globalThis, "localStorage", local);
+            if (session) Object.defineProperty(globalThis, "sessionStorage", session);
+        }
     });
 });
 
@@ -631,6 +969,19 @@ describe("PreferencesStore", () => {
     it("ignores corrupted saved values", async () => {
         const backend = new MemoryBackend();
         await backend.put("preferences", { id: "user", theme: 42, fontSize: "big" });
+        expect(await new PreferencesStore(backend).load()).toBeUndefined();
+    });
+
+    it("saves and reloads preferences", async () => {
+        const backend = new MemoryBackend();
+        const store = new PreferencesStore(backend);
+        await store.save({ id: "user", theme: "light", fontSize: 14 });
+        expect(await store.load()).toEqual({ theme: "light", fontSize: 14 });
+    });
+
+    it("rejects a non-finite font size", async () => {
+        const backend = new MemoryBackend();
+        await backend.put("preferences", { id: "user", theme: "light", fontSize: Infinity });
         expect(await new PreferencesStore(backend).load()).toBeUndefined();
     });
 });

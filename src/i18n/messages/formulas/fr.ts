@@ -9,6 +9,7 @@ export default {
     "favorites.only": "Favoris uniquement",
     "view.cards": "Cartes",
     "view.sheet": "Tableau",
+    "view.label": "Affichage",
     compact: "Compact",
     "count.inCategory": "{count} formules dans {category}",
     "count.allCategories": "{count} formules, toutes catégories confondues",

@@ -92,7 +92,6 @@ const SINGLE_LETTER = /^\p{L}$/u;
 const OPERATOR_RUN = /^[+\-−=<>≤≥≠±·×÷/().,|'′″°%²³⁴⁵⁶⁷⁸⁹⁰¹⁻⁺√]+$/u;
 
 function isMathToken(token: string): boolean {
-    if (MATH_MARKER.test(token)) return true;
     if (SINGLE_LETTER.test(token)) return true;
     if (/\d/.test(token)) return true;
     return OPERATOR_RUN.test(token);
@@ -445,7 +444,7 @@ function convertLatex(src: string): string {
     let out = "";
     let i = 0;
     while (i < src.length) {
-        const ch = src[i] ?? "";
+        const ch = src[i]!;
         if (ch === "\\") {
             const command = /^\\([a-zA-Z]+)/.exec(src.slice(i));
             if (!command) {

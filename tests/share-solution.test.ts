@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SolverEngine } from "../src/engine/SolverEngine.js";
 import {
     checkWork,
     decodeShare,
@@ -135,5 +136,37 @@ describe("checkWork", () => {
 
     it("accepts every real root of an equation", () => {
         expect(checkWork("x^2 = 4", ["x = 2", "x = -2"]).valid).toBe(true);
+    });
+
+    it("accepts equal expressions that normalize to the same text", () => {
+        const engine = {
+            solve: (expression: string) =>
+                expression === "(2x) - (2*x)"
+                    ? { expression, raw: "", steps: [], error: "cannot" }
+                    : expression === "2x"
+                      ? { expression, raw: "2x", steps: [] }
+                      : { expression, raw: "2X", steps: [] },
+        } as unknown as SolverEngine;
+        expect(checkWork("2*x", ["2x"], engine).checks[0]?.ok).toBe(true);
+    });
+
+    it("exposes reason keys and localizes them with a translator", () => {
+        const translate = (key: string, params?: Record<string, string>): string =>
+            params?.line ? `${key}:${params.line}` : key;
+        const result = checkWork("2x + 3 = 7", ["(x = 2", "x = 5"], undefined, translate);
+        expect(result.checks[0]).toMatchObject({
+            reasonKey: "shell.work.unbalanced",
+            reason: "shell.work.unbalanced",
+        });
+        expect(result.checks[1]).toMatchObject({
+            reasonKey: "shell.work.notSolution",
+            reasonParams: { line: "x = 5" },
+            reason: "shell.work.notSolution:x = 5",
+        });
+        // An engine error has no static key, so it is shown as-is.
+        const engine = {
+            solve: () => ({ raw: "", steps: [], error: "bad syntax" }),
+        } as unknown as SolverEngine;
+        expect(checkWork("2", ["x"], engine, translate).checks[0]?.reason).toBe("bad syntax");
     });
 });

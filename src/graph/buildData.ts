@@ -26,7 +26,7 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
         if (!expression.visible || !expression.source.trim()) continue;
         const parsed = parseExpression(expression.source);
         if (parsed.error) {
-            errors.push(parsed.errorKey ?? "graph.error.invalidExpression");
+            errors.push(parsed.errorKey!);
             continue;
         }
         if (!parsed.primary) continue;
@@ -105,7 +105,7 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
                     shading.push({
                         fn: parsed.primary,
                         orientation: "none",
-                        less: parsed.less ?? true,
+                        less: parsed.less,
                         color,
                         scope,
                     });
@@ -123,11 +123,10 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
                 shading.push({
                     fn: parsed.primary,
                     orientation: parsed.orientation,
+                    less: parsed.less,
                     color,
                     scope,
                 });
-                break;
-            default:
                 break;
         }
     }

@@ -217,7 +217,6 @@ export function summarizeFeatures(
                     const r = polar.evaluate(theta);
                     const x = r * Math.cos(theta);
                     const y = r * Math.sin(theta);
-                    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
                     const labelX = formatNumber(x, 2);
                     const labelY = formatNumber(y, 2);
                     summary.intersections.push(

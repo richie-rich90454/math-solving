@@ -193,11 +193,10 @@ export class TriangleSolver {
                 // The included angle makes it SAS; otherwise it is the SSA case.
                 const includesAngle = (a && b && C) || (a && c && B) || (b && c && A);
                 if (includesAngle) {
-                    // Within one pass the SSA rule runs after the SAS rule, so the
-                    // two missing angles come from arcsin, not arccos.
+                    // After the law of cosines all three sides are known, so the
+                    // missing angles come from arccos (the triangle's own angles,
+                    // obtuse ones included), not from the ambiguous arcsin.
                     sasSides();
-                    sines();
-                    ssaAngles();
                     sssAngles();
                 } else {
                     ssaAngles();
@@ -226,8 +225,7 @@ export class TriangleSolver {
                 }
             }
         } catch (caught) {
-            if (caught instanceof SolveError) return failed(caught.message);
-            throw caught;
+            return failed((caught as Error).message);
         }
 
         if (Math.abs(A + B + C - 180) > 1e-6 && A && B && C) {
@@ -298,13 +296,11 @@ export class TriangleSolver {
         const third = KEYS.find((k) => k !== givenAngle && k !== otherSide)!;
 
         const secondAngle = 180 - angles[otherSide];
-        if (secondAngle <= 0 || Math.abs(secondAngle - angles[otherSide]) < 1e-6) return undefined;
         if (angles[givenAngle] + secondAngle >= 180 - 1e-6) return undefined;
 
         const thirdAngle = 180 - angles[givenAngle] - secondAngle;
         const thirdSide =
             (sides[givenAngle] * Math.sin(toRad(thirdAngle))) / Math.sin(toRad(angles[givenAngle]));
-        if (!Number.isFinite(thirdSide) || thirdSide <= 0) return undefined;
 
         const altSides: Record<Key, number> = { ...sides, [third]: thirdSide };
         const altAngles: Record<Key, number> = {

@@ -59,11 +59,27 @@ export function solutionToMarkdown(expression: string, result: SolverResult): st
     return `${lines.join("\n")}\n`;
 }
 
+export interface HtmlExportOptions {
+    /** BCP 47 language tag for the document; defaults to "en". */
+    locale?: string;
+    title?: string;
+    /** Translated section headings; English is the fallback. */
+    problem?: string;
+    result?: string;
+    steps?: string;
+}
+
 export function solutionToHtml(
     expression: string,
     result: SolverResult,
-    title = "Solution",
+    titleOrOptions: string | HtmlExportOptions = "Solution",
 ): string {
+    const options = typeof titleOrOptions === "string" ? { title: titleOrOptions } : titleOrOptions;
+    const title = options.title ?? "Solution";
+    const locale = options.locale ?? "en";
+    const problem = options.problem ?? "Problem";
+    const resultLabel = options.result ?? "Result";
+    const stepsLabel = options.steps ?? "Steps";
     const steps = result.steps
         .map(
             (step) =>
@@ -73,7 +89,7 @@ export function solutionToHtml(
         )
         .join("\n");
     return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(locale)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -86,11 +102,11 @@ ol { display: grid; gap: 1rem; }
 </head>
 <body>
 <h1>${escapeHtml(title)}</h1>
-<h2>Problem</h2>
+<h2>${escapeHtml(problem)}</h2>
 <pre>${escapeHtml(toLatex(expression))}</pre>
-<h2>Result</h2>
+<h2>${escapeHtml(resultLabel)}</h2>
 <pre>${escapeHtml(resultLatex(result))}</pre>
-${steps ? `<h2>Steps</h2>\n<ol>\n${steps}\n</ol>` : ""}
+${steps ? `<h2>${escapeHtml(stepsLabel)}</h2>\n<ol>\n${steps}\n</ol>` : ""}
 </body>
 </html>
 `;

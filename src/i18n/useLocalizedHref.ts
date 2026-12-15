@@ -10,5 +10,5 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
  */
 export function useLocalizedHref(): (path: string) => string {
     const { locale } = useI18n();
-    return useCallback((path: string) => `${BASE}${localePath(locale, path)}` || "/", [locale]);
+    return useCallback((path: string) => `${BASE}${localePath(locale, path)}`, [locale]);
 }

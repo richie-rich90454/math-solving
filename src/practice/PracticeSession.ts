@@ -25,22 +25,22 @@ function clean(s: string): string {
         .replace(/\+c$/, "");
 }
 
+function numericResult(result: { raw: string; error?: string }): number | null {
+    if (result.error) return null;
+    return parseFloat(result.raw);
+}
+
 function evaluate(expr: string): number | null {
     let e = clean(expr);
     if (!e) return null;
     e = e.replace(/√\s*(\d+(?:\.\d+)?)/g, "sqrt($1)");
     for (let i = 0; i < 8 && /sqrt\(/i.test(e); i++) {
-        const next = e.replace(/sqrt\(([^()]*)\)/gi, (_, inner: string) => {
+        e = e.replace(/sqrt\(([^()]*)\)/gi, (_, inner: string) => {
             const v = evaluate(inner);
             return v === null ? "NaN" : String(Math.sqrt(v));
         });
-        if (next === e) break;
-        e = next;
     }
-    const r = arithmetic.solve(e);
-    if (r.error) return null;
-    const n = parseFloat(r.raw);
-    return Number.isFinite(n) ? n : null;
+    return numericResult(arithmetic.solve(e));
 }
 
 function splitAnswers(s: string): string[] {
@@ -178,16 +178,22 @@ export class PracticeSessionManager {
     getMistakes(): { problem: PracticeProblem; index: number; answer: string }[] {
         return this.#answers.flatMap((answer) => {
             if (answer.correct) return [];
-            const problem = this.#problems[answer.index];
-            return problem ? [{ problem, index: answer.index + 1, answer: answer.answer }] : [];
+            return [
+                {
+                    problem: this.#problems[answer.index]!,
+                    index: answer.index + 1,
+                    answer: answer.answer,
+                },
+            ];
         });
     }
 
     getResults(): { problem: PracticeProblem; correct: boolean; answer: string }[] {
-        return this.#answers.flatMap((entry) => {
-            const problem = this.#problems[entry.index];
-            return problem ? [{ problem, correct: entry.correct, answer: entry.answer }] : [];
-        });
+        return this.#answers.map((entry) => ({
+            problem: this.#problems[entry.index]!,
+            correct: entry.correct,
+            answer: entry.answer,
+        }));
     }
 
     async finish(): Promise<PracticeSession> {
@@ -243,7 +249,6 @@ export class PracticeSessionManager {
     }
 
     async #symbolicEqual(user: string, answer: string): Promise<boolean> {
-        if (!user || !answer) return false;
         try {
             const Algebrite = await loadAlgebrite();
             const diff = String(Algebrite.run(`simplify((${user}) - (${answer}))`));

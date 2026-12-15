@@ -55,6 +55,7 @@ export default {
     "table.traceHint": "Survolez une ligne ou le graphique pour suivre les valeurs.",
     "table.empty": "Rien à tabuler.",
     "table.x": "x",
+    "table.row": "Ligne à x = {x}",
     "trace.lock": "Verrouiller le suivi",
     "trace.unlock": "Déverrouiller le suivi",
     solveRoots: "Résoudre les racines de cette courbe",

@@ -64,7 +64,7 @@ export function explainProblem(problem: PracticeProblem, t?: ProblemTranslator):
                 source: "solver",
                 steps: result.steps.map((step) => ({
                     description: step.description,
-                    latex: step.latex || step.expression,
+                    latex: step.latex,
                 })),
             };
         }

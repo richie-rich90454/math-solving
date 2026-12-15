@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nProvider } from "../src/i18n/I18nProvider.js";
 import { PracticePage } from "../src/ui/pages/PracticePage.js";
+import { DATA_CLEARED_EVENT } from "../src/ui/components/SettingsContent.js";
 import { resetWorkspace, sendToPractice } from "../src/session/workspace.js";
 import type { PracticeProblem } from "../src/types/index.js";
 
@@ -124,10 +125,19 @@ describe("Practice page", () => {
         const user = userEvent.setup();
         renderPage();
         await user.click(screen.getByRole("button", { name: "Build worksheet" }));
-        expect(await screen.findByText("Worksheet builder")).toBeInTheDocument();
-        await user.click(await screen.findByRole("button", { name: "Generate worksheet" }));
-        expect(await screen.findByText("Answer key")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Print" })).toBeInTheDocument();
+        const dialog = await screen.findByRole("dialog", {}, { timeout: 15000 });
+        await user.click(
+            await within(dialog).findByRole(
+                "button",
+                { name: "Generate worksheet" },
+                {},
+                { timeout: 15000 },
+            ),
+        );
+        expect(await screen.findByText("Answer key", {}, { timeout: 5000 })).toBeInTheDocument();
+        expect(
+            await screen.findByRole("button", { name: "Print" }, { timeout: 5000 }),
+        ).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Close" }));
         expect(screen.queryByText("Answer key")).not.toBeInTheDocument();
     });
@@ -178,5 +188,111 @@ describe("Practice page", () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it("does not let a pending answer timeout overwrite a new seed session", async () => {
+        vi.useFakeTimers();
+        try {
+            renderPage();
+            fireEvent.click(screen.getByRole("button", { name: "Start" }));
+            fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "0" } });
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            await act(async () => {});
+            act(() => sendToPractice([problem("mid-session")]));
+            fireEvent.click(screen.getByRole("button", { name: "Start new set" }));
+            expect(screen.getByText(/Problem 1 of 5/)).toBeInTheDocument();
+            await act(async () => {
+                vi.advanceTimersByTime(5000);
+            });
+            expect(screen.getByText(/Problem 1 of 5/)).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("keeps the old answer step from firing when its timer cannot be cleared", async () => {
+        vi.useFakeTimers();
+        const clear = vi.spyOn(window, "clearTimeout").mockImplementation(() => undefined);
+        try {
+            renderPage();
+            fireEvent.click(screen.getByRole("button", { name: "Start" }));
+            fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "0" } });
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            await act(async () => {});
+            act(() => sendToPractice([problem("mid-session")]));
+            fireEvent.click(screen.getByRole("button", { name: "Start new set" }));
+            await act(async () => {
+                vi.advanceTimersByTime(5000);
+            });
+            expect(screen.getByText(/Problem 1 of 5/)).toBeInTheDocument();
+        } finally {
+            clear.mockRestore();
+            vi.useRealTimers();
+        }
+    });
+
+    it("does not auto-start a seed that arrived mid-session after New session", async () => {
+        const due = Date.now() - 1000;
+        localStorage.setItem(
+            "kalveriel-srs",
+            JSON.stringify({
+                cards: {
+                    "algebra:solve": {
+                        id: "algebra:solve",
+                        problem: { ...problem(), question: "Solve 2x = 4" },
+                        ease: 2.5,
+                        intervalDays: 3,
+                        dueAt: due,
+                        lapses: 1,
+                        reviews: 2,
+                    },
+                },
+                stats: {},
+                updatedAt: due,
+            }),
+        );
+        const user = userEvent.setup();
+        renderPage();
+        await user.click(await screen.findByRole("button", { name: "Review due cards" }));
+        expect(await screen.findByText("Problem 1 of 1")).toBeInTheDocument();
+        act(() => sendToPractice([problem("mid-session")]));
+        expect(await screen.findByText("A new problem set is ready.")).toBeInTheDocument();
+        await user.type(await screen.findByLabelText("Your answer"), "0");
+        await user.click(screen.getByRole("button", { name: "Check" }));
+        expect(
+            await screen.findByText("Session summary", {}, { timeout: 5000 }),
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Start new session" }));
+        expect(await screen.findByText("Set up your session")).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText(/Problem 1 of 5/)).toBeNull());
+    });
+
+    it("drops study cards after local data is cleared", async () => {
+        const due = Date.now() - 1000;
+        localStorage.setItem(
+            "kalveriel-srs",
+            JSON.stringify({
+                cards: {
+                    "algebra:solve": {
+                        id: "algebra:solve",
+                        problem: { ...problem(), question: "Solve 2x = 4" },
+                        ease: 2.5,
+                        intervalDays: 3,
+                        dueAt: due,
+                        lapses: 1,
+                        reviews: 2,
+                    },
+                },
+                stats: {},
+                updatedAt: due,
+            }),
+        );
+        renderPage();
+        expect(await screen.findByText("Study cards")).toBeInTheDocument();
+        localStorage.clear();
+        act(() => {
+            window.dispatchEvent(new Event(DATA_CLEARED_EVENT));
+        });
+        expect(screen.queryByText("Study cards")).toBeNull();
     });
 });

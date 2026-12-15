@@ -73,19 +73,10 @@ export function solveDilution(input: DilutionInput): DilutionResult {
     const provided = [c1, v1, c2, v2].filter((value) => value !== undefined).length;
     if (provided !== 3) throw new Error("Fill in exactly three of C1, V1, C2, and V2.");
 
-    if (c1 !== undefined && v1 !== undefined && c2 !== undefined) {
-        return { c1, v1, c2, v2: (c1 * v1) / c2 };
-    }
-    if (c1 !== undefined && v1 !== undefined && v2 !== undefined) {
-        return { c1, v1, c2: (c1 * v1) / v2, v2 };
-    }
-    if (c1 !== undefined && c2 !== undefined && v2 !== undefined) {
-        return { c1, v1: (c2 * v2) / c1, c2, v2 };
-    }
-    if (v1 !== undefined && c2 !== undefined && v2 !== undefined) {
-        return { c1: (c2 * v2) / v1, v1, c2, v2 };
-    }
-    throw new Error("Fill in exactly three of C1, V1, C2, and V2.");
+    if (c1 === undefined) return { c1: (c2! * v2!) / v1!, v1: v1!, c2: c2!, v2: v2! };
+    if (v1 === undefined) return { c1, v1: (c2! * v2!) / c1, c2: c2!, v2: v2! };
+    if (c2 === undefined) return { c1, v1, c2: (c1 * v1) / v2!, v2: v2! };
+    return { c1, v1, c2, v2: (c1 * v1) / c2 };
 }
 
 /** Solves the ideal gas law p·V = n·R·T for the one value left empty. */
@@ -100,19 +91,10 @@ export function idealGas(input: IdealGasInput): IdealGasState {
         throw new Error("Fill in exactly three of pressure, volume, amount, and temperature.");
     }
 
-    if (p === undefined && v !== undefined && n !== undefined && t !== undefined) {
-        return { p: (n * GAS_CONSTANT * t) / v, v, n, t };
-    }
-    if (v === undefined && p !== undefined && n !== undefined && t !== undefined) {
-        return { p, v: (n * GAS_CONSTANT * t) / p, n, t };
-    }
-    if (n === undefined && p !== undefined && v !== undefined && t !== undefined) {
-        return { p, v, n: (p * v) / (GAS_CONSTANT * t), t };
-    }
-    if (t === undefined && p !== undefined && v !== undefined && n !== undefined) {
-        return { p, v, n, t: (p * v) / (n * GAS_CONSTANT) };
-    }
-    throw new Error("Fill in exactly three of pressure, volume, amount, and temperature.");
+    if (p === undefined) return { p: (n! * GAS_CONSTANT * t!) / v!, v: v!, n: n!, t: t! };
+    if (v === undefined) return { p, v: (n! * GAS_CONSTANT * t!) / p, n: n!, t: t! };
+    if (n === undefined) return { p, v, n: (p * v) / (GAS_CONSTANT * t!), t: t! };
+    return { p, v, n, t: (p * v) / (n * GAS_CONSTANT) };
 }
 
 export function phFromHydrogen(concentration: number): number {

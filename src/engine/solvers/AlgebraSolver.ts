@@ -64,8 +64,8 @@ export class AlgebraSolver {
 
     #solveEquation(eq: string, steps: SolutionStep[], inputLatex: string): SolverResult {
         const [left, right] = eq.split("=");
-        const lhs = left?.trim() ?? "0";
-        const rhs = right?.trim() ?? "0";
+        const lhs = left!.trim();
+        const rhs = right!.trim();
 
         // Identify identities and contradictions from coefficients before any
         // CAS call. The branch only fires when Algebrite's simplify would have
@@ -82,13 +82,16 @@ export class AlgebraSolver {
                     steps,
                 );
                 if (numeric) {
-                    return {
+                    const result: SolverResult = {
                         expression: eq,
                         latex: inputLatex,
                         resultLatex: toLatex(numeric),
                         steps,
                         raw: numeric,
                     };
+                    const warnings = this.#domainWarnings(eq);
+                    if (warnings.length > 0) result.warnings = warnings;
+                    return result;
                 }
             }
         }
@@ -150,8 +153,7 @@ export class AlgebraSolver {
 
         const degree = this.#maxDegree(polyExpr);
         if (degree > MAX_SOLVE_DEGREE) {
-            const numeric =
-                degree <= MAX_NUMERIC_DEGREE ? this.#numericFromExpression(polyExpr, steps) : null;
+            const numeric = this.#numericFromExpression(polyExpr, steps);
             if (numeric) {
                 return {
                     expression: eq,
@@ -192,13 +194,16 @@ export class AlgebraSolver {
 
         const numeric = this.#numericTranscendental(polyExpr, steps);
         if (numeric) {
-            return {
+            const result: SolverResult = {
                 expression: eq,
                 latex: inputLatex,
                 resultLatex: toLatex(numeric),
                 steps,
                 raw: numeric,
             };
+            const warnings = this.#domainWarnings(eq);
+            if (warnings.length > 0) result.warnings = warnings;
+            return result;
         }
 
         const solved = this.#safeAlg(`simplify(${simpExpr})`);
@@ -234,7 +239,9 @@ export class AlgebraSolver {
 
         const isIdentity = difference.every((value) => value === 0);
         const constant = difference.length === 1 ? difference[0]! : NaN;
-        const isContradiction = !isIdentity && Number.isInteger(constant) && constant !== 0;
+        // Any nonzero variable-free residual is a contradiction, not just an
+        // integer one: x + 1/2 = x reduces to 1/2 = 0.
+        const isContradiction = !isIdentity && difference.length === 1 && constant !== 0;
         if (!isIdentity && !isContradiction) return null;
 
         steps.push({
@@ -296,8 +303,8 @@ export class AlgebraSolver {
         const cubicNoConst = c.match(/^x\^3\s*([+-])\s*(\d+)\*?x\^2\s*([+-])\s*(\d+)\*?x$/);
         if (cubicNoConst) {
             const [, sA, aStr, sB, bStr] = cubicNoConst;
-            const a = parseFloat((sA ?? "+") + aStr) || 0;
-            const b = parseFloat((sB ?? "+") + bStr) || 0;
+            const a = parseFloat(sA! + aStr);
+            const b = parseFloat(sB! + bStr);
             return this.#buildFactorResult(
                 c,
                 "x",
@@ -312,8 +319,8 @@ export class AlgebraSolver {
         if (cubicCoefNoConst) {
             const [, coeffStr, sA, aStr, sB, bStr] = cubicCoefNoConst;
             const coeff = parseFloat(coeffStr!) || 1;
-            const a = parseFloat((sA ?? "+") + aStr) || 0;
-            const b = parseFloat((sB ?? "+") + bStr) || 0;
+            const a = parseFloat(sA! + aStr);
+            const b = parseFloat(sB! + bStr);
             return this.#buildFactorResult(
                 c,
                 `${coeff}x`,
@@ -327,9 +334,9 @@ export class AlgebraSolver {
         );
         if (quarticNoConst) {
             const [, sA, aStr, sB, bStr, sC, cStr] = quarticNoConst;
-            const a = parseFloat((sA ?? "+") + aStr) || 0;
-            const b = parseFloat((sB ?? "+") + bStr) || 0;
-            const c2 = parseFloat((sC ?? "+") + cStr) || 0;
+            const a = parseFloat(sA! + aStr);
+            const b = parseFloat(sB! + bStr);
+            const c2 = parseFloat(sC! + cStr);
             return this.#buildFactorResult(
                 c,
                 "x",
@@ -347,17 +354,25 @@ export class AlgebraSolver {
         inner: string,
         parentSteps: SolutionStep[],
     ): SolverResult {
+        // Display form: drop a unit coefficient and multiplication signs, then
+        // space the operators between terms ("1x(2*x-1)" -> "x(2x - 1)").
+        const displayFactor = factor.replace(/^1(?=x)/, "");
+        const displayInner = inner
+            .replace(/\*/g, "")
+            .replace(/(?<=[\w)])([+-])(?=[\w(])/g, " $1 ")
+            .trim();
+        const shown = `${displayFactor}(${displayInner})`;
         const altSteps: SolutionStep[] = [];
-        const factoredLatex = `${factor} \\cdot (${toLatex(inner)}) = 0`;
+        const factoredLatex = `${displayFactor} \\cdot (${toLatex(inner)}) = 0`;
         altSteps.push({
             index: 0,
-            description: `Factor out ${factor}`,
-            expression: `${factor}(${inner}) = 0`,
+            description: `Factor out ${displayFactor}`,
+            expression: `${shown} = 0`,
             latex: factoredLatex,
         });
         altSteps.push({
             index: 1,
-            description: `From ${factor} = 0`,
+            description: `From ${displayFactor} = 0`,
             expression: "x = 0",
             latex: "x = 0",
         });
@@ -369,7 +384,8 @@ export class AlgebraSolver {
             if (solution && !TEXT_RESULTS.has(solution)) {
                 for (const part of splitTopLevel(solution, ",")) {
                     const trimmed = part.trim();
-                    if (trimmed && trimmed !== "x = 0") innerRoots.push(trimmed);
+                    if (!trimmed || trimmed === "x = 0") continue;
+                    innerRoots.push(trimmed.includes("=") ? trimmed : `x = ${trimmed}`);
                 }
             }
         } else if (innerDegree <= MAX_SOLVE_DEGREE) {
@@ -400,7 +416,7 @@ export class AlgebraSolver {
             latex: toLatex(_orig),
             resultLatex: factoredLatex,
             steps: parentSteps,
-            raw: `${factor}(${inner})`,
+            raw: shown,
             alternate: {
                 label: "Solutions",
                 resultLatex: rootLatex,
@@ -408,6 +424,19 @@ export class AlgebraSolver {
                 steps: altSteps,
             },
         };
+    }
+
+    #domainWarnings(equation: string): string[] {
+        const warnings: string[] = [];
+        if (/(sqrt|abs|log|ln)\s*\(/i.test(equation)) {
+            warnings.push(
+                "Some roots may be extraneous. Substitute each one back into the original equation to check.",
+            );
+        }
+        if (/\/\s*\(?\s*[a-z]/i.test(equation)) {
+            warnings.push("The solution must avoid values that make a denominator zero.");
+        }
+        return warnings;
     }
 
     #fmtNum(n: number): string {
@@ -429,17 +458,7 @@ export class AlgebraSolver {
         solution: string,
         result: SolverResult,
     ): void {
-        const warnings: string[] = [];
-        if (!TEXT_RESULTS.has(solution)) {
-            if (/(sqrt|abs|log|ln)\s*\(/i.test(equation)) {
-                warnings.push(
-                    "Some roots may be extraneous. Substitute each one back into the original equation to check.",
-                );
-            }
-            if (/\/\s*\(?\s*[a-z]/i.test(equation)) {
-                warnings.push("The solution must avoid values that make a denominator zero.");
-            }
-        }
+        const warnings = TEXT_RESULTS.has(solution) ? [] : this.#domainWarnings(equation);
         if (warnings.length > 0) result.warnings = warnings;
 
         const coefficients = polynomialCoefficients(polyExpr);
@@ -447,7 +466,6 @@ export class AlgebraSolver {
         const a = coefficients[2]!;
         const b = coefficients[1]!;
         const c = coefficients[0]!;
-        if (a === 0) return;
 
         const disc = b * b - 4 * a * c;
         const fmt = (value: number) => this.#fmtNum(value);
@@ -568,19 +586,15 @@ export class AlgebraSolver {
      * into integer roots, so the caller falls back to the CAS otherwise.
      */
     #integerRoots(coefficients: number[]): number[] | null {
-        if (coefficients.length < 2) return null;
+        // The caller only passes a trimmed polynomial of degree >= 3.
         if (!coefficients.every((value) => Number.isSafeInteger(value))) return null;
 
         let poly = coefficients.slice();
-        while (poly.length > 1 && poly[poly.length - 1] === 0) poly.pop();
-        if (poly.length < 2) return null;
-
         const roots: number[] = [];
         while (poly.length > 1 && poly[0] === 0) {
             roots.push(0);
             poly = poly.slice(1);
         }
-        if (poly.length < 2) return roots;
 
         const constant = Math.abs(poly[0]!);
         // Divisor search is O(sqrt(constant)); cap it so huge constants fall back.
@@ -597,9 +611,7 @@ export class AlgebraSolver {
         for (const divisor of divisors) {
             for (const candidate of [divisor, -divisor]) {
                 while (poly.length > 1 && evaluateIntegerPolynomial(poly, candidate) === 0) {
-                    const quotient = syntheticDivideInteger(poly, candidate);
-                    if (!quotient) break;
-                    poly = quotient;
+                    poly = syntheticDivideInteger(poly, candidate);
                     roots.push(candidate);
                 }
             }
@@ -668,18 +680,16 @@ export class AlgebraSolver {
             cleaned.match(/^(?:ln|log)\(x\)\s*-\s*(\d+\.?\d*)$/i) ||
             cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*(?:ln|log)\(x\)$/i);
         if (logEq) {
-            const n = parseFloat(logEq[2] ?? logEq[1]!);
-            if (!isNaN(n)) {
-                const x = Math.exp(n);
-                const r = n === 1 ? "x = e" : `x = ${this.#fmtNum(x)}`;
-                steps.push({
-                    index: steps.length,
-                    description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
-                    expression: r,
-                    latex: toLatex(r),
-                });
-                return r;
-            }
+            const n = parseFloat(logEq[1]!);
+            const x = Math.exp(n);
+            const r = n === 1 ? "x = e" : `x = ${this.#fmtNum(x)}`;
+            steps.push({
+                index: steps.length,
+                description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
+                expression: r,
+                latex: toLatex(r),
+            });
+            return r;
         }
 
         // log(x) - n = 0 (base 10) or -n + log(x) = 0
@@ -687,37 +697,16 @@ export class AlgebraSolver {
             cleaned.match(/^log10\(x\)\s*-\s*(\d+\.?\d*)$/i) ||
             cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*log10\(x\)$/i);
         if (log10Eq) {
-            const n = parseFloat(log10Eq[2] ?? log10Eq[1]!);
-            if (!isNaN(n)) {
-                const x = Math.pow(10, n);
-                const r = `x = ${this.#fmtNum(x)}`;
-                steps.push({
-                    index: steps.length,
-                    description: `10^${n} = ${this.#fmtNum(x)}`,
-                    expression: r,
-                    latex: toLatex(r),
-                });
-                return r;
-            }
-        }
-
-        // ln(x) - n = 0 or -n + ln(x) = 0
-        const lnEq =
-            cleaned.match(/^ln\(x\)\s*-\s*(\d+\.?\d*)$/i) ||
-            cleaned.match(/^-\s*(\d+\.?\d*)\s*\+\s*ln\(x\)$/i);
-        if (lnEq) {
-            const n = parseFloat(lnEq[2] ?? lnEq[1]!);
-            if (!isNaN(n)) {
-                const x = Math.exp(n);
-                const r = n === 1 ? "x = e" : `x = ${this.#fmtNum(x)}`;
-                steps.push({
-                    index: steps.length,
-                    description: `e^${n} = ${n === 1 ? "e" : this.#fmtNum(x)}`,
-                    expression: r,
-                    latex: toLatex(r),
-                });
-                return r;
-            }
+            const n = parseFloat(log10Eq[1]!);
+            const x = Math.pow(10, n);
+            const r = `x = ${this.#fmtNum(x)}`;
+            steps.push({
+                index: steps.length,
+                description: `10^${n} = ${this.#fmtNum(x)}`,
+                expression: r,
+                latex: toLatex(r),
+            });
+            return r;
         }
 
         const linear = this.#parseLinear(cleaned);
@@ -731,23 +720,16 @@ export class AlgebraSolver {
                 expression: r,
                 latex: toLatex(r),
             });
-            return String(x);
+            return r;
         }
 
         const simpleQuad = cleaned.match(/^([+-]?\d*\.?\d*)\*?x\^2\s*([+-])\s*(\d+\.?\d*)$/i);
         if (simpleQuad) {
-            const aStr = simpleQuad[1] ?? "";
-            const sign = simpleQuad[2] ?? "+";
-            const cStr = simpleQuad[3] ?? "0";
-            const a =
-                parseFloat(
-                    aStr === "-" || aStr === "" || aStr === "+"
-                        ? aStr === "-"
-                            ? "-1"
-                            : "1"
-                        : aStr,
-                ) || 1;
-            const c = parseFloat(sign + cStr) || 0;
+            const aStr = simpleQuad[1]!;
+            const sign = simpleQuad[2]!;
+            const cStr = simpleQuad[3]!;
+            const a = aStr === "-" ? -1 : aStr === "+" || aStr === "" ? 1 : parseFloat(aStr);
+            const c = parseFloat(sign + cStr);
             if (a !== 0 && -c / a >= 0) {
                 const sqrtVal = Math.sqrt(-c / a);
                 const r =
@@ -883,7 +865,6 @@ export class AlgebraSolver {
 
     #numericRoots(coefficients: number[], steps: SolutionStep[]): string | null {
         const degree = coefficients.length - 1;
-        if (degree < 1) return null;
         const real = realPolynomialRoots(coefficients).filter((root) =>
             this.#residualIsSmall(coefficients, root),
         );
@@ -924,7 +905,7 @@ export class AlgebraSolver {
     #formatComplexRoots(coefficients: number[]): string[] {
         const roots = complexPolynomialRoots(coefficients)
             .filter((root) => root.im > 1e-6)
-            .sort((a, b) => a.re - b.re || b.im - a.im);
+            .sort((a, b) => a.re - b.re);
         const seen = new Set<string>();
         const out: string[] = [];
         for (const root of roots) {
@@ -958,9 +939,9 @@ export class AlgebraSolver {
         while (polynomial.length > 1 && verifyPolynomialRoot(polynomial, root, 0, 1e-6)) {
             const degree = polynomial.length - 1;
             const quotient = new Array<number>(degree);
-            quotient[degree - 1] = polynomial[degree] ?? 0;
+            quotient[degree - 1] = polynomial[degree]!;
             for (let i = degree - 1; i >= 1; i--) {
-                quotient[i - 1] = (polynomial[i] ?? 0) + root * (quotient[i] ?? 0);
+                quotient[i - 1] = polynomial[i]! + root * quotient[i]!;
             }
             polynomial = quotient;
             order++;
@@ -972,7 +953,6 @@ export class AlgebraSolver {
         const variable = this.#detectVariable(expr) ?? "x";
         try {
             const fn = nerdamer(expr).buildFunction([variable]);
-            if (typeof fn !== "function") return null;
             const values = findRoots(fn as unknown as (x: number) => number, -100, 100, 2000);
             if (values.length === 0) return null;
             const text = values.map((value) => `${variable} = ${this.#fmtNum(value)}`).join(", ");
@@ -1020,7 +1000,6 @@ export class AlgebraSolver {
                     .filter(Boolean),
             ),
         ];
-        if (unique.length === 0) return value;
         return unique.map((root) => `x = ${root}`).join(", ");
     }
 
@@ -1050,20 +1029,13 @@ export class AlgebraSolver {
         if (fm) {
             const n = parseFloat(fm[1]!),
                 d = parseFloat(fm[2]!);
-            return { a: n / d, b: parseFloat((fm[3] ?? "+") + (fm[4] ?? "0")) || 0 };
+            return { a: n / d, b: parseFloat(fm[3]! + fm[4]!) };
         }
         const m = expr.match(/^([+-]?\d*\.?\d*)\s*\*?\s*x\s*([+-])\s*(\d+\.?\d*)$/);
         if (m) {
-            const aStr = m[1] ?? "";
-            const a =
-                parseFloat(
-                    aStr === "-" || aStr === "" || aStr === "+"
-                        ? aStr === "-"
-                            ? "-1"
-                            : "1"
-                        : aStr,
-                ) || 1;
-            return { a, b: parseFloat((m[2] ?? "+") + (m[3] ?? "0")) || 0 };
+            const aStr = m[1]!;
+            const a = aStr === "-" ? -1 : parseFloat(aStr) || 1;
+            return { a, b: parseFloat(m[2]! + m[3]!) };
         }
         return null;
     }
@@ -1075,51 +1047,39 @@ export class AlgebraSolver {
         );
         if (m) {
             return {
-                a: this.#pLeading(m[1]),
-                b: this.#pF((m[2] ?? "") + (m[3] ?? "")) ?? 0,
-                c: this.#pF((m[4] ?? "") + (m[5] ?? "")) ?? 0,
-            };
-        }
-        m = s.match(/^x\^2\s*([+-])\s*(\d+\.?\d*)\s*\*?\s*x\s*([+-])\s*(\d+\.?\d*)$/i);
-        if (m) {
-            return {
-                a: 1,
-                b: this.#pF((m[1] ?? "") + (m[2] ?? "")) ?? 0,
-                c: this.#pF((m[3] ?? "") + (m[4] ?? "")) ?? 0,
+                a: this.#pLeading(m[1]!),
+                b: this.#pF(m[2]! + m[3]!),
+                c: this.#pF(m[4]! + m[5]!),
             };
         }
         m = s.match(/^x\^2\s*([+-])\s*x\s*([+-])\s*(\d+\.?\d*)$/i);
         if (m) {
             return {
                 a: 1,
-                b: (m[1] ?? "") === "-" ? -1 : 1,
-                c: this.#pF((m[2] ?? "") + (m[3] ?? "")) ?? 0,
+                b: m[1]! === "-" ? -1 : 1,
+                c: this.#pF(m[2]! + m[3]!),
             };
         }
         m = s.match(/^([+-]?\d*\.?\d*)\*?x\^2\s*([+-])\s*(\d+\.?\d*)\*?x$/i);
         if (m) {
             return {
-                a: this.#pLeading(m[1]),
-                b: this.#pF((m[2] ?? "") + (m[3] ?? "")) ?? 0,
+                a: this.#pLeading(m[1]!),
+                b: this.#pF(m[2]! + m[3]!),
                 c: 0,
             };
         }
-        m = s.match(/^x\^2\s*([+-])\s*(\d+\.?\d*)\s*(\*?x)?$/i);
+        m = s.match(/^x\^2\s*([+-])\s*(\d+\.?\d*)$/i);
         if (m) {
-            const value = this.#pF((m[1] ?? "") + (m[2] ?? "")) ?? 0;
-            return m[3] ? { a: 1, b: value, c: 0 } : { a: 1, b: 0, c: value };
+            return { a: 1, b: 0, c: this.#pF(m[1]! + m[2]!) };
         }
         return null;
     }
 
-    #pF(s: string | undefined): number | undefined {
-        if (!s || s === "+" || s === "-") return undefined;
-        const n = parseFloat(s);
-        return isNaN(n) ? undefined : n;
+    #pF(s: string): number {
+        return parseFloat(s);
     }
 
-    #pLeading(s: string | undefined): number {
-        if (!s || s === "+") return 1;
+    #pLeading(s: string): number {
         if (s === "-") return -1;
         const n = parseFloat(s);
         return isNaN(n) ? 1 : n;
@@ -1179,8 +1139,10 @@ export class AlgebraSolver {
         if (trig) {
             const fn = trig[1]!.toLowerCase();
             const arg = this.#evalNumeric(trig[2]!) ?? trig[2]!;
-            const n = parseFloat(arg);
-            if (!isNaN(n)) {
+            // Number() validates the whole string: parseFloat("4x") would
+            // silently return 4 and evaluate sin(4x) as sin(4).
+            const n = Number(arg);
+            if (arg.trim() !== "" && Number.isFinite(n)) {
                 let val: number;
                 if (fn === "sin") val = Math.sin(n);
                 else if (fn === "cos") val = Math.cos(n);
@@ -1191,8 +1153,8 @@ export class AlgebraSolver {
         const sq = e.match(/^sqrt\(([^)]+)\)$/i);
         if (sq) {
             const arg = this.#evalNumeric(sq[1]!) ?? sq[1]!;
-            const n = parseFloat(arg);
-            if (!isNaN(n) && n >= 0) return String(Math.sqrt(n));
+            const n = Number(arg);
+            if (arg.trim() !== "" && Number.isFinite(n) && n >= 0) return String(Math.sqrt(n));
         }
         if (e === "pi") return String(Math.PI);
         if (e === "e") return String(Math.E);
@@ -1228,7 +1190,7 @@ function signedTerm(value: number, variable: string): string {
 function evaluateIntegerPolynomial(polynomial: number[], x: number): number {
     let value = 0;
     for (let i = polynomial.length - 1; i >= 0; i--) {
-        value = value * x + (polynomial[i] ?? 0);
+        value = value * x + polynomial[i]!;
         // Overflow is reported as NaN, so a candidate is never accepted on a
         // rounded value; the caller then falls back to the CAS.
         if (!Number.isSafeInteger(value)) return NaN;
@@ -1237,14 +1199,13 @@ function evaluateIntegerPolynomial(polynomial: number[], x: number): number {
 }
 
 /** Divides by (x - root); the caller has already checked that root is a factor. */
-function syntheticDivideInteger(polynomial: number[], root: number): number[] | null {
+function syntheticDivideInteger(polynomial: number[], root: number): number[] {
     const degree = polynomial.length - 1;
     const quotient = new Array<number>(degree);
     quotient[degree - 1] = polynomial[degree]!;
     for (let i = degree - 1; i >= 1; i--) {
-        const value = (polynomial[i] ?? 0) + root * (quotient[i] ?? 0);
-        if (!Number.isSafeInteger(value)) return null;
-        quotient[i - 1] = value;
+        // The same partial sums were checked as safe integers by the caller.
+        quotient[i - 1] = polynomial[i]! + root * quotient[i]!;
     }
     return quotient;
 }

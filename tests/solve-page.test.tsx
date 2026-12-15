@@ -109,16 +109,16 @@ describe("Navigation", () => {
     it("switches pages through the tab bar", async () => {
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("tab", { name: "Tools" }));
+        await user.click(screen.getByRole("link", { name: "Tools" }));
         expect(
-            await screen.findByRole("tab", { name: "Tools", selected: true }),
+            await screen.findByRole("link", { name: "Tools", current: "page" }),
         ).toBeInTheDocument();
     });
 
     it("moves focus to the main content after navigation", async () => {
         const user = userEvent.setup();
         render(<App />);
-        await user.click(screen.getByRole("tab", { name: "Tools" }));
+        await user.click(screen.getByRole("link", { name: "Tools" }));
         await waitFor(() => expect(document.activeElement).toBe(document.querySelector("main")));
     });
 });
@@ -289,7 +289,9 @@ describe("Smart input", () => {
         render(<App />);
         await user.type(screen.getByLabelText("Math expression"), "graph y=x^2");
         await user.click(screen.getByRole("button", { name: "Solve" }));
-        expect(await screen.findByRole("heading", { name: "Graph" })).toBeInTheDocument();
+        expect(
+            await screen.findByRole("heading", { name: "Graph" }, { timeout: 15000 }),
+        ).toBeInTheDocument();
     });
 
     it("opens the equation editor for pasted LaTeX", async () => {

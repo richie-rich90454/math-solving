@@ -37,30 +37,46 @@ export function ScanPanel({
     const [text, setText] = useState("");
     const [multiLine, setMultiLine] = useState(false);
     const [cameraOn, setCameraOn] = useState(false);
+    const [starting, setStarting] = useState(false);
     const [cameraError, setCameraError] = useState("");
     const [dragging, setDragging] = useState(false);
+    const mountedRef = useRef(true);
 
     const stopCamera = useCallback((): void => {
         streamRef.current?.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
-        if (videoRef.current) videoRef.current.srcObject = null;
+        // The video element only exists while the camera is on.
+        videoRef.current!.srcObject = null;
         setCameraOn(false);
     }, []);
 
     // Never leave the camera light on after closing or navigating away.
-    useEffect(
-        () => () => {
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
             streamRef.current?.getTracks().forEach((track) => track.stop());
             streamRef.current = null;
-        },
-        [],
-    );
+        };
+    }, []);
+
+    // The video element only exists once the camera is on, so the stream is
+    // attached here instead of in startCamera.
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video || !streamRef.current) return;
+        video.srcObject = streamRef.current;
+        void video.play().catch(() => undefined);
+    }, [cameraOn]);
 
     const startCamera = async (): Promise<void> => {
+        if (starting) return;
+        setStarting(true);
         setCameraError("");
         const media = navigator.mediaDevices;
         if (!media?.getUserMedia) {
             setCameraError(t("solve.scanCameraUnavailable"));
+            setStarting(false);
             return;
         }
         try {
@@ -68,14 +84,17 @@ export function ScanPanel({
                 video: { facingMode: "environment" },
                 audio: false,
             });
-            streamRef.current = stream;
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                await videoRef.current.play().catch(() => undefined);
+            // The panel closed while the permission prompt was open.
+            if (!mountedRef.current) {
+                stream.getTracks().forEach((track) => track.stop());
+                return;
             }
+            streamRef.current = stream;
             setCameraOn(true);
         } catch {
             setCameraError(t("solve.scanCameraUnavailable"));
+        } finally {
+            setStarting(false);
         }
     };
 
@@ -114,6 +133,8 @@ export function ScanPanel({
 
     const onDrop = (event: DragEvent<HTMLDivElement>): void => {
         event.preventDefault();
+        // The page behind the scanner has its own drop handler for the same image.
+        event.stopPropagation();
         setDragging(false);
         const file = Array.from(event.dataTransfer.files).find((item) =>
             item.type.startsWith("image/"),

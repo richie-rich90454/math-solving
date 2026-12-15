@@ -216,7 +216,6 @@ function writeAll<T extends { id: string }>(
     storeName: string,
     records: T[],
 ): Promise<void> {
-    if (records.length === 0) return Promise.resolve();
     return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, "readwrite");
         const store = tx.objectStore(storeName);

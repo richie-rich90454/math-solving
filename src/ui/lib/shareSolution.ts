@@ -123,14 +123,23 @@ export async function encodeSolutionToken(solution: SharedSolution): Promise<str
     return JSON_PREFIX + bytesToBase64(new TextEncoder().encode(json));
 }
 
+function isSharedStep(value: unknown): value is SharedStep {
+    if (!value || typeof value !== "object") return false;
+    const step = value as Partial<SharedStep>;
+    return typeof step.d === "string" && typeof step.e === "string" && typeof step.l === "string";
+}
+
 function isSharedSolution(value: unknown): value is SharedSolution {
     if (!value || typeof value !== "object") return false;
     const candidate = value as Partial<SharedSolution>;
     return (
         typeof candidate.q === "string" &&
+        typeof candidate.c === "string" &&
+        isCategory(candidate.c) &&
         typeof candidate.r === "string" &&
         typeof candidate.raw === "string" &&
-        Array.isArray(candidate.s)
+        Array.isArray(candidate.s) &&
+        candidate.s.every(isSharedStep)
     );
 }
 
@@ -172,8 +181,15 @@ export async function solutionShareUrl(solution: SharedSolution, base?: string):
 export interface LineCheck {
     line: string;
     ok: boolean;
+    /** Human-readable reason, translated when checkWork receives a translator. */
     reason: string;
+    /** Message key for a static reason, so callers can localize it themselves. */
+    reasonKey?: string | undefined;
+    reasonParams?: Record<string, string> | undefined;
 }
+
+/** Maps a shell message key (and placeholders) to the active locale. */
+export type CheckTranslator = (key: string, params?: Record<string, string>) => string;
 
 export interface CheckResult {
     checks: LineCheck[];
@@ -188,20 +204,9 @@ function normalize(raw: string): string {
     return raw.replace(/\s+/g, "").toLowerCase();
 }
 
-function numbersIn(raw: string): number[] {
-    const found = raw.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) ?? [];
-    const values = found.map(Number).filter((value) => Number.isFinite(value));
-    return [...new Set(values)].sort((a, b) => a - b);
-}
-
-function sameNumbers(a: number[], b: number[]): boolean {
-    if (a.length === 0 || a.length !== b.length) return false;
-    return a.every((value, i) => Math.abs(value - b[i]!) < EPS);
-}
-
 function residual(equation: string): string {
-    const [left, right] = equation.split("=");
-    return `(${left ?? "0"}) - (${right ?? "0"})`;
+    const parts = equation.split("=");
+    return `(${parts[0]!}) - (${parts[1] ?? "0"})`;
 }
 
 function isZero(raw: string): boolean {
@@ -217,7 +222,14 @@ function equivalent(left: string, right: string, engine: SolverEngine): boolean 
     const a = engine.solve(left);
     const b = engine.solve(right);
     if (a.error || b.error) return false;
-    return normalize(a.raw) === normalize(b.raw) || sameNumbers(numbersIn(a.raw), numbersIn(b.raw));
+    if (normalize(a.raw) === normalize(b.raw)) return true;
+    // Only equal single finite numbers are interchangeable. Comparing the
+    // digits alone accepted "x * 2" for "x + 2": both contain only a 2.
+    const numberA = Number(normalize(a.raw));
+    const numberB = Number(normalize(b.raw));
+    return (
+        Number.isFinite(numberA) && Number.isFinite(numberB) && Math.abs(numberA - numberB) < EPS
+    );
 }
 
 function balanced(text: string): boolean {
@@ -255,23 +267,40 @@ function checkAssignment(line: string, reference: string, engine: SolverEngine):
     return isZero(check.raw);
 }
 
-function validateLine(
-    line: string,
-    reference: string,
-    engine: SolverEngine,
-): { ok: boolean; reason: string } {
-    if (!balanced(line)) return { ok: false, reason: "Unbalanced parentheses." };
+interface Verdict {
+    ok: boolean;
+    reason: string;
+    reasonKey?: string;
+    reasonParams?: Record<string, string>;
+}
+
+function validateLine(line: string, reference: string, engine: SolverEngine): Verdict {
+    if (!balanced(line)) {
+        return {
+            ok: false,
+            reason: "Unbalanced parentheses.",
+            reasonKey: "shell.work.unbalanced",
+        };
+    }
     if (!line.includes("=")) {
         const check = engine.solve(line);
         if (check.error) return { ok: false, reason: check.error };
         return equivalent(line, reference, engine)
             ? { ok: true, reason: "" }
-            : { ok: false, reason: "This does not match the simplified form of the problem." };
+            : {
+                  ok: false,
+                  reason: "This does not match the simplified form of the problem.",
+                  reasonKey: "shell.work.mismatch",
+              };
     }
 
     const [lhs, rhs] = line.split("=");
     if (!lhs?.trim() || !rhs?.trim()) {
-        return { ok: false, reason: "Both sides of the equation need a value." };
+        return {
+            ok: false,
+            reason: "Both sides of the equation need a value.",
+            reasonKey: "shell.work.needsValue",
+        };
     }
     const solved = engine.solve(line);
     if (solved.error) return { ok: false, reason: solved.error };
@@ -284,26 +313,39 @@ function validateLine(
                 : {
                       ok: false,
                       reason: `${line.trim()} is not a solution of the original problem.`,
+                      reasonKey: "shell.work.notSolution",
+                      reasonParams: { line: line.trim() },
                   };
         }
     }
 
     return equivalent(residual(line), residual(reference), engine)
         ? { ok: true, reason: "" }
-        : { ok: false, reason: "This line is not equivalent to the problem." };
+        : {
+              ok: false,
+              reason: "This line is not equivalent to the problem.",
+              reasonKey: "shell.work.notEquivalent",
+          };
 }
 
 export function checkWork(
     expression: string,
     lines: string[],
     engine: SolverEngine = new SolverEngine(),
+    translate?: CheckTranslator,
 ): CheckResult {
     const reference = expression.trim();
     const checks: LineCheck[] = [];
     for (const line of lines) {
         if (!line.trim()) continue;
-        const verdict = validateLine(line, reference, engine);
-        checks.push({ line: line.trim(), ...verdict });
+        const { ok, reason, reasonKey, reasonParams } = validateLine(line, reference, engine);
+        checks.push({
+            line: line.trim(),
+            ok,
+            reason: reasonKey && translate ? translate(reasonKey, reasonParams) : reason,
+            reasonKey,
+            reasonParams,
+        });
     }
     const firstWrong = checks.findIndex((check) => !check.ok);
     return { checks, firstWrong, valid: checks.length > 0 && firstWrong === -1 };

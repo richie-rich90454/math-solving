@@ -18,7 +18,9 @@ const CACHE_LIMIT = 24;
 
 function cacheKey(input: AnalysisInput): string {
     return JSON.stringify([
-        input.expressions.map((item) => [item.source, item.visible]),
+        // Color is part of the key: the markers reuse the cached geometry with
+        // the curve's color, so a recolored curve must not hit the old entry.
+        input.expressions.map((item) => [item.source, item.visible, item.color]),
         input.scope,
         input.min,
         input.max,
@@ -63,7 +65,7 @@ export function createFeatureAnalyzer(
                 worker = null;
                 // The worker died mid-request: finish the latest job on the main
                 // thread rather than leaving the feature panel empty.
-                if (latestInput) runFallback(latestInput, latestId, latestKey);
+                runFallback(latestInput!, latestId, latestKey);
             };
             worker = created;
         } catch {

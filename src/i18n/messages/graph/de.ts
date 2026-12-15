@@ -55,6 +55,7 @@ export default {
     "table.traceHint": "Eine Zeile oder das Diagramm überfahren, um Werte abzulesen.",
     "table.empty": "Nichts zu tabellieren.",
     "table.x": "x",
+    "table.row": "Zeile bei x = {x}",
     "trace.lock": "Ablesung fixieren",
     "trace.unlock": "Ablesung lösen",
     solveRoots: "Nullstellen dieser Kurve lösen",

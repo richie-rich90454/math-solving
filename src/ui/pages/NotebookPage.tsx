@@ -30,6 +30,7 @@ import { PageHeader } from "../components/PageHeader.js";
 import { SolverEngine } from "../../engine/SolverEngine.js";
 import { createEvaluator } from "../../graph/evaluate.js";
 import { sendToGraph, useWorkspace } from "../../session/workspace.js";
+import { localePath, splitLocalePath } from "../../i18n/path.js";
 import "../styles/notebook.css";
 
 type CardKind = "expression" | "note" | "plot";
@@ -306,6 +307,7 @@ export function NotebookPage(): React.ReactElement {
     );
     const active = cards.find((card) => card.id === activeId) ?? cards[0] ?? null;
     const activeIndex = cards.findIndex((card) => card.id === active?.id);
+    const touched = useRef(false);
 
     useEffect(() => {
         saveCards(cards);
@@ -316,7 +318,10 @@ export function NotebookPage(): React.ReactElement {
         if (!share) return;
         let active = true;
         void decodeShare(share).then((restored) => {
-            if (active && restored && restored.length > 0) setCards(restored);
+            // A slow decode must not replace what the user already typed.
+            if (active && restored && restored.length > 0 && !touched.current) {
+                setCards(restored);
+            }
         });
         return () => {
             active = false;
@@ -330,6 +335,7 @@ export function NotebookPage(): React.ReactElement {
         handledSeed.current = seed.revision;
         writeHandledSeed(seed.revision);
         if (seed.cards.length === 0) return;
+        touched.current = true;
         const incoming: Card[] = seed.cards.map((card) => ({
             id: nextId(),
             kind: card.kind,
@@ -337,7 +343,7 @@ export function NotebookPage(): React.ReactElement {
             text: card.text,
         }));
         setCards((current) => [...current, ...incoming]);
-        setActiveId(incoming[0]?.id ?? null);
+        setActiveId(incoming[0]!.id);
     }, [workspace.notebook]);
 
     const evaluated = useMemo(() => {
@@ -355,7 +361,7 @@ export function NotebookPage(): React.ReactElement {
                 out[card.id] = { result: "", error: solved.error };
                 continue;
             }
-            const result = solved.raw || solved.resultLatex;
+            const result = solved.raw;
             if (assignment && solved.raw !== "" && Number.isFinite(Number(solved.raw))) {
                 env[assignment[1]!] = Number(solved.raw);
             }
@@ -365,12 +371,14 @@ export function NotebookPage(): React.ReactElement {
     }, [cards, engine]);
 
     const update = (id: string, patch: Partial<Card>): void => {
+        touched.current = true;
         setCards((current) =>
             current.map((card) => (card.id === id ? { ...card, ...patch } : card)),
         );
     };
 
     const addCard = (kind: CardKind = "expression"): void => {
+        touched.current = true;
         const number = nextNumber.current++;
         const card: Card = { id: nextId(), kind, title: `Note ${number}`, text: "" };
         setCards((current) => [...current, card]);
@@ -378,15 +386,16 @@ export function NotebookPage(): React.ReactElement {
     };
 
     const closeCard = (id: string): void => {
+        touched.current = true;
         setCards((current) => current.filter((card) => card.id !== id));
-        if (id === active?.id) setActiveId(null);
+        setActiveId(null);
     };
 
     const move = (id: string, delta: number): void => {
+        touched.current = true;
         setCards((current) => {
             const index = current.findIndex((card) => card.id === id);
             const target = index + delta;
-            if (index < 0 || target < 0 || target >= current.length) return current;
             const next = [...current];
             const item = next[index]!;
             next[index] = next[target]!;
@@ -395,23 +404,35 @@ export function NotebookPage(): React.ReactElement {
         });
     };
 
-    const copy = (text: string): void => {
-        void navigator.clipboard?.writeText(text);
-        setNotice("Copied to the clipboard.");
+    const copy = async (text: string): Promise<void> => {
+        if (!navigator.clipboard?.writeText) {
+            setNotice("Could not copy: the clipboard is not available.");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            setNotice("Copied to the clipboard.");
+        } catch {
+            setNotice("Could not copy: the clipboard was blocked.");
+        }
     };
 
     const share = (): void => {
-        void encodeShare(cards).then((payload) => {
-            const url = new URL(window.location.href);
-            url.search = new URLSearchParams({ nb: payload }).toString();
-            setNotice("Share link ready.");
-            copy(url.toString());
-        });
+        void encodeShare(cards)
+            .then((payload) => {
+                const url = new URL(window.location.href);
+                url.search = new URLSearchParams({ nb: payload }).toString();
+                setNotice("Share link ready.");
+                return copy(url.toString());
+            })
+            .catch(() => setNotice("Could not create the share link."));
     };
 
     const go = (path: string, query?: Record<string, string>): void => {
         const url = new URL(window.location.href);
-        url.pathname = `${BASE}${path}`;
+        // Keep the active locale prefix, so /fr/notebook links to /fr/solve.
+        const appPath = url.pathname.replace(BASE, "");
+        url.pathname = `${BASE}${localePath(splitLocalePath(appPath).locale, path)}`;
         url.search = query ? new URLSearchParams(query).toString() : "";
         window.history.pushState(null, "", url);
         window.dispatchEvent(new PopStateEvent("popstate"));
@@ -488,9 +509,7 @@ export function NotebookPage(): React.ReactElement {
                                 value={KIND_LABELS[active.kind]}
                                 selectedOptions={[active.kind]}
                                 onOptionSelect={(_, data) => {
-                                    if (data.optionValue) {
-                                        update(active.id, { kind: data.optionValue as CardKind });
-                                    }
+                                    update(active.id, { kind: data.optionValue as CardKind });
                                 }}
                             >
                                 {(Object.keys(KIND_LABELS) as CardKind[]).map((kind) => (
@@ -613,6 +632,7 @@ export function NotebookPage(): React.ReactElement {
                             <Button
                                 appearance="primary"
                                 onClick={() => {
+                                    touched.current = true;
                                     setCards([]);
                                     setActiveId(null);
                                     setConfirmClear(false);

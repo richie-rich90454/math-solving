@@ -167,6 +167,46 @@ describe("conversion helpers", () => {
     });
 });
 
+describe("exact unit definitions", () => {
+    const category = (id: string) => UNIT_CATEGORIES.find((entry) => entry.id === id)!;
+    const length = category("length");
+    const mass = category("mass");
+    const area = category("area");
+    const speed = category("speed");
+    const energy = category("energy");
+
+    it("uses 1 BTU = 1055.05585262 J and 1 therm = 100000 BTU", () => {
+        expect(convertValue(energy, "btu", "j", 1)).toBeCloseTo(1055.05585262, 9);
+        expect(convertValue(energy, "btu", "therm", 100_000)).toBeCloseTo(1, 9);
+    });
+
+    it("keeps the apothecaries, Russian and Scandinavian mass ratios", () => {
+        expect(convertValue(mass, "drachm", "gr", 1)).toBeCloseTo(60, 9);
+        expect(convertValue(mass, "scruple", "gr", 1)).toBeCloseTo(20, 9);
+        expect(convertValue(mass, "ru-zolotnik", "ru-doly", 1)).toBeCloseTo(96, 9);
+        expect(convertValue(mass, "sc-lispund", "sc-skalpund", 1)).toBeCloseTo(16, 9);
+    });
+
+    it("keeps the square mile and furlong-per-fortnight definitions", () => {
+        expect(convertValue(area, "sqmi", "ac", 1)).toBeCloseTo(640, 9);
+        expect(convertValue(speed, "fur-fort", "mps", 1)).toBeCloseTo(201.168 / 1_209_600, 12);
+        expect(convertValue(speed, "fur-fort", "mps", 1)).toBeCloseTo(
+            convertValue(length, "furlong", "m", 1) / 1_209_600,
+            12,
+        );
+    });
+
+    it("reads scientific notation with a negative exponent", () => {
+        expect(evaluateUnitExpression("1e-3 km in m").value).toBeCloseTo(1, 12);
+        expect(evaluateUnitExpression("1.5e-3 km in m").value).toBeCloseTo(1.5, 12);
+    });
+
+    it("prefers an exact id or symbol over another category's alias", () => {
+        expect(evaluateUnitExpression("1 mil in deg").value).toBeCloseTo(0.05625, 12);
+        expect(evaluateUnitExpression("1 ° in deg").value).toBeCloseTo(1, 12);
+    });
+});
+
 describe("unit name translations", () => {
     const catalogs: Record<string, Record<string, string>> = {
         en: enTools,

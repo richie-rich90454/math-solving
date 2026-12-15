@@ -94,6 +94,13 @@ function shadingGeometry(
         yMax,
         columns,
         rows,
+        // The pixel mapping is not implied by the domain: columns/rows are
+        // clamped, so two canvas sizes can share them while the projection
+        // differs. Without these a resized plot reuses stale geometry.
+        projectX(xMin),
+        projectX(xMax),
+        projectY(yMin),
+        projectY(yMax),
     ]);
     const cached = shadingCache.get(key);
     if (cached !== undefined) return cached;
@@ -102,7 +109,7 @@ function shadingGeometry(
     if (spec.orientation === "none") {
         d = regionPath({
             evaluate: createRegionEvaluator(spec.fn, spec.scope),
-            less: spec.less ?? true,
+            less: spec.less,
             xMin,
             xMax,
             yMin,
@@ -146,11 +153,10 @@ function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
     content.querySelector(":scope > .graph-inequality-layer")?.remove();
     if (!specs.length) return;
 
-    const domain = (scale: FunctionPlotScale): number[] => scale.domain() as number[];
+    const domain = (scale: FunctionPlotScale): [number, number] =>
+        scale.domain() as [number, number];
     const [xMin, xMax] = domain(xScale);
     const [yMin, yMax] = domain(yScale);
-    if (xMin === undefined || xMax === undefined || yMin === undefined || yMax === undefined)
-        return;
 
     const projectX = (x: number): number => xScale(x);
     const projectY = (y: number): number => yScale(y);
@@ -203,8 +209,7 @@ function renderArea(chart: ChartInstance, spec: AreaSpec | null | undefined): vo
     content.querySelector(":scope > .graph-area-layer")?.remove();
     if (!spec) return;
 
-    const [xMin, xMax] = xScale.domain() as number[];
-    if (xMin === undefined || xMax === undefined) return;
+    const [xMin, xMax] = xScale.domain() as [number, number];
     const from = Math.max(xMin, Math.min(spec.from, spec.to));
     const to = Math.min(xMax, Math.max(spec.from, spec.to));
     if (!(to > from)) return;
@@ -212,28 +217,40 @@ function renderArea(chart: ChartInstance, spec: AreaSpec | null | undefined): vo
     const evaluate = createEvaluator(spec.fn, "x", spec.scope);
     const zero = yScale(0);
     const samples = 160;
-    const points: { x: number; y: number }[] = [];
+    // Break at non-finite stretches: connecting across a pole would fill a
+    // diagonal band between the two branches.
+    const segments: { x: number; y: number }[][] = [];
+    let current: { x: number; y: number }[] = [];
     for (let index = 0; index <= samples; index += 1) {
         const x = from + ((to - from) * index) / samples;
         const y = evaluate(x);
-        if (!Number.isFinite(y)) continue;
-        points.push({ x: xScale(x), y: yScale(y) });
+        if (!Number.isFinite(y)) {
+            if (current.length) segments.push(current);
+            current = [];
+            continue;
+        }
+        current.push({ x: xScale(x), y: yScale(y) });
     }
-    if (points.length < 2) return;
+    if (current.length) segments.push(current);
 
-    const first = points[0]!;
-    const last = points[points.length - 1]!;
-    const d = `M ${first.x},${zero} L ${points
-        .map((point) => `${point.x},${point.y}`)
-        .join(" L ")} L ${last.x},${zero} Z`;
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", d);
-    path.setAttribute("fill", spec.color);
-    path.setAttribute("fill-opacity", "0.18");
-    path.setAttribute("stroke", "none");
+    const usable = segments.filter((segment) => segment.length >= 2);
+    if (usable.length === 0) return;
+
     const layer = document.createElementNS(SVG_NS, "g");
     layer.setAttribute("class", "graph-area-layer");
-    layer.appendChild(path);
+    for (const segment of usable) {
+        const first = segment[0]!;
+        const last = segment[segment.length - 1]!;
+        const d = `M ${first.x},${zero} L ${segment
+            .map((point) => `${point.x},${point.y}`)
+            .join(" L ")} L ${last.x},${zero} Z`;
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", spec.color);
+        path.setAttribute("fill-opacity", "0.18");
+        path.setAttribute("stroke", "none");
+        layer.appendChild(path);
+    }
     content.insertBefore(layer, content.firstChild);
 }
 
@@ -253,8 +270,7 @@ function renderTangent(
     const point = provider(x);
     if (!point || !Number.isFinite(point.y) || !Number.isFinite(point.slope)) return;
 
-    const [xMin, xMax] = xScale.domain() as number[];
-    if (xMin === undefined || xMax === undefined) return;
+    const [xMin, xMax] = xScale.domain() as [number, number];
     const span = xMax - xMin;
     if (!(span > 0)) return;
     const left = Math.max(xMin, x - span / 8);
@@ -388,24 +404,10 @@ export function useFunctionPlot(
                     removeListener: (event: string, listener: (payload?: unknown) => void) => void;
                 };
                 if (listenersRef.current?.chart !== chart) {
-                    const previous = listenersRef.current;
-                    if (previous) {
-                        const previousEvents = previous.chart as unknown as {
-                            removeListener: (
-                                event: string,
-                                listener: (payload?: unknown) => void,
-                            ) => void;
-                        };
-                        previousEvents.removeListener("after:draw", previous.afterDraw);
-                        previousEvents.removeListener("tip:update", previous.tipUpdate);
-                        previousEvents.removeListener("mousemove", previous.mouseMove);
-                        previousEvents.removeListener("mouseout", previous.mouseOut);
-                        previousEvents.removeListener("all:zoom", previous.viewChange);
-                    }
                     const afterDraw = (): void => {
                         // after:draw also fires on pan/zoom, keeping the shaded
                         // half-plane aligned with the rescaled axes.
-                        renderShading(chart, builtRef.current?.shading ?? []);
+                        renderShading(chart, builtRef.current!.shading);
                         renderArea(chart, areaRef.current);
                         renderTangent(chart, tangentRef.current, traceStore.get());
                     };
@@ -479,8 +481,7 @@ export function useFunctionPlot(
             if (frameRef.current !== null) return;
             frameRef.current = requestFrame(() => {
                 frameRef.current = null;
-                const latest = configRef.current;
-                if (latest) drawNow(latest);
+                drawNow(configRef.current!);
             });
         },
         [drawNow],
@@ -534,9 +535,9 @@ export function useFunctionPlot(
             chartRef.current?.root?.remove?.();
             chartRef.current = null;
             if (options?.id) {
-                const cache = (ChartClass as unknown as { cache?: Record<string, ChartInstance> })
+                const cache = (ChartClass as unknown as { cache: Record<string, ChartInstance> })
                     .cache;
-                if (cache) delete cache[options.id];
+                delete cache[options.id];
             }
             optionsRef.current = null;
             lastViewRef.current = "";

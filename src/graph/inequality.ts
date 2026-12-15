@@ -148,8 +148,9 @@ export function regionIntervals(
             }
             const boundary = (a + b) / 2;
             if (current) start = boundary;
-            else if (start !== null) {
-                pushInterval(start, boundary);
+            else {
+                // A falling edge is always preceded by a rising one, which set start.
+                pushInterval(start as number, boundary);
                 start = null;
             }
         }

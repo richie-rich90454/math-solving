@@ -45,18 +45,12 @@ interface ProblemTemplate {
 const ENGLISH: Record<string, string> = englishCatalog;
 
 function interpolate(template: string, params: ProblemParams): string {
-    return template.replace(/\{(\w+)\}/g, (whole, name: string) => {
-        const value = params[name];
-        return value === undefined ? whole : String(value);
-    });
+    return template.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name]));
 }
 
 /** English fallback used for the canonical stored text; the page re-renders via i18n. */
-const englishTranslate: ProblemTranslator = (key, params = {}) => {
-    const local = key.startsWith("practice.") ? key.slice("practice.".length) : key;
-    const template = ENGLISH[local];
-    return template === undefined ? key : interpolate(template, params);
-};
+const englishTranslate: ProblemTranslator = (key, params = {}) =>
+    interpolate(ENGLISH[key.slice("practice.".length)]!, params);
 
 function render(key: string, params: ProblemParams = {}): RenderedText {
     return { text: englishTranslate(key, params), meta: { key, params } };
@@ -102,20 +96,18 @@ function gcd(a: number, b: number): number {
     while (b !== 0) {
         [a, b] = [b, a % b];
     }
-    return a || 1;
+    return Math.max(a, 1);
 }
 
 function fraction(numerator: number, denominator: number): string {
     const g = gcd(numerator, denominator);
-    const n = numerator / g;
-    const d = denominator / g;
-    return d === 1 ? String(n) : `${n}/${d}`;
+    return `${numerator / g}/${denominator / g}`;
 }
 
 function signedTerm(coeff: number, term: string, first: boolean): string {
     const abs = Math.abs(coeff);
     const body = `${abs === 1 && term !== "" ? "" : abs}${term}`;
-    if (first) return coeff < 0 ? `-${body}` : body;
+    if (first) return body;
     return coeff < 0 ? ` - ${body}` : ` + ${body}`;
 }
 
@@ -128,13 +120,13 @@ function formatPoly(terms: { coeff: number; exp: number }[]): string {
         out += signedTerm(t.coeff, term, first);
         first = false;
     }
-    return out === "" ? "0" : out;
+    return out;
 }
 
 // ─── Arithmetic ───────────────────────────────────────────────────
 
 function opLatex(op: ArithmeticOp): string {
-    return op === "*" ? "\\times" : op === "/" ? "\\div" : op;
+    return op === "*" ? "\\times" : op;
 }
 
 function generateArithmetic(d: Difficulty): GeneratedProblem {
@@ -264,8 +256,8 @@ function nonZeroRoot(): number {
     return (Math.random() < 0.5 ? -1 : 1) * randInt(1, 6);
 }
 
-function quadraticProblem(d: Difficulty): GeneratedProblem {
-    const a = d === 1 ? 1 : randInt(1, 3);
+function quadraticProblem(_d: Difficulty): GeneratedProblem {
+    const a = randInt(1, 3);
     const r1 = nonZeroRoot();
     let r2 = nonZeroRoot();
     // Distinct roots keep the answer a balanced pair instead of a repeated value.

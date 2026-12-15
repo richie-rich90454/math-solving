@@ -33,8 +33,14 @@ export function useServiceWorkerUpdate(): ServiceWorkerUpdate {
     }, []);
 
     const applyUpdate = useCallback(() => {
-        setUpdateAvailable(false);
-        updateRef.current?.(true).catch(() => {});
+        const update = updateRef.current;
+        if (!update) return;
+        // Hide the banner only after the reload succeeds; a failed update keeps
+        // it visible so the user can retry.
+        update(true).then(
+            () => setUpdateAvailable(false),
+            () => {},
+        );
     }, []);
 
     return { updateAvailable, applyUpdate };
