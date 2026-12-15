@@ -290,13 +290,18 @@ export function GuidePage(): React.ReactElement {
 
             <section id="changelog" className="guide__section">
                 <Text as="h2">{sectionTitle("changelog")}</Text>
+                {/* The changelog is a scrollable region, so it must be focusable
+                    for keyboard users (axe scrollable-region-focusable). */}
+                {/* eslint-disable jsx-a11y/no-noninteractive-tabindex */}
                 <pre
                     className="guide__changelog"
+                    role="region"
                     tabIndex={0}
                     aria-label={sectionTitle("changelog")}
                 >
                     {changelog}
                 </pre>
+                {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
             </section>
         </div>
     );
