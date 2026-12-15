@@ -760,6 +760,27 @@ describe("SolvePage", () => {
         expect(screen.queryByText("late failure")).toBeNull();
     });
 
+    it("discards a solve result when the expression is edited while it runs", async () => {
+        const user = userEvent.setup();
+        let finish!: (value: SolverResult) => void;
+        const pending = new Promise<SolverResult>((resolve) => {
+            finish = resolve;
+        });
+        solveSpy.mockReturnValueOnce(pending);
+        renderPage();
+        await user.type(expression(), "2+3");
+        await user.click(screen.getByRole("button", { name: "Solve" }));
+        // Editing during the request invalidates it even though no new solve or
+        // clear has bumped the request counter.
+        await user.type(expression(), "+1");
+        await act(async () => {
+            finish(result({ expression: "2+3", resultLatex: "5" }));
+            await pending;
+        });
+        expect(screen.queryByText("Result")).toBeNull();
+        expect(screen.queryByText("Solving")).toBeNull();
+    });
+
     it("stringifies a non-Error rejection", async () => {
         solveSpy.mockRejectedValueOnce("plain failure");
         renderPage();
