@@ -1,0 +1,317 @@
+/* Solve page additions: intent bar, templates, scan, tutor turns, math lens. */
+
+.solve-page {
+    min-width: 0;
+}
+
+/* Intent chip ------------------------------------------------------ */
+.intent-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.intent-chip {
+    min-width: 8rem;
+}
+
+.intent-chip__detail {
+    overflow-wrap: anywhere;
+    color: var(--colorNeutralForeground2);
+    font-size: var(--fontSizeBase200);
+}
+
+/* Result exchange -------------------------------------------------- */
+.shared-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--colorBrandBackground2);
+    color: var(--colorNeutralForeground1);
+    font-size: var(--fontSizeBase200);
+}
+
+.result-alternate {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    color: var(--colorNeutralForeground2);
+    font-variant-numeric: tabular-nums;
+}
+
+.result-formats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.verification {
+    margin: 0;
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+    font-size: var(--fontSizeBase200);
+}
+
+.verification.is-ok {
+    color: var(--colorStatusSuccessForeground1);
+}
+
+.verification.is-wrong {
+    color: var(--colorStatusDangerForeground1);
+}
+
+/* Math lens -------------------------------------------------------- */
+.math-lens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorNeutralBackground2);
+}
+
+.math-lens__text {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--fontFamilyMonospace);
+    font-size: var(--fontSizeBase200);
+}
+
+/* Tutor turn ------------------------------------------------------- */
+.tutor-turn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.tutor-turn__feedback {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.tutor-turn__feedback.is-ok {
+    color: var(--colorStatusSuccessForeground1);
+}
+
+.tutor-turn__feedback.is-wrong {
+    color: var(--colorStatusDangerForeground1);
+}
+
+.tutor-hints {
+    margin-top: 8px;
+    padding: 8px;
+    border-left: 3px solid var(--colorBrandStroke1);
+    background: var(--colorNeutralBackground2);
+    border-radius: var(--borderRadiusSmall);
+}
+
+.tutor-hints__level {
+    font-weight: var(--fontWeightSemibold);
+}
+
+/* Scan 2.0 --------------------------------------------------------- */
+.scan-panel {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.scan-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.scan-panel__title {
+    margin: 0;
+    font-size: var(--fontSizeBase400);
+}
+
+.scan-panel__drop {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--colorNeutralStroke1);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorNeutralBackground2);
+}
+
+.scan-panel__drop.is-dragging {
+    border-color: var(--colorBrandStroke1);
+    background: var(--colorBrandBackground2);
+}
+
+.scan-panel__drop:focus-visible {
+    outline: 2px solid var(--colorStrokeFocus2);
+    outline-offset: 2px;
+}
+
+.scan-panel__guide,
+.scan-panel__drop-text,
+.scan-panel__hint {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--colorNeutralForeground2);
+    font-size: var(--fontSizeBase200);
+}
+
+.scan-panel__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.scan-panel__error {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--colorStatusDangerForeground1);
+}
+
+.scan-panel__camera {
+    position: relative;
+    max-width: 100%;
+    border-radius: var(--borderRadiusMedium);
+    overflow: hidden;
+    background: #000;
+}
+
+.scan-panel__video {
+    display: block;
+    width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+}
+
+.scan-panel__frame {
+    position: absolute;
+    inset: 10% 8%;
+    border: 2px solid var(--colorBrandStroke1);
+    border-radius: var(--borderRadiusMedium);
+    box-shadow: 0 0 0 999px rgb(0 0 0 / 25%);
+    pointer-events: none;
+}
+
+.scan-panel__progress {
+    display: grid;
+    gap: 4px;
+}
+
+.scan-panel__status {
+    font-size: var(--fontSizeBase200);
+}
+
+.scan-panel__result {
+    display: grid;
+    gap: 6px;
+}
+
+.scan-panel__result-title {
+    margin: 0;
+    font-weight: var(--fontWeightSemibold);
+}
+
+/* Math keyboard templates ----------------------------------------- */
+.math-keyboard__body {
+    display: grid;
+    gap: 8px;
+}
+
+.math-keyboard__templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.math-keyboard__template-key {
+    white-space: normal;
+}
+
+.math-keyboard__variants {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorNeutralBackground2);
+}
+
+.math-keyboard__editor {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--colorBrandStroke2);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorNeutralBackground1);
+}
+
+.math-keyboard__slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.math-keyboard__slot {
+    flex: 1 1 5rem;
+    min-width: 4rem;
+}
+
+.math-keyboard__preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 2rem;
+}
+
+.math-keyboard__preview-label {
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground2);
+}
+
+.math-keyboard__editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* Handwriting ------------------------------------------------------ */
+.ink-canvas__canvas {
+    touch-action: none;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorNeutralBackground1);
+    max-width: 100%;
+}
+
+/* Narrow screens --------------------------------------------------- */
+@media (max-width: 480px) {
+    .intent-chip {
+        min-width: 0;
+        flex: 1 1 100%;
+    }
+
+    .math-keyboard__slot {
+        flex: 1 1 100%;
+    }
+
+    .math-lens,
+    .tutor-turn,
+    .solution-actions {
+        align-items: stretch;
+    }
+
+    .solution-actions > * {
+        flex: 1 1 auto;
+    }
+}

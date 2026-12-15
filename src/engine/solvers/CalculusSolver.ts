@@ -3,6 +3,11 @@ import { toLatex } from "../latex.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 export class CalculusSolver {
+    // The CAS is the expensive tail of every unsupported derivative/integral,
+    // and the same subexpression is often differentiated more than once
+    // (e.g. inside a sum), so memoize its answers.
+    #casCache = new Map<string, { expr: string; latex: string } | null>();
+
     solve(expression: string): SolverResult {
         const steps: SolutionStep[] = [];
         const e = expression.toLowerCase().replace(/\s+/g, "");
@@ -250,14 +255,21 @@ export class CalculusSolver {
     }
 
     #cas(kind: "d" | "integral", fn: string): { expr: string; latex: string } | null {
+        const key = `${kind}:${fn}`;
+        const cached = this.#casCache.get(key);
+        if (cached !== undefined) return cached;
+        let result: { expr: string; latex: string } | null = null;
         try {
             const cmd = kind === "d" ? `d(${fn},x)` : `integral(${fn},x)`;
             const raw = String(Algebrite.run(cmd));
-            if (!raw || raw.startsWith("Stop") || raw === "nil") return null;
-            const expr = raw.replace(/\s+/g, "").replace(/\*/g, "");
-            return { expr, latex: toLatex(expr) };
+            if (raw && !raw.startsWith("Stop") && raw !== "nil") {
+                const expr = raw.replace(/\s+/g, "").replace(/\*/g, "");
+                result = { expr, latex: toLatex(expr) };
+            }
         } catch {
-            return null;
+            result = null;
         }
+        if (this.#casCache.size < 512) this.#casCache.set(key, result);
+        return result;
     }
 }

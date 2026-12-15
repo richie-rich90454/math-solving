@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Chart } from "function-plot";
+import { Chart, EvalBuiltIn } from "function-plot";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
+import { resetWorkspace, sendToGraph } from "../src/session/workspace.js";
+import { defaultPoints, polygonMetrics } from "../src/graph/geometry.js";
 
 const plotSpy = vi.hoisted(() => vi.fn());
 const traceBridge = vi.hoisted(() => ({
@@ -45,17 +48,25 @@ const lastPlotConfig = () => {
     return calls[calls.length - 1]?.[0];
 };
 
+const renderGraph = () =>
+    render(
+        <I18nProvider>
+            <GraphPage />
+        </I18nProvider>,
+    );
+
 beforeEach(() => {
     plotSpy.mockClear();
     downloadCsvSpy.mockClear();
     traceBridge.callback = null;
     viewBridge.callback = null;
+    resetWorkspace();
 });
 
 describe("Graph page", () => {
     it("rejects invalid ranges", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         const xMin = screen.getByLabelText("X min");
         const xMax = screen.getByLabelText("X max");
         await user.clear(xMin);
@@ -66,13 +77,13 @@ describe("Graph page", () => {
     });
 
     it("renders the default function", () => {
-        render(<GraphPage />);
+        renderGraph();
         expect(screen.getByLabelText("Functions")).toHaveValue("x^2");
     });
 
     it("expands comma separated input into multiple expressions", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         await user.type(screen.getByLabelText("Functions"), "x^2, sin(x)");
         await user.click(screen.getByRole("button", { name: "Plot" }));
@@ -85,7 +96,7 @@ describe("Graph page", () => {
 
     it("adds and removes expressions", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.click(screen.getByRole("button", { name: "Add expression" }));
         expect(screen.getByLabelText("Expression 2")).toBeInTheDocument();
 
@@ -96,7 +107,7 @@ describe("Graph page", () => {
 
     it("toggles an expression's visibility", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         const toggle = screen.getByRole("checkbox", { name: "Show expression 1" });
         expect(toggle).toBeChecked();
         await user.click(toggle);
@@ -105,7 +116,7 @@ describe("Graph page", () => {
 
     it("shows parameter sliders for a, b and c", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         expect(screen.queryByRole("slider", { name: "Parameter a" })).not.toBeInTheDocument();
 
         await user.clear(screen.getByLabelText("Functions"));
@@ -117,7 +128,7 @@ describe("Graph page", () => {
     });
 
     it("renders a table of values", () => {
-        render(<GraphPage />);
+        renderGraph();
         expect(screen.getByRole("columnheader", { name: "x" })).toBeInTheDocument();
         // header row + 11 samples
         expect(screen.getAllByRole("row")).toHaveLength(12);
@@ -125,7 +136,7 @@ describe("Graph page", () => {
 
     it("lists every visible explicit expression as a table column", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         await user.type(screen.getByLabelText("Functions"), "x^2, sin(x)");
         await user.click(screen.getByRole("button", { name: "Plot" }));
@@ -137,7 +148,7 @@ describe("Graph page", () => {
 
     it("shows a trace readout when hovering a table row", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         const rows = screen.getAllByRole("row");
         await user.hover(rows[1]!);
         expect(screen.getByText(/x = -10,/)).toBeInTheDocument();
@@ -145,7 +156,7 @@ describe("Graph page", () => {
 
     it("lets parameter ranges be edited", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         await user.type(screen.getByLabelText("Functions"), "a*x");
 
@@ -199,7 +210,7 @@ describe("Graph page", () => {
 
     it("passes detected feature markers to the plot", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         await user.type(screen.getByLabelText("Functions"), "x^2-4");
         await waitFor(() => {
@@ -221,7 +232,7 @@ describe("Graph page", () => {
 
     it("plots csv data and shows the regression fit", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.type(screen.getByLabelText("CSV data"), "1,2{enter}2,4{enter}3,6");
         await user.click(screen.getByRole("button", { name: "Add data" }));
 
@@ -234,7 +245,7 @@ describe("Graph page", () => {
 
     it("reports unparseable csv data", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.type(screen.getByLabelText("CSV data"), "not,numbers");
         await user.click(screen.getByRole("button", { name: "Add data" }));
         expect(screen.getByText("Check the data")).toBeInTheDocument();
@@ -242,7 +253,7 @@ describe("Graph page", () => {
 
     it("keeps the empty overlay off when only csv data is plotted", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         expect(screen.getByText("Nothing to plot")).toBeInTheDocument();
 
@@ -253,7 +264,7 @@ describe("Graph page", () => {
 
     it("clamps parameters to the edited slider range", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         await user.type(screen.getByLabelText("Functions"), "a*x");
 
@@ -267,14 +278,14 @@ describe("Graph page", () => {
     });
 
     it("traces using the chart's own coordinates", () => {
-        render(<GraphPage />);
+        renderGraph();
         expect(traceBridge.callback).not.toBeNull();
         act(() => traceBridge.callback?.(2));
         expect(screen.getByText(/x = 2,/)).toBeInTheDocument();
     });
 
     it("syncs the range fields with the chart viewport", () => {
-        render(<GraphPage />);
+        renderGraph();
         expect(viewBridge.callback).not.toBeNull();
         act(() => viewBridge.callback?.([-1, 1], [-2, 2]));
         expect(screen.getByLabelText("X min")).toHaveValue(-1);
@@ -284,14 +295,14 @@ describe("Graph page", () => {
     });
 
     it("traces a table row from the keyboard", () => {
-        render(<GraphPage />);
+        renderGraph();
         fireEvent.focusIn(screen.getAllByRole("row")[1]!);
         expect(screen.getByText(/x = -10,/)).toBeInTheDocument();
     });
 
     it("keeps zooming precise for tiny ranges", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("X min"));
         await user.type(screen.getByLabelText("X min"), "0.0001");
         await user.clear(screen.getByLabelText("X max"));
@@ -303,7 +314,7 @@ describe("Graph page", () => {
 
     it("leaves non-finite table values out of the exported csv", async () => {
         const user = userEvent.setup();
-        render(<GraphPage />);
+        renderGraph();
         await user.clear(screen.getByLabelText("Functions"));
         await user.type(screen.getByLabelText("Functions"), "1/x");
         await user.click(screen.getByRole("button", { name: "Export CSV" }));
@@ -656,6 +667,129 @@ describe("graph formatting", () => {
         expect(formatNumber(Number.POSITIVE_INFINITY)).toBe("∞");
         expect(formatNumber(Number.NEGATIVE_INFINITY)).toBe("-∞");
         expect(formatNumber(-0)).toBe("0");
+    });
+});
+
+describe("compiled evaluator", () => {
+    const corpus = [
+        "x^2",
+        "sin(x)",
+        "cos(x)",
+        "2*x+1",
+        "x/(x+1)",
+        "1/x",
+        "sqrt(x)",
+        "abs(x)",
+        "exp(-x)",
+        "log(x)",
+        "x^3-2*x+1",
+        "sin(x)*cos(x)",
+        "2^3^2",
+        "-x^2",
+        "(-x)^2",
+        "3*x^2+2*x-1",
+        "1e-3*x",
+        "PI*x",
+        "E^x",
+        "tan(x)",
+        "pow(x,3)",
+        "min(x,2)",
+        "max(x,2)",
+        "x^0.5",
+    ];
+    const samples = [-2, -0.5, 0, 0.5, 1, 2, 3];
+
+    const reference = (expression: string, x: number): number => {
+        const result: unknown = EvalBuiltIn({ fn: expression, scope: {} }, "fn", { x });
+        return typeof result === "number" && Number.isFinite(result) ? result : NaN;
+    };
+
+    for (const expression of corpus) {
+        it(`matches function-plot for ${expression}`, () => {
+            const compiled = createEvaluator(expression, "x");
+            for (const x of samples) {
+                const expected = reference(expression, x);
+                const actual = compiled(x);
+                if (Number.isNaN(expected)) {
+                    expect(Number.isNaN(actual), `${expression} at ${x}`).toBe(true);
+                } else {
+                    expect(actual, `${expression} at ${x}`).toBeCloseTo(expected, 9);
+                }
+            }
+        });
+    }
+});
+
+describe("graph geometry", () => {
+    it("measures a 3-4-5 triangle", () => {
+        const metrics = polygonMetrics([
+            { x: 0, y: 0 },
+            { x: 3, y: 0 },
+            { x: 0, y: 4 },
+        ]);
+        expect(metrics.area).toBeCloseTo(6);
+        expect(metrics.perimeter).toBeCloseTo(12);
+        expect(metrics.sides.map((side) => Number(side.toFixed(6)))).toEqual([3, 5, 4]);
+        expect(metrics.angles[0]).toBeCloseTo(90);
+    });
+
+    it("measures a rectangle with square corners", () => {
+        const metrics = polygonMetrics(defaultPoints("rectangle"));
+        expect(metrics.area).toBeCloseTo(8);
+        expect(metrics.perimeter).toBeCloseTo(12);
+        for (const angle of metrics.angles) expect(angle).toBeCloseTo(90);
+    });
+
+    it("shows live metrics and a Solve handoff", () => {
+        renderGraph();
+        expect(screen.getByText("Sides")).toBeInTheDocument();
+        expect(screen.getByText("Area")).toBeInTheDocument();
+        const link = screen.getByRole("link", { name: "Send to Solve" });
+        expect(link.getAttribute("href")).toContain("/solve?q=");
+    });
+});
+
+describe("localized graph messages", () => {
+    it("emits message keys instead of English text from the math modules", () => {
+        const summary = summarizeFeatures(
+            [{ id: "one", source: "x^2-4", color: "#000000", visible: true }],
+            {},
+            -10,
+            10,
+        );
+        expect(summary.intercepts[0]?.key).toMatch(/^graph\.feature\./);
+        expect(summary.markers[0]?.label.key).toMatch(/^graph\.marker\./);
+        expect(parseCsv("nope").error).toBe("graph.csv.empty");
+        expect(regress([{ x: 0, y: 1 }], "linear").error).toBe("graph.regression.needTwo");
+        expect(parseExpression("sin(").errorKey).toBe("graph.error.unbalanced");
+    });
+});
+
+describe("graph extras", () => {
+    it("loads expressions handed off through the workspace", async () => {
+        sendToGraph(["x^3"]);
+        renderGraph();
+        await waitFor(() => expect(screen.getByLabelText("Functions")).toHaveValue("x^3"));
+    });
+
+    it("enters present mode and leaves it with Escape", async () => {
+        const user = userEvent.setup();
+        renderGraph();
+        await user.click(screen.getByRole("button", { name: "Present" }));
+        expect(screen.getByRole("button", { name: "Exit present" })).toBeInTheDocument();
+        fireEvent.keyDown(window, { key: "Escape" });
+        await waitFor(() =>
+            expect(screen.queryByRole("button", { name: "Exit present" })).not.toBeInTheDocument(),
+        );
+    });
+
+    it("links each expression to Solve", async () => {
+        const user = userEvent.setup();
+        renderGraph();
+        await user.clear(screen.getByLabelText("Functions"));
+        await user.type(screen.getByLabelText("Functions"), "x^2-4");
+        const link = screen.getByRole("link", { name: "Open in Solve" });
+        expect(link.getAttribute("href")).toContain("q=x%5E2-4");
     });
 });
 

@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
+import enTools from "../src/i18n/messages/tools/en.js";
+import deTools from "../src/i18n/messages/tools/de.js";
+import esTools from "../src/i18n/messages/tools/es.js";
+import frTools from "../src/i18n/messages/tools/fr.js";
+import zhHansTools from "../src/i18n/messages/tools/zh-Hans.js";
+import zhHantTools from "../src/i18n/messages/tools/zh-Hant.js";
 import {
     UNIT_CATEGORIES,
     UNIT_SYSTEMS,
     convertMany,
     convertValue,
+    evaluateUnitExpression,
     findUnit,
     fromBase,
     matchesUnitQuery,
@@ -134,5 +141,48 @@ describe("conversion helpers", () => {
 
     it("keeps the legacy symbol based API working", () => {
         expect(convertValue(length, "m", "km", 2)).toBeCloseTo(0.002, 12);
+    });
+
+    it("adds quantities of one category and converts to the target", () => {
+        const result = evaluateUnitExpression("5 km + 300 m in miles");
+        const expected = convertValue(length, "km", "mi", 5) + convertValue(length, "m", "mi", 300);
+        expect(result.value).toBeCloseTo(expected, 12);
+        expect(result.target.id).toBe("mi");
+        expect(result.steps.length).toBeGreaterThan(1);
+        expect(result.steps.at(-1)).toMatch(/Total/);
+    });
+
+    it("subtracts terms and accepts a bare unit as one of it", () => {
+        expect(evaluateUnitExpression("2 m - 50 cm in m").value).toBeCloseTo(1.5, 12);
+        expect(evaluateUnitExpression("1 km + m in m").value).toBeCloseTo(1001, 12);
+    });
+
+    it("explains a mixed-category error", () => {
+        expect(() => evaluateUnitExpression("1 km + 1 kg in m")).toThrow(/Cannot mix/);
+    });
+
+    it("rejects malformed expressions and unknown units", () => {
+        expect(() => evaluateUnitExpression("5 km + 300 m")).toThrow(/in/);
+        expect(() => evaluateUnitExpression("5 zz in m")).toThrow(/Unknown unit/);
+    });
+});
+
+describe("unit name translations", () => {
+    const catalogs: Record<string, Record<string, string>> = {
+        en: enTools,
+        de: deTools,
+        es: esTools,
+        fr: frTools,
+        "zh-Hans": zhHansTools,
+        "zh-Hant": zhHantTools,
+    };
+
+    it("has a translation for every unit id in every locale", () => {
+        const ids = UNIT_CATEGORIES.flatMap((category) => category.units.map((unit) => unit.id));
+        for (const [locale, catalog] of Object.entries(catalogs)) {
+            for (const id of ids) {
+                expect(catalog[`unit.${id}`], `${locale} unit.${id}`).toBeTruthy();
+            }
+        }
     });
 });

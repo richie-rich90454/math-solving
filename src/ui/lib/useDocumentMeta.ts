@@ -9,6 +9,8 @@ export interface DocumentMeta {
     type?: "website" | "article";
     /** Skip the update, for routes that set their own metadata. */
     enabled?: boolean;
+    /** hreflang alternates, one per supported locale. */
+    alternates?: { hreflang: string; path: string }[];
 }
 
 function setMeta(attribute: "name" | "property", key: string, content: string): void {
@@ -31,6 +33,19 @@ function setCanonical(href: string): void {
     link.href = href;
 }
 
+function setAlternates(alternates: { hreflang: string; path: string }[]): void {
+    for (const element of document.head.querySelectorAll('link[rel="alternate"][hreflang]')) {
+        element.remove();
+    }
+    for (const alternate of alternates) {
+        const link = document.createElement("link");
+        link.rel = "alternate";
+        link.hreflang = alternate.hreflang;
+        link.href = new URL(alternate.path.replace(/^\/+/, ""), SITE_URL).href;
+        document.head.appendChild(link);
+    }
+}
+
 /**
  * Keeps the document title, description, canonical URL and social tags in
  * sync with the current route. No dependency, no cleanup: the next route
@@ -42,6 +57,7 @@ export function useDocumentMeta({
     path = "",
     type = "website",
     enabled = true,
+    alternates,
 }: DocumentMeta): void {
     useEffect(() => {
         if (!enabled) return;
@@ -57,5 +73,6 @@ export function useDocumentMeta({
         setMeta("name", "twitter:title", title);
         setMeta("name", "twitter:description", description);
         setCanonical(canonical);
-    }, [title, description, path, type, enabled]);
+        if (alternates) setAlternates(alternates);
+    }, [title, description, path, type, enabled, alternates]);
 }

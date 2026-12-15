@@ -5,7 +5,16 @@ import { buildPlotData } from "../../graph/buildData.js";
 import type { BuiltPlot } from "../../graph/buildData.js";
 import { createEvaluator, createRegionEvaluator } from "../../graph/evaluate.js";
 import { regionPath, shadingPath } from "../../graph/inequality.js";
-import type { PlotConfig, ShadingSpec } from "../../graph/types.js";
+import { LruCache } from "../../graph/lru.js";
+import { traceStore } from "../../graph/traceStore.js";
+import type { AreaSpec, PlotConfig, ShadingSpec } from "../../graph/types.js";
+
+export interface TangentPoint {
+    y: number;
+    slope: number;
+}
+
+export type TangentProvider = (x: number) => TangentPoint | null;
 
 const functionPlot =
     typeof functionPlotModule === "function"
@@ -59,10 +68,74 @@ function positionTip(chart: ChartInstance, x: number, y: number): void {
     text.setAttribute("transform", `translate(${nearRight ? -5 : 5},${nearTop ? 26 : -5})`);
 }
 
+const shadingCache = new LruCache<string, string>(40);
+
+function shadingGeometry(
+    spec: ShadingSpec,
+    xMin: number,
+    xMax: number,
+    yMin: number,
+    yMax: number,
+    projectX: (x: number) => number,
+    projectY: (y: number) => number,
+    top: number,
+    bottom: number,
+    columns: number,
+    rows: number,
+): string {
+    const key = JSON.stringify([
+        spec.fn,
+        spec.orientation,
+        spec.less,
+        spec.scope,
+        xMin,
+        xMax,
+        yMin,
+        yMax,
+        columns,
+        rows,
+    ]);
+    const cached = shadingCache.get(key);
+    if (cached !== undefined) return cached;
+
+    let d: string;
+    if (spec.orientation === "none") {
+        d = regionPath({
+            evaluate: createRegionEvaluator(spec.fn, spec.scope),
+            less: spec.less ?? true,
+            xMin,
+            xMax,
+            yMin,
+            yMax,
+            projectX,
+            projectY,
+            top,
+            bottom,
+            columns,
+            rows,
+        });
+    } else {
+        d = shadingPath({
+            evaluate: createEvaluator(spec.fn, "x", spec.scope),
+            orientation: spec.orientation,
+            xMin,
+            xMax,
+            projectX,
+            projectY,
+            top,
+            bottom,
+            samples: columns,
+        });
+    }
+    shadingCache.set(key, d);
+    return d;
+}
+
 /**
  * function-plot's interval graph always fills between the curve and y = 0, so
  * the correct half-plane for y < f or y > f is drawn here as an extra clipped
- * layer inside the chart, using the chart's own scales.
+ * layer inside the chart, using the chart's own scales. Geometry is cached by
+ * spec + domain + pixel size so panning back and forth never recomputes it.
  */
 function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
     const content = chart.content?.node?.() as SVGGElement | null | undefined;
@@ -81,37 +154,29 @@ function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
 
     const projectX = (x: number): number => xScale(x);
     const projectY = (y: number): number => yScale(y);
+    const width = Math.abs(projectX(xMax) - projectX(xMin));
+    const height = Math.abs(projectY(yMax) - projectY(yMin));
+    // One column/row per device pixel, bounded so a huge canvas stays cheap.
+    const columns = Math.min(240, Math.max(40, Math.round(width)));
+    const rows = Math.min(240, Math.max(40, Math.round(height)));
 
     const layer = document.createElementNS(SVG_NS, "g");
     layer.setAttribute("class", "graph-inequality-layer");
 
     for (const spec of specs) {
-        let d: string;
-        if (spec.orientation === "none") {
-            d = regionPath({
-                evaluate: createRegionEvaluator(spec.fn, spec.scope),
-                less: spec.less ?? true,
-                xMin,
-                xMax,
-                yMin,
-                yMax,
-                projectX,
-                projectY,
-                top: projectY(yMax),
-                bottom: projectY(yMin),
-            });
-        } else {
-            d = shadingPath({
-                evaluate: createEvaluator(spec.fn, "x", spec.scope),
-                orientation: spec.orientation,
-                xMin,
-                xMax,
-                projectX,
-                projectY,
-                top: projectY(yMax),
-                bottom: projectY(yMin),
-            });
-        }
+        const d = shadingGeometry(
+            spec,
+            xMin,
+            xMax,
+            yMin,
+            yMax,
+            projectX,
+            projectY,
+            projectY(yMax),
+            projectY(yMin),
+            columns,
+            rows,
+        );
         if (!d) continue;
         const path = document.createElementNS(SVG_NS, "path");
         path.setAttribute("d", d);
@@ -128,6 +193,93 @@ function renderShading(chart: ChartInstance, specs: ShadingSpec[]): void {
     if (layer.childNodes.length) content.insertBefore(layer, content.firstChild);
 }
 
+/** Fills between the curve and y = 0 over [from, to], clipped to the viewport. */
+function renderArea(chart: ChartInstance, spec: AreaSpec | null | undefined): void {
+    const content = chart.content?.node?.() as SVGGElement | null | undefined;
+    const xScale = chart.meta?.xScale as FunctionPlotScale | undefined;
+    const yScale = chart.meta?.yScale as FunctionPlotScale | undefined;
+    if (!content || typeof xScale !== "function" || typeof yScale !== "function") return;
+
+    content.querySelector(":scope > .graph-area-layer")?.remove();
+    if (!spec) return;
+
+    const [xMin, xMax] = xScale.domain() as number[];
+    if (xMin === undefined || xMax === undefined) return;
+    const from = Math.max(xMin, Math.min(spec.from, spec.to));
+    const to = Math.min(xMax, Math.max(spec.from, spec.to));
+    if (!(to > from)) return;
+
+    const evaluate = createEvaluator(spec.fn, "x", spec.scope);
+    const zero = yScale(0);
+    const samples = 160;
+    const points: { x: number; y: number }[] = [];
+    for (let index = 0; index <= samples; index += 1) {
+        const x = from + ((to - from) * index) / samples;
+        const y = evaluate(x);
+        if (!Number.isFinite(y)) continue;
+        points.push({ x: xScale(x), y: yScale(y) });
+    }
+    if (points.length < 2) return;
+
+    const first = points[0]!;
+    const last = points[points.length - 1]!;
+    const d = `M ${first.x},${zero} L ${points
+        .map((point) => `${point.x},${point.y}`)
+        .join(" L ")} L ${last.x},${zero} Z`;
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", spec.color);
+    path.setAttribute("fill-opacity", "0.18");
+    path.setAttribute("stroke", "none");
+    const layer = document.createElementNS(SVG_NS, "g");
+    layer.setAttribute("class", "graph-area-layer");
+    layer.appendChild(path);
+    content.insertBefore(layer, content.firstChild);
+}
+
+/** Draws the tangent at the traced x, updating the same layer in place. */
+function renderTangent(
+    chart: ChartInstance,
+    provider: TangentProvider | undefined,
+    x: number | null,
+): void {
+    const content = chart.content?.node?.() as SVGGElement | null | undefined;
+    const xScale = chart.meta?.xScale as FunctionPlotScale | undefined;
+    const yScale = chart.meta?.yScale as FunctionPlotScale | undefined;
+    if (!content || typeof xScale !== "function" || typeof yScale !== "function") return;
+
+    content.querySelector(":scope > .graph-tangent-layer")?.remove();
+    if (x === null || !provider) return;
+    const point = provider(x);
+    if (!point || !Number.isFinite(point.y) || !Number.isFinite(point.slope)) return;
+
+    const [xMin, xMax] = xScale.domain() as number[];
+    if (xMin === undefined || xMax === undefined) return;
+    const span = xMax - xMin;
+    if (!(span > 0)) return;
+    const left = Math.max(xMin, x - span / 8);
+    const right = Math.min(xMax, x + span / 8);
+
+    const layer = document.createElementNS(SVG_NS, "g");
+    layer.setAttribute("class", "graph-tangent-layer");
+    const line = document.createElementNS(SVG_NS, "line");
+    line.setAttribute("x1", String(xScale(left)));
+    line.setAttribute("y1", String(yScale(point.y + point.slope * (left - x))));
+    line.setAttribute("x2", String(xScale(right)));
+    line.setAttribute("y2", String(yScale(point.y + point.slope * (right - x))));
+    line.setAttribute("stroke", "var(--colorBrandForeground1, #0078D4)");
+    line.setAttribute("stroke-dasharray", "6 4");
+    line.setAttribute("stroke-width", "1.5");
+    const dot = document.createElementNS(SVG_NS, "circle");
+    dot.setAttribute("cx", String(xScale(x)));
+    dot.setAttribute("cy", String(yScale(point.y)));
+    dot.setAttribute("r", "3.5");
+    dot.setAttribute("fill", "var(--colorBrandForeground1, #0078D4)");
+    layer.appendChild(line);
+    layer.appendChild(dot);
+    content.appendChild(layer);
+}
+
 /**
  * Owns the function-plot instance: builds datums from the expression list,
  * throttles redraws to one per animation frame, keeps the same options object
@@ -137,12 +289,17 @@ export function useFunctionPlot(
     containerRef: React.RefObject<HTMLElement | null>,
     onTrace?: (x: number | null) => void,
     onViewChange?: (x: [number, number], y: [number, number]) => void,
+    tangent?: TangentProvider,
 ): FunctionPlotState {
     const [error, setError] = useState("");
     const configRef = useRef<PlotConfig | null>(null);
     const optionsRef = useRef<FunctionPlotOptions | null>(null);
     const chartRef = useRef<ChartInstance | null>(null);
     const frameRef = useRef<number | null>(null);
+    const traceFrameRef = useRef<number | null>(null);
+    const pendingTraceRef = useRef<number | null>(null);
+    const tangentRef = useRef(tangent);
+    const areaRef = useRef<AreaSpec | null>(null);
     const lastSizeRef = useRef({ width: 0, height: 0 });
     const lastViewRef = useRef("");
     const builtRef = useRef<BuiltPlot | null>(null);
@@ -151,7 +308,8 @@ export function useFunctionPlot(
     useEffect(() => {
         onTraceRef.current = onTrace;
         onViewChangeRef.current = onViewChange;
-    }, [onTrace, onViewChange]);
+        tangentRef.current = tangent;
+    }, [onTrace, onViewChange, tangent]);
     const listenersRef = useRef<{
         chart: ChartInstance;
         afterDraw: () => void;
@@ -248,6 +406,8 @@ export function useFunctionPlot(
                         // after:draw also fires on pan/zoom, keeping the shaded
                         // half-plane aligned with the rescaled axes.
                         renderShading(chart, builtRef.current?.shading ?? []);
+                        renderArea(chart, areaRef.current);
+                        renderTangent(chart, tangentRef.current, traceStore.get());
                     };
                     const tipUpdate = (payload?: unknown): void => {
                         const update = payload as { x?: number; y?: number } | undefined;
@@ -257,9 +417,24 @@ export function useFunctionPlot(
                     };
                     const mouseMove = (payload?: unknown): void => {
                         const point = payload as { x?: number } | undefined;
-                        if (typeof point?.x === "number") onTraceRef.current?.(point.x);
+                        if (typeof point?.x !== "number") return;
+                        // Coalesce pointer moves to one trace update per frame;
+                        // the trace store then re-renders only its leaf readout.
+                        pendingTraceRef.current = point.x;
+                        if (traceFrameRef.current !== null) return;
+                        traceFrameRef.current = requestFrame(() => {
+                            traceFrameRef.current = null;
+                            onTraceRef.current?.(pendingTraceRef.current);
+                        });
                     };
-                    const mouseOut = (): void => onTraceRef.current?.(null);
+                    const mouseOut = (): void => {
+                        pendingTraceRef.current = null;
+                        if (traceFrameRef.current !== null) {
+                            cancelFrame(traceFrameRef.current);
+                            traceFrameRef.current = null;
+                        }
+                        onTraceRef.current?.(null);
+                    };
                     const viewChange = (): void => {
                         // Read the chart's own scales so the range fields follow
                         // pan/pinch/scroll instead of drifting out of sync.
@@ -286,9 +461,13 @@ export function useFunctionPlot(
                     };
                 }
                 renderShading(chart, built.shading);
+                areaRef.current = config.area ?? null;
+                renderArea(chart, areaRef.current);
+                renderTangent(chart, tangentRef.current, traceStore.get());
                 setError(built.errors[0] ?? "");
-            } catch (cause) {
-                setError(cause instanceof Error ? cause.message : String(cause));
+            } catch {
+                // The raw library message is English; show a localized generic.
+                setError("graph.error.plotFailed");
             }
         },
         [containerRef],
@@ -334,6 +513,8 @@ export function useFunctionPlot(
             observer.disconnect();
             if (frameRef.current !== null) cancelFrame(frameRef.current);
             frameRef.current = null;
+            if (traceFrameRef.current !== null) cancelFrame(traceFrameRef.current);
+            traceFrameRef.current = null;
 
             const listeners = listenersRef.current;
             if (listeners) {
@@ -363,6 +544,16 @@ export function useFunctionPlot(
             container.replaceChildren();
         };
     }, [containerRef, schedule]);
+
+    // Redraw the tangent when the trace moves; no React state is involved.
+    useEffect(
+        () =>
+            traceStore.subscribe(() => {
+                const chart = chartRef.current;
+                if (chart) renderTangent(chart, tangentRef.current, traceStore.get());
+            }),
+        [],
+    );
 
     return { error, plot };
 }

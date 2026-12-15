@@ -8,4 +8,18 @@ test.describe("formulas page", () => {
         await search.fill("Pythagorean");
         await expect(page.getByText(/Pythagorean/).first()).toBeVisible();
     });
+
+    test("cards offer a target variable and hand off to Solve and Graph", async ({ page }) => {
+        await page.goto("/formulas");
+        const card = page.locator(".formula-card").first();
+        await expect(card.getByRole("combobox", { name: "Solve for" })).toBeVisible();
+        await expect(card.getByRole("link", { name: /Open in Solve/ })).toHaveAttribute(
+            "href",
+            /\/solve\?q=/,
+        );
+        await expect(card.getByRole("link", { name: /Plot in Graph/ })).toHaveAttribute(
+            "href",
+            /\/graph$/,
+        );
+    });
 });

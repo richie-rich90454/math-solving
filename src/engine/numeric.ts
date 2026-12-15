@@ -1,5 +1,8 @@
 const BISECTION_TOLERANCE = 1e-12;
 const MAX_POLYNOMIAL_DEGREE = 1000;
+// Above this degree the Sturm sequence (O(degree^2) memory and work) costs more
+// than the verified complex solver, so real roots are read off its real parts.
+const STURM_MAX_DEGREE = 128;
 
 function parseFactor(
     text: string,
@@ -213,13 +216,18 @@ function polyDivide(dividend: number[], divisor: number[]): number[] {
 }
 
 function polyGcd(a: number[], b: number[]): number[] {
+    // Normalized PRS: rescaling every remainder to unit magnitude keeps the
+    // coefficients bounded, so the Euclidean sequence cannot overflow before it
+    // reaches the true gcd.
     let x = polyScale(polyTrim(a.slice()));
     let y = polyScale(polyTrim(b.slice()));
     let guard = 0;
     while (!polyIsZero(y) && guard++ < 512) {
-        const remainder = polyRemainder(x, y);
+        // Normalize only a non-zero remainder: scaling a numerical zero up to
+        // unit magnitude would hide that the sequence has actually terminated.
+        const remainder = polyTrim(polyRemainder(x, y));
         x = y;
-        y = remainder;
+        y = polyIsZero(remainder) ? [0] : polyScale(remainder);
     }
     const lead = x[x.length - 1] ?? 0;
     return lead === 0 ? [1] : x.map((value) => value / lead);
@@ -300,14 +308,48 @@ function newtonRefine(coefficients: number[], start: number): number {
 
 /**
  * Finds the distinct real roots of a polynomial given ascending coefficients.
- * Uses a Sturm sequence to count and isolate roots exactly, then bisects each
- * sign-change interval and refines with Newton. Repeated roots are handled by
- * taking the square-free part via gcd(p, p').
+ * Degrees 1 and 2 use closed forms. Higher degrees isolate roots exactly with a
+ * Sturm sequence (square-free part via gcd(p, p')), refine each isolated
+ * interval with Brent's method, and polish with Newton. Very high degrees skip
+ * the Sturm construction, which grows quadratically in degree, and take the real
+ * parts of the verified complex solver instead.
  */
 export function realPolynomialRoots(coefficients: number[]): number[] {
     const polynomial = polyTrim(coefficients.slice());
     const degree = polynomial.length - 1;
     if (degree < 1) return [];
+
+    if (degree === 1) {
+        const a = polynomial[1] ?? 0;
+        return a === 0 ? [] : [-(polynomial[0] ?? 0) / a];
+    }
+
+    if (degree === 2) {
+        const a = polynomial[2] ?? 0;
+        const b = polynomial[1] ?? 0;
+        const c = polynomial[0] ?? 0;
+        const disc = b * b - 4 * a * c;
+        if (disc < 0) return [];
+        const sq = Math.sqrt(disc);
+        // Stable form: avoid cancellation when b and sqrt(disc) nearly cancel.
+        const q = -0.5 * (b + (b >= 0 ? sq : -sq));
+        const roots: number[] = [];
+        if (q !== 0) {
+            pushUnique(roots, q / a);
+            pushUnique(roots, c / q);
+        } else {
+            pushUnique(roots, 0);
+        }
+        return roots.sort((left, right) => left - right);
+    }
+
+    if (degree > STURM_MAX_DEGREE) {
+        const roots: number[] = [];
+        for (const root of complexPolynomialRoots(polynomial)) {
+            if (Math.abs(root.im) <= 1e-6 * (1 + Math.abs(root.re))) pushUnique(roots, root.re);
+        }
+        return roots.sort((left, right) => left - right);
+    }
 
     const leading = Math.abs(polynomial[degree] ?? 0);
     let maxRatio = 0;
@@ -334,7 +376,7 @@ export function realPolynomialRoots(coefficients: number[]): number[] {
     const evaluateSquarefree = (x: number): number => evaluatePolynomial(squarefree, x);
     const roots: number[] = [];
     for (const [left, right] of intervals) {
-        const root = bisect(evaluateSquarefree, left, right, evaluateSquarefree(left));
+        const root = brent(evaluateSquarefree, left, right, evaluateSquarefree(left));
         if (root !== null) pushUnique(roots, newtonRefine(polynomial, root));
     }
     return roots.sort((a, b) => a - b);
@@ -421,21 +463,20 @@ export function verifyPolynomialRoot(
 
 /**
  * Finds all roots (real and complex) of a polynomial given ascending
- * coefficients with a Durand-Kerner iteration.
+ * coefficients with an Aberth-Ehrlich iteration.
  *
  * Repeated roots are removed first via the square-free part p / gcd(p, p'):
  * simultaneous iteration cannot separate a root of multiplicity m because its
  * correction grows like delta^(m - degree + 1), so it stalls or overshoots on a
- * cluster. The square-free part has only simple roots, which Durand-Kerner
- * converges on.
+ * cluster. The square-free part has only simple roots, which Aberth converges on.
  *
  * The polynomial is made monic and the variable is scaled by the Cauchy bound
  * so every root lies inside the unit disk; q(w) = p(bound * w) / bound^degree
  * has the same roots divided by `bound`. Seeds start on a ring whose radius is
- * the geometric mean of the root moduli. The iteration stops on convergence or
- * a fixed cap, and each root is verified against the original polynomial with
- * the relative backward error |p(z)| / sum |c_i| |z|^i, evaluated in log space
- * so huge magnitudes cannot underflow into a false pass.
+ * the geometric mean of the root moduli. The iteration stops on per-root
+ * convergence or a fixed cap, and each root is verified against the original
+ * polynomial with the relative backward error |p(z)| / sum |c_i| |z|^i,
+ * evaluated in log space so huge magnitudes cannot underflow into a false pass.
  */
 export function complexPolynomialRoots(coefficients: number[]): { re: number; im: number }[] {
     const polynomial = polyTrim(coefficients.slice());
@@ -475,35 +516,60 @@ export function complexPolynomialRoots(coefficients: number[]): { re: number; im
         rootIm[k] = seedRadius * Math.sin(angle);
     }
 
+    // Aberth-Ehrlich: each root takes a Newton step divided by the product of
+    // its distances to the other roots, which makes simultaneous iteration
+    // converge cubically instead of Durand-Kerner's quadratic. Roots that have
+    // converged are masked out so they stop drifting.
+    const derivative = polyDerivative(scaled);
+    const active = new Array<boolean>(workingDegree).fill(true);
     for (let iteration = 0; iteration < COMPLEX_MAX_ITERATIONS; iteration++) {
-        let maxDelta = 0;
+        let anyActive = false;
         for (let k = 0; k < workingDegree; k++) {
+            if (!active[k]) continue;
             const zkRe = rootRe[k] ?? 0;
             const zkIm = rootIm[k] ?? 0;
             const [valueRe, valueIm] = complexPolynomialValue(scaled, zkRe, zkIm);
-            let productRe = 1;
-            let productIm = 0;
+            const [slopeRe, slopeIm] = complexPolynomialValue(derivative, zkRe, zkIm);
+            const slopeNorm = slopeRe * slopeRe + slopeIm * slopeIm;
+            if (slopeNorm < 1e-300) continue;
+            // Newton ratio w = p(z) / p'(z).
+            const wRe = (valueRe * slopeRe + valueIm * slopeIm) / slopeNorm;
+            const wIm = (valueIm * slopeRe - valueRe * slopeIm) / slopeNorm;
+
+            let sumRe = 0;
+            let sumIm = 0;
             for (let j = 0; j < workingDegree; j++) {
                 if (j === k) continue;
                 let diffRe = zkRe - (rootRe[j] ?? 0);
                 let diffIm = zkIm - (rootIm[j] ?? 0);
-                if (diffRe * diffRe + diffIm * diffIm < 1e-24) {
+                let norm = diffRe * diffRe + diffIm * diffIm;
+                if (norm < 1e-24) {
                     diffRe += 1e-12;
                     diffIm += 1e-12;
+                    norm = diffRe * diffRe + diffIm * diffIm;
                 }
-                const nextRe = productRe * diffRe - productIm * diffIm;
-                productIm = productRe * diffIm + productIm * diffRe;
-                productRe = nextRe;
+                sumRe += diffRe / norm;
+                sumIm -= diffIm / norm;
             }
-            const denominator = productRe * productRe + productIm * productIm;
-            if (denominator < 1e-300) continue;
-            const deltaRe = (valueRe * productRe + valueIm * productIm) / denominator;
-            const deltaIm = (valueIm * productRe - valueRe * productIm) / denominator;
+
+            // correction = w / (1 - w * sum)
+            const productRe = wRe * sumRe - wIm * sumIm;
+            const productIm = wRe * sumIm + wIm * sumRe;
+            const factorRe = 1 - productRe;
+            const factorIm = -productIm;
+            const factorNorm = factorRe * factorRe + factorIm * factorIm;
+            if (factorNorm < 1e-300) continue;
+            const deltaRe = (wRe * factorRe + wIm * factorIm) / factorNorm;
+            const deltaIm = (wIm * factorRe - wRe * factorIm) / factorNorm;
             rootRe[k] = zkRe - deltaRe;
             rootIm[k] = zkIm - deltaIm;
-            maxDelta = Math.max(maxDelta, Math.hypot(deltaRe, deltaIm));
+            if (Math.hypot(deltaRe, deltaIm) < 1e-15 * (1 + Math.hypot(zkRe, zkIm))) {
+                active[k] = false;
+            } else {
+                anyActive = true;
+            }
         }
-        if (maxDelta < 1e-14) break;
+        if (!anyActive) break;
     }
 
     const roots: { re: number; im: number }[] = [];
@@ -544,7 +610,7 @@ export function findRoots(
         const y = safeEval(fn, x);
         if (y !== null && Math.abs(y) >= 1e-9) {
             if (lastX !== null && lastY * y < 0) {
-                const root = bisect(fn, lastX, x, lastY);
+                const root = brent(fn, lastX, x, lastY);
                 if (root !== null) pushUnique(roots, root);
             }
             lastX = x;
@@ -564,7 +630,12 @@ function safeEval(fn: (x: number) => number, x: number): number | null {
     }
 }
 
-function bisect(
+/**
+ * Brent's method: inverse quadratic interpolation with a bisection fallback, so
+ * it converges superlinearly while never leaving the bracketing interval.
+ * Returns null when the interval does not bracket a sign change.
+ */
+function brent(
     fn: (x: number) => number,
     left: number,
     right: number,
@@ -573,25 +644,78 @@ function bisect(
     let a = left;
     let b = right;
     let fa = leftValue;
-    const fb = safeEval(fn, b);
-    if (fb === null) return null;
+    const rightValue = safeEval(fn, b);
+    if (rightValue === null) return null;
+    let fb = rightValue;
     if (fa === 0) return a;
     if (fb === 0) return b;
     if (fa * fb > 0) return null;
-    while (b - a >= BISECTION_TOLERANCE) {
-        const mid = (a + b) / 2;
-        if (mid <= a || mid >= b) break;
-        const fm = safeEval(fn, mid);
-        if (fm === null) return null;
-        if (fm === 0) return mid;
-        if (fa * fm < 0) {
-            b = mid;
-        } else {
-            a = mid;
-            fa = fm;
+
+    let c = a;
+    let fc = fa;
+    let d = b - a;
+    let e = d;
+
+    for (let iteration = 0; iteration < 100; iteration++) {
+        if ((fb > 0 && fc > 0) || (fb < 0 && fc < 0)) {
+            c = a;
+            fc = fa;
+            d = b - a;
+            e = d;
         }
+        if (Math.abs(fc) < Math.abs(fb)) {
+            a = b;
+            b = c;
+            c = a;
+            fa = fb;
+            fb = fc;
+            fc = fa;
+        }
+        const tolerance = 2 * Number.EPSILON * Math.abs(b) + BISECTION_TOLERANCE / 2;
+        const midpoint = 0.5 * (c - b);
+        if (Math.abs(midpoint) <= tolerance || fb === 0) return b;
+
+        if (Math.abs(e) >= tolerance && Math.abs(fa) > Math.abs(fb)) {
+            const s = fb / fa;
+            let p: number;
+            let q: number;
+            if (a === c) {
+                p = 2 * midpoint * s;
+                q = 1 - s;
+            } else {
+                q = fa / fc;
+                const r = fb / fc;
+                p = s * (2 * midpoint * q * (q - r) - (b - a) * (r - 1));
+                q = (q - 1) * (r - 1) * (s - 1);
+            }
+            if (p > 0) q = -q;
+            else p = -p;
+            if (
+                Number.isFinite(p) &&
+                Number.isFinite(q) &&
+                q !== 0 &&
+                2 * p < Math.min(3 * midpoint * q - Math.abs(tolerance * q), Math.abs(e * q))
+            ) {
+                e = d;
+                d = p / q;
+            } else {
+                d = midpoint;
+                e = midpoint;
+            }
+        } else {
+            d = midpoint;
+            e = midpoint;
+        }
+
+        a = b;
+        fa = fb;
+        const step = Math.abs(d) > tolerance ? d : midpoint > 0 ? tolerance : -tolerance;
+        b += step;
+        const next = safeEval(fn, b);
+        if (next === null) return null;
+        fb = next;
     }
-    return (a + b) / 2;
+    return b;
 }
 
 function pushUnique(values: number[], value: number): void {

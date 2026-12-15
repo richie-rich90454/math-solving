@@ -66,6 +66,31 @@ describe("realPolynomialRoots", () => {
         expect(roots[0]).toBeCloseTo(-1, 5);
         expect(roots[1]).toBeCloseTo(1, 5);
     });
+
+    it("solves a linear polynomial in closed form", () => {
+        expect(realPolynomialRoots([-6, 3])).toEqual([2]);
+    });
+
+    it("solves a quadratic in closed form", () => {
+        expect(realPolynomialRoots([-4, 0, 1])).toEqual([-2, 2]);
+    });
+
+    it("keeps a clustered quadratic root accurate", () => {
+        // (x - 1e8)(x - 1): the naive formula loses the small root to cancellation.
+        const roots = realPolynomialRoots([1e8, -(1e8 + 1), 1]);
+        expect(roots[0]).toBeCloseTo(1, 6);
+        expect(roots[1]).toBeCloseTo(1e8, 0);
+    });
+
+    it("routes very high degrees through the complex solver", () => {
+        const coefficients = new Array<number>(201).fill(0);
+        coefficients[0] = -1;
+        coefficients[200] = 1;
+        const roots = realPolynomialRoots(coefficients);
+        expect(roots).toHaveLength(2);
+        expect(roots[0]).toBeCloseTo(-1, 4);
+        expect(roots[1]).toBeCloseTo(1, 4);
+    });
 });
 
 describe("findRoots", () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { HistoryStore, type HistoryEntry } from "../../storage/HistoryStore.js";
 import { getAppDb } from "../../storage/appDb.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
 
 export function useHistory(): {
     entries: HistoryEntry[];
@@ -9,6 +10,7 @@ export function useHistory(): {
     remove: (id: string) => void;
     clear: () => void;
 } {
+    const { t } = useI18n();
     const store = useMemo(() => new HistoryStore(getAppDb()), []);
     const [entries, setEntries] = useState<HistoryEntry[]>([]);
     const [error, setError] = useState("");
@@ -20,8 +22,8 @@ export function useHistory(): {
                 setEntries(list);
                 setError("");
             })
-            .catch(() => setError("History is unavailable in this browser."));
-    }, [store]);
+            .catch(() => setError(t("solve.historyUnavailable")));
+    }, [store, t]);
 
     useEffect(refresh, [refresh]);
 
@@ -30,9 +32,9 @@ export function useHistory(): {
             store
                 .add(expression, resultLatex)
                 .then(refresh)
-                .catch(() => setError("Could not save to history."));
+                .catch(() => setError(t("solve.historySaveFailed")));
         },
-        [store, refresh],
+        [store, refresh, t],
     );
 
     const remove = useCallback(
@@ -40,17 +42,17 @@ export function useHistory(): {
             store
                 .remove(id)
                 .then(refresh)
-                .catch(() => setError("Could not remove the entry."));
+                .catch(() => setError(t("solve.historyRemoveFailed")));
         },
-        [store, refresh],
+        [store, refresh, t],
     );
 
     const clear = useCallback(() => {
         store
             .clear()
             .then(refresh)
-            .catch(() => setError("Could not clear history."));
-    }, [store, refresh]);
+            .catch(() => setError(t("solve.historyClearFailed")));
+    }, [store, refresh, t]);
 
     return { entries, error, add, remove, clear };
 }

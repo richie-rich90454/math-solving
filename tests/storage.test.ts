@@ -15,14 +15,17 @@ import {
 import {
     createSnapshot,
     exportSnapshot,
+    exportSnapshotJson,
     importSnapshot,
     MAX_SNAPSHOT_LENGTH,
     MAX_SNAPSHOT_RECORDS,
     mergeSnapshot,
     parseSnapshot,
+    restoreSnapshot,
     serializeSnapshot,
     validateSnapshot,
 } from "../src/storage/snapshot.js";
+import { APP_STORAGE_KEYS, eraseAllData } from "../src/storage/erase.js";
 import type { PracticeSession } from "../src/types/index.js";
 
 /*
@@ -35,6 +38,7 @@ import type { PracticeSession } from "../src/types/index.js";
 class MemoryBackend implements StorageBackend {
     data = new Map<string, Map<string, unknown>>();
     quotaFailures = 0;
+    deleteManyCalls: string[][] = [];
 
     #bucket(store: string): Map<string, unknown> {
         let bucket = this.data.get(store);
@@ -63,23 +67,47 @@ class MemoryBackend implements StorageBackend {
         return [...this.#bucket(store).values()] as T[];
     }
 
+    // Mimics an IndexedDB cursor: honors every bound flag and orders equal
+    // index keys by primary key, descending in the "prev" direction.
     async getPage<T>(store: string, options: PageOptions): Promise<T[]> {
         const key = options.index?.replace(/^by_/, "") ?? "id";
-        let rows = [...this.#bucket(store).values()] as Record<string, unknown>[];
-        rows = rows.sort((a, b) => Number(a[key]) - Number(b[key]));
-        if (options.upper !== undefined) {
-            rows = rows.filter((row) =>
-                options.direction === "prev"
-                    ? Number(row[key]) < Number(options.upper)
-                    : Number(row[key]) > Number(options.upper),
-            );
-        }
-        if (options.direction === "prev") rows.reverse();
-        return rows.slice(0, options.limit) as T[];
+        const compare = (a: unknown, b: unknown): number => {
+            if (typeof a === "number" && typeof b === "number") return a - b;
+            return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
+        };
+        const within = (value: unknown): boolean => {
+            if (options.lower !== undefined) {
+                const lower = compare(value, options.lower);
+                if (options.lowerOpen ? lower <= 0 : lower < 0) return false;
+            }
+            if (options.upper !== undefined) {
+                const upper = compare(value, options.upper);
+                if (options.upperOpen ? upper >= 0 : upper > 0) return false;
+            }
+            return true;
+        };
+        const direction = options.direction === "prev" ? -1 : 1;
+        const keyOf = (row: Record<string, unknown>): unknown => row[key];
+        return ([...this.#bucket(store).values()] as Record<string, unknown>[])
+            .filter((row) => within(keyOf(row)))
+            .sort((a, b) => {
+                const byKey = compare(keyOf(a), keyOf(b));
+                if (byKey !== 0) return byKey * direction;
+                return (
+                    (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0) *
+                    direction
+                );
+            })
+            .slice(0, options.limit) as T[];
     }
 
     async delete(store: string, id: string): Promise<void> {
         this.#bucket(store).delete(id);
+    }
+
+    async deleteMany(store: string, ids: string[]): Promise<void> {
+        this.deleteManyCalls.push(ids);
+        for (const id of ids) this.#bucket(store).delete(id);
     }
 
     async putAll(entries: StorageEntry[]): Promise<void> {
@@ -90,6 +118,13 @@ class MemoryBackend implements StorageBackend {
 
     async clear(store: string): Promise<void> {
         this.#bucket(store).clear();
+    }
+}
+
+/** Proves a code path only reads through the index, never the whole store. */
+class IndexOnlyBackend extends MemoryBackend {
+    override async getAll<T>(): Promise<T[]> {
+        throw new Error("getAll must not be used.");
     }
 }
 
@@ -327,6 +362,31 @@ describe("HistoryStore", () => {
         const store = new HistoryStore(backend);
         await expect(store.add("2+2", "4")).rejects.toThrow("Storage is full.");
     });
+
+    it("pages from the by_createdAt index without reading the whole store", async () => {
+        const backend = new IndexOnlyBackend();
+        for (let i = 0; i < 5; i++) await backend.put("history", historyEntry(`h${i}`, i));
+        const store = new HistoryStore(backend);
+
+        const first = await store.page(2);
+        expect(first.entries.map((entry) => entry.id)).toEqual(["h4", "h3"]);
+        const second = await store.page(2, first.nextCursor ?? undefined);
+        expect(second.entries.map((entry) => entry.id)).toEqual(["h2", "h1"]);
+    });
+
+    it("trims entries past the limit through the index in one batched delete", async () => {
+        const backend = new MemoryBackend();
+        for (let i = 0; i < 55; i++) await backend.put("history", historyEntry(`h${i}`, i));
+        const store = new HistoryStore(backend);
+
+        await store.add("2+2", "4");
+
+        const remaining = await backend.getAll<HistoryEntry>("history");
+        expect(remaining).toHaveLength(50);
+        expect(remaining.map((entry) => entry.id)).not.toContain("h0");
+        expect(backend.deleteManyCalls).toHaveLength(1);
+        expect(backend.deleteManyCalls[0]).toHaveLength(6);
+    });
 });
 
 describe("snapshots", () => {
@@ -465,6 +525,99 @@ describe("snapshots", () => {
         const result = await importSnapshot(target, snapshot);
         expect(result).toEqual({ ok: false, errors: ["Storage is full."] });
         expect([...target.data.values()].every((bucket) => bucket.size === 0)).toBe(true);
+    });
+
+    it("backs up and restores through the JSON helpers", async () => {
+        const source = new MemoryBackend();
+        await source.put("history", historyEntry("h1", 1));
+        await source.put("sessions", session);
+        await source.put("preferences", preferences);
+
+        const json = await exportSnapshotJson(source);
+        const target = new MemoryBackend();
+        const restored = await restoreSnapshot(target, json);
+
+        expect(restored.ok).toBe(true);
+        expect(await target.getAll("history")).toHaveLength(1);
+        expect(await target.getAll("sessions")).toHaveLength(1);
+        expect(await target.getAll("preferences")).toHaveLength(1);
+    });
+});
+
+describe("eraseAllData", () => {
+    it("clears the injected stores and removes every app storage key", async () => {
+        const db = new MemoryBackend();
+        await db.put("history", historyEntry("h1", 1));
+        const removed: string[] = [];
+        const deleted: string[] = [];
+
+        await eraseAllData({
+            db,
+            storage: { removeItem: (key) => void removed.push(key) },
+            deleteDatabase: async (name) => void deleted.push(name),
+        });
+
+        expect(await db.getAll("history")).toEqual([]);
+        expect(removed).toEqual([...APP_STORAGE_KEYS]);
+        expect(deleted).toEqual([]);
+    });
+
+    it("deletes the whole database when no backend is injected", async () => {
+        const deleted: string[] = [];
+
+        await eraseAllData({
+            storage: { removeItem: () => {} },
+            deleteDatabase: async (name) => void deleted.push(name),
+        });
+
+        expect(deleted).toEqual(["kalveriel"]);
+    });
+
+    it("keeps erasing storage keys when one removal throws", async () => {
+        const removed: string[] = [];
+
+        await eraseAllData({
+            storage: {
+                removeItem: (key) => {
+                    if (key === APP_STORAGE_KEYS[0]) throw new Error("blocked");
+                    removed.push(key);
+                },
+            },
+            deleteDatabase: async () => {},
+        });
+
+        expect(removed).toHaveLength(APP_STORAGE_KEYS.length - 1);
+    });
+});
+
+describe("APP_STORAGE_KEYS", () => {
+    // Raw sources, so a key added in any file (even one owned by another
+    // change) is discovered without importing that module.
+    const sources = import.meta.glob("../src/**/*.{ts,tsx}", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+    }) as Record<string, string>;
+    const KEY_LITERAL = /["'`](kalveriel-[a-z0-9-]+|openmathsolver-[a-z0-9-]+)["'`]/g;
+    const used = new Set<string>();
+    for (const [path, source] of Object.entries(sources)) {
+        // The list under test cannot vouch for itself.
+        if (path.endsWith("storage/erase.ts")) continue;
+        for (const match of source.matchAll(KEY_LITERAL)) used.add(match[1]!);
+    }
+    const listed = APP_STORAGE_KEYS as readonly string[];
+
+    it("finds the keys used across the app", () => {
+        expect(used.size).toBeGreaterThan(10);
+    });
+
+    it("lists every localStorage key literal used under src/", () => {
+        expect([...used].sort().filter((key) => !listed.includes(key))).toEqual([]);
+    });
+
+    it("has no duplicate or stale entries", () => {
+        expect(new Set(APP_STORAGE_KEYS).size).toBe(APP_STORAGE_KEYS.length);
+        expect(APP_STORAGE_KEYS.filter((key) => !used.has(key))).toEqual([]);
     });
 });
 

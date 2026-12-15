@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { Button, Textarea } from "@fluentui/react-components";
-import type { ReactNode, RefObject } from "react";
+import type { ClipboardEvent, ReactNode, RefObject } from "react";
 import { MathBlock } from "./MathBlock.js";
 import { toLatex } from "../lib/toLatex.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
 
 export function ExpressionInput({
     value,
@@ -10,6 +11,8 @@ export function ExpressionInput({
     textareaRef,
     onSolve,
     onClear,
+    onPaste,
+    intent,
     toolbar,
     children,
 }: {
@@ -18,9 +21,12 @@ export function ExpressionInput({
     textareaRef: RefObject<HTMLTextAreaElement | null>;
     onSolve: () => void;
     onClear: () => void;
+    onPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
+    intent?: ReactNode;
     toolbar?: ReactNode;
     children?: ReactNode;
 }): React.ReactElement {
+    const { t } = useI18n();
     const latex = useMemo(() => toLatex(value), [value]);
 
     return (
@@ -33,9 +39,10 @@ export function ExpressionInput({
                 value={value}
                 rows={2}
                 resize="vertical"
-                placeholder="e.g. x^2 + 3x + 2 = 0"
-                aria-label="Math expression"
+                placeholder={t("solve.expressionPlaceholder")}
+                aria-label={t("solve.expressionLabel")}
                 onChange={(_, data) => onChange(data.value)}
+                onPaste={onPaste}
                 onKeyDown={(event) => {
                     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
                         event.preventDefault();
@@ -43,6 +50,7 @@ export function ExpressionInput({
                     }
                 }}
             />
+            {intent}
             {value.trim() ? (
                 <div className="expression-input__preview">
                     <MathBlock latex={latex} />
@@ -52,10 +60,10 @@ export function ExpressionInput({
                 <div className="expression-input__tools">{toolbar}</div>
                 <div className="expression-input__buttons">
                     <Button appearance="subtle" onClick={onClear}>
-                        Clear
+                        {t("solve.clear")}
                     </Button>
                     <Button appearance="primary" onClick={onSolve}>
-                        Solve
+                        {t("solve.solve")}
                     </Button>
                 </div>
             </div>

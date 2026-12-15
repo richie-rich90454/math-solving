@@ -1,0 +1,26 @@
+.workspace-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+}
+
+.workspace-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.workspace-split__pane {
+    min-width: 0;
+}
+
+.workspace-split__pane .page {
+    max-width: none;
+}
+
+@media (max-width: 1199px) {
+    .workspace-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

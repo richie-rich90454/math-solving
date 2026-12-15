@@ -10,6 +10,7 @@ import {
 import type { StorageBackend } from "../../storage/IndexedDBManager.js";
 import type { FontSize } from "../hooks/usePreferences.js";
 import type { ThemeMode } from "../ThemeManager.js";
+import { useShellT } from "../layout/useShellT.js";
 import { SettingsContent } from "./SettingsContent.js";
 
 export { DATA_CLEARED_EVENT, FONT_SIZES } from "./SettingsContent.js";
@@ -31,6 +32,7 @@ export function SettingsDialog({
     onFontSize: (size: FontSize) => void;
     db?: StorageBackend;
 }): React.ReactElement {
+    const t = useShellT();
     return (
         <Dialog
             open={open}
@@ -39,14 +41,14 @@ export function SettingsDialog({
             }}
         >
             <DialogSurface
-                aria-label="Settings"
+                aria-label={t("shell.settings.title")}
                 // Tabster can transiently aria-hide the active surface right
                 // after it opens; this documented escape hatch keeps the
                 // dialog readable for assistive tech.
                 data-tabster-never-hide=""
             >
                 <DialogBody>
-                    <DialogTitle>Settings</DialogTitle>
+                    <DialogTitle>{t("shell.settings.title")}</DialogTitle>
                     <DialogContent>
                         <SettingsContent
                             theme={theme}
@@ -58,7 +60,7 @@ export function SettingsDialog({
                     </DialogContent>
                     <DialogActions>
                         <Button appearance="primary" onClick={onClose}>
-                            Done
+                            {t("shell.settings.done")}
                         </Button>
                     </DialogActions>
                 </DialogBody>

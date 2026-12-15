@@ -91,4 +91,32 @@ describe("NumberTheory", () => {
         expect(() => chineseRemainder([1, 2], [4, 6])).toThrow(/coprime/);
         expect(() => chineseRemainder([1], [])).toThrow(/same length/);
     });
+
+    it("decides large primes exactly with Miller-Rabin", () => {
+        expect(isPrime(2_147_483_647)).toBe(true); // 2^31 - 1, Mersenne prime
+        expect(isPrime(1_000_000_007)).toBe(true);
+        expect(isPrime(4_294_967_291)).toBe(true); // largest prime below 2^32
+        expect(isPrime(1_000_000_009)).toBe(true);
+        expect(isPrime(999_999_937)).toBe(true);
+        expect(isPrime(1_000_003 * 1_000_033)).toBe(false); // product of two primes
+    });
+
+    it("agrees with trial division on every small number", () => {
+        const trial = (n: number): boolean => {
+            if (n < 2) return false;
+            for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
+            return true;
+        };
+        for (let n = 0; n < 500; n++) expect(isPrime(n), String(n)).toBe(trial(n));
+    });
+
+    it("factors large composites with Pollard rho", () => {
+        // 999983 and 999979 are prime; their product stays below 2^53.
+        expect(primeFactors(999_983 * 999_979)).toEqual([999_979, 999_983]);
+        const powerOfTwo = primeFactors(2 ** 20 * 3 * 97);
+        expect(powerOfTwo.filter((factor) => factor === 2)).toHaveLength(20);
+        expect(powerOfTwo).toContain(3);
+        expect(powerOfTwo).toContain(97);
+        expect(primeFactors(2_147_483_647)).toEqual([2_147_483_647]);
+    });
 });

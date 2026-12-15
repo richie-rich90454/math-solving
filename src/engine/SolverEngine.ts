@@ -3,6 +3,7 @@ import { AlgebraSolver } from "./solvers/AlgebraSolver.js";
 import { CalculusSolver } from "./solvers/CalculusSolver.js";
 import { ArithmeticSolver } from "./solvers/ArithmeticSolver.js";
 import { StatisticsSolver } from "./solvers/StatisticsSolver.js";
+import { detectCategory } from "./detect.js";
 
 export class SolverEngine {
     #algebra = new AlgebraSolver();
@@ -32,7 +33,7 @@ export class SolverEngine {
             };
         }
         try {
-            const cat = category ?? this.#detect(expression);
+            const cat = category ?? detectCategory(expression);
             switch (cat) {
                 case "algebra":
                     return this.#algebra.solve(expression);
@@ -57,16 +58,5 @@ export class SolverEngine {
                 error: "The solver could not process that input. Try simplifying it.",
             };
         }
-    }
-
-    #detect(expr: string): SolverCategory {
-        const e = expr.toLowerCase();
-        if (/d\/dx|derivative|differentiate|∫|integral|integrate|limit|lim/i.test(e))
-            return "calculus";
-        if (/^(mean|median|mode|min|max|sum|std|variance|range)\s*[(\s]/i.test(e))
-            return "statistics";
-        if (/sin|cos|tan|csc|sec|cot|theta|pi\b/i.test(e)) return "trigonometry";
-        if (/^[\d\s+\-*/().^eπ]+$/.test(e) && !/[a-z]=/.test(e)) return "arithmetic";
-        return "algebra";
     }
 }

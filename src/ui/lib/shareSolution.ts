@@ -47,6 +47,128 @@ export function shareUrl(
     return url.toString();
 }
 
+/* ------------------------------------------------------------------ */
+/* Stateless solution exchange                                         */
+/* ------------------------------------------------------------------ */
+
+export interface SharedStep {
+    /** Description. */
+    d: string;
+    /** Expression. */
+    e: string;
+    /** LaTeX. */
+    l: string;
+}
+
+export interface SharedSolution {
+    /** The problem. */
+    q: string;
+    c: ShareCategory;
+    /** Result LaTeX. */
+    r: string;
+    /** Result plain text. */
+    raw: string;
+    /** Steps. */
+    s: SharedStep[];
+}
+
+const SOLUTION_PARAM = "s";
+const COMPRESSED_PREFIX = "c";
+const JSON_PREFIX = "j";
+
+function bytesToBase64(bytes: Uint8Array): string {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64ToBytes(text: string): Uint8Array {
+    const padded = text.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+}
+
+async function deflateRaw(text: string): Promise<Uint8Array | null> {
+    if (typeof CompressionStream !== "function") return null;
+    try {
+        const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch {
+        return null;
+    }
+}
+
+async function inflateRaw(bytes: Uint8Array): Promise<string | null> {
+    if (typeof DecompressionStream !== "function") return null;
+    try {
+        const stream = new Blob([bytes as BlobPart])
+            .stream()
+            .pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(stream).text();
+    } catch {
+        return null;
+    }
+}
+
+/** Encodes a solution into a short URL-safe token, compressed when the browser allows it. */
+export async function encodeSolutionToken(solution: SharedSolution): Promise<string> {
+    const json = JSON.stringify(solution);
+    const compressed = await deflateRaw(json);
+    if (compressed) return COMPRESSED_PREFIX + bytesToBase64(compressed);
+    return JSON_PREFIX + bytesToBase64(new TextEncoder().encode(json));
+}
+
+function isSharedSolution(value: unknown): value is SharedSolution {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as Partial<SharedSolution>;
+    return (
+        typeof candidate.q === "string" &&
+        typeof candidate.r === "string" &&
+        typeof candidate.raw === "string" &&
+        Array.isArray(candidate.s)
+    );
+}
+
+/** Decodes a solution token produced by `encodeSolutionToken`. */
+export async function decodeSolutionToken(token: string): Promise<SharedSolution | null> {
+    try {
+        if (token.startsWith(COMPRESSED_PREFIX)) {
+            const bytes = base64ToBytes(token.slice(1));
+            const json = await inflateRaw(bytes);
+            if (!json) return null;
+            const parsed: unknown = JSON.parse(json);
+            return isSharedSolution(parsed) ? parsed : null;
+        }
+        if (token.startsWith(JSON_PREFIX)) {
+            const json = new TextDecoder().decode(base64ToBytes(token.slice(1)));
+            const parsed: unknown = JSON.parse(json);
+            return isSharedSolution(parsed) ? parsed : null;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+/** Reads a shared solution from a location search string. */
+export async function decodeSolution(search: string): Promise<SharedSolution | null> {
+    const token = new URLSearchParams(search).get(SOLUTION_PARAM);
+    return token ? decodeSolutionToken(token) : null;
+}
+
+/** Builds a stateless share URL carrying the problem and the solution. */
+export async function solutionShareUrl(solution: SharedSolution, base?: string): Promise<string> {
+    const root = base ?? `${window.location.origin}${import.meta.env.BASE_URL}`;
+    const url = new URL("solve", root.endsWith("/") ? root : `${root}/`);
+    url.searchParams.set(SOLUTION_PARAM, await encodeSolutionToken(solution));
+    return url.toString();
+}
+
 export interface LineCheck {
     line: string;
     ok: boolean;

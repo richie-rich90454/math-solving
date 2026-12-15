@@ -135,4 +135,57 @@ test.describe("graph page", () => {
         await expect(region).toBeVisible();
         expect(await region.getAttribute("d")).toContain("M ");
     });
+
+    test("loads expressions handed off through the workspace", async ({ page }) => {
+        await page.addInitScript(() => {
+            sessionStorage.setItem(
+                "kalveriel-workspace",
+                JSON.stringify({
+                    graph: { expressions: ["x^3"], revision: 1 },
+                    practice: null,
+                    split: "none",
+                }),
+            );
+        });
+        await page.goto("/graph");
+        await expect(page.getByLabel("Functions")).toHaveValue("x^3");
+    });
+
+    test("opens an expression in Solve", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByLabel("Functions").fill("x^2-4");
+        await page.getByRole("link", { name: "Open in Solve" }).click();
+        await expect(page).toHaveURL(/\/solve\?q=x%5E2-4/);
+        await expect(page.getByLabel("Math expression")).toHaveValue("x^2-4");
+    });
+
+    test("enters present mode and leaves it with Escape", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByRole("button", { name: "Present" }).click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+    });
+
+    test("shades the area between x bounds and shows its value", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByRole("checkbox", { name: "Shade area" }).check();
+        await expect(page.locator(".graph-area-layer path")).toBeVisible();
+        await expect(page.getByText(/Area:/)).toBeVisible();
+    });
+
+    test("locks the trace readout", async ({ page }) => {
+        await page.goto("/graph");
+        await page.getByRole("button", { name: "Lock trace" }).click();
+        await expect(page.getByRole("button", { name: "Unlock trace" })).toBeVisible();
+    });
+
+    test("sends geometry measurements to Solve", async ({ page }) => {
+        await page.goto("/graph");
+        const link = page.getByRole("link", { name: "Send to Solve" });
+        await expect(link).toHaveAttribute("href", /\/solve\?q=/);
+        await expect(page.getByText("Sides")).toBeVisible();
+        await expect(page.getByText("Perimeter")).toBeVisible();
+    });
 });

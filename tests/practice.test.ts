@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PracticeSessionManager } from "../src/practice/PracticeSession.js";
 import {
+    addToStudyCards,
     dueCount,
     dueProblems,
     deleteSet,
@@ -9,8 +10,10 @@ import {
     loadStreak,
     recordAnswer,
     recordSessionDay,
+    reviewQueue,
     saveSet,
     suggestedDifficulty,
+    suggestedDifficultyFromStats,
 } from "../src/practice/PracticeSrs.js";
 import type { PracticeStore } from "../src/storage/PracticeStore.js";
 import type { PracticeProblem } from "../src/types/index.js";
@@ -41,58 +44,62 @@ function problem(answer: string, id = "p1"): PracticeProblem {
     };
 }
 
-function check(answer: string, submitted: string): boolean {
+async function check(answer: string, submitted: string): Promise<boolean> {
     const m = new PracticeSessionManager(store());
     m.start([problem(answer)]);
     return m.submitAnswer(submitted);
 }
 
 describe("PracticeSessionManager - answer equivalence", () => {
-    it("accepts x = 3 for 3", () => expect(check("3", "x = 3")).toBe(true));
-    it("accepts 1/2 for 0.5", () => expect(check("1/2", "0.5")).toBe(true));
-    it("accepts sqrt(2) for 1.414", () => expect(check("sqrt(2)", "1.414")).toBe(true));
-    it("accepts reordered answer sets", () => expect(check("x = 2 or x = 3", "3, 2")).toBe(true));
-    it("rejects sets of different size", () => expect(check("x = 2 or x = 3", "2")).toBe(false));
-    it("matches no-solution wording", () =>
-        expect(check("No real solutions", "no solution")).toBe(true));
-    it("matches equivalent symbolic expressions", () =>
-        expect(check("(x+1)^2", "x^2+2x+1")).toBe(true));
-    it("rejects a wrong answer", () => expect(check("3", "4")).toBe(false));
-    it("rejects an empty answer", () => expect(check("3", "   ")).toBe(false));
+    it("accepts x = 3 for 3", async () => expect(await check("3", "x = 3")).toBe(true));
+    it("accepts 1/2 for 0.5", async () => expect(await check("1/2", "0.5")).toBe(true));
+    it("accepts sqrt(2) for 1.414", async () => expect(await check("sqrt(2)", "1.414")).toBe(true));
+    it("accepts reordered answer sets", async () =>
+        expect(await check("x = 2 or x = 3", "3, 2")).toBe(true));
+    it("rejects sets of different size", async () =>
+        expect(await check("x = 2 or x = 3", "2")).toBe(false));
+    it("matches no-solution wording", async () =>
+        expect(await check("No real solutions", "no solution")).toBe(true));
+    it("matches equivalent symbolic expressions", async () =>
+        expect(await check("(x+1)^2", "x^2+2x+1")).toBe(true));
+    it("rejects a wrong answer", async () => expect(await check("3", "4")).toBe(false));
+    it("rejects an empty answer", async () => expect(await check("3", "   ")).toBe(false));
 });
 
 describe("PracticeSessionManager - CAS guard", () => {
-    it("returns quickly on pathological input", () => {
+    it("returns quickly on pathological input", async () => {
         const started = Date.now();
-        expect(check("x", "9^(9^9)")).toBe(false);
-        expect(check("x", "9^9^9")).toBe(false);
-        expect(check("x", "2^999999999")).toBe(false);
-        expect(check("x", "((((((((((x))))))))))")).toBe(false);
-        expect(check("x", "y".repeat(100))).toBe(false);
+        expect(await check("x", "9^(9^9)")).toBe(false);
+        expect(await check("x", "9^9^9")).toBe(false);
+        expect(await check("x", "2^999999999")).toBe(false);
+        expect(await check("x", "((((((((((x))))))))))")).toBe(false);
+        expect(await check("x", "y".repeat(100))).toBe(false);
         expect(Date.now() - started).toBeLessThan(1000);
     });
 
-    it("still matches equivalent expressions within the guard", () =>
-        expect(check("(x+1)^2", "x^2+2x+1")).toBe(true));
+    it("still matches equivalent expressions within the guard", async () =>
+        expect(await check("(x+1)^2", "x^2+2x+1")).toBe(true));
 });
 
 describe("PracticeSessionManager - numeric tolerance", () => {
-    it("rejects an off-by-one answer to a large number", () =>
-        expect(check("1000", "1001")).toBe(false));
-    it("rejects a slightly off answer to a three-digit number", () =>
-        expect(check("100", "100.05")).toBe(false));
-    it("still accepts a rounded irrational", () => expect(check("sqrt(2)", "1.414")).toBe(true));
-    it("accepts a rounded decimal for a fraction", () => expect(check("1/3", "0.333")).toBe(true));
+    it("rejects an off-by-one answer to a large number", async () =>
+        expect(await check("1000", "1001")).toBe(false));
+    it("rejects a slightly off answer to a three-digit number", async () =>
+        expect(await check("100", "100.05")).toBe(false));
+    it("still accepts a rounded irrational", async () =>
+        expect(await check("sqrt(2)", "1.414")).toBe(true));
+    it("accepts a rounded decimal for a fraction", async () =>
+        expect(await check("1/3", "0.333")).toBe(true));
 });
 
 describe("PracticeSessionManager - session flow", () => {
-    it("tracks progress, score, and mistakes", () => {
+    it("tracks progress, score, and mistakes", async () => {
         const m = new PracticeSessionManager(store());
         m.start([problem("2", "a"), problem("3", "b")]);
         expect(m.progress).toEqual({ current: 1, total: 2 });
-        expect(m.submitAnswer("2")).toBe(true);
+        expect(await m.submitAnswer("2")).toBe(true);
         expect(m.progress).toEqual({ current: 2, total: 2 });
-        expect(m.submitAnswer("9")).toBe(false);
+        expect(await m.submitAnswer("9")).toBe(false);
         expect(m.isComplete).toBe(true);
         expect(m.getScore()).toBe(50);
         const mistakes = m.getMistakes();
@@ -106,7 +113,7 @@ describe("PracticeSessionManager - session flow", () => {
         const s = store();
         const m = new PracticeSessionManager(s);
         m.start([problem("1")]);
-        m.submitAnswer("1");
+        await m.submitAnswer("1");
         const session = await m.finish();
         expect(session.score).toBe(100);
         expect(s.saved).toBe(1);
@@ -119,11 +126,11 @@ describe("PracticeSessionManager - session flow", () => {
             vi.setSystemTime(1000);
             m.start([problem("1", "a"), problem("2", "b")]);
             vi.setSystemTime(1500);
-            m.submitAnswer("1");
+            await m.submitAnswer("1");
             vi.setSystemTime(3000);
             m.beginProblem();
             vi.setSystemTime(3400);
-            m.submitAnswer("2");
+            await m.submitAnswer("2");
             const session = await m.finish();
             expect(session.problems.map((entry) => entry.timeMs)).toEqual([500, 400]);
         } finally {
@@ -230,5 +237,30 @@ describe("PracticeSrs", () => {
             ]),
         );
         expect(loadSets().map((set) => set.name)).toEqual(["Good"]);
+    });
+
+    it("adds a problem to study cards without counting an attempt", () => {
+        const p = problem("3");
+        const state = addToStudyCards(p, 1000);
+        expect(Object.keys(state.cards)).toHaveLength(1);
+        expect(state.stats.algebra).toBeUndefined();
+        expect(dueCount(1000)).toBe(1);
+        expect(reviewQueue(state)[0]?.problem.id).toBe("p1");
+        expect(reviewQueue(state)[0]?.intervalDays).toBe(0);
+    });
+
+    it("refreshes an existing card instead of duplicating it", () => {
+        const p = problem("3");
+        recordAnswer(p, false, 1000);
+        const state = addToStudyCards(p, 2000);
+        expect(Object.keys(state.cards)).toHaveLength(1);
+        expect(state.cards[Object.keys(state.cards)[0]!]!.dueAt).toBe(2000);
+        expect(state.cards[Object.keys(state.cards)[0]!]!.lapses).toBe(2);
+    });
+
+    it("suggests difficulty from an already-loaded stats object", () => {
+        const stats = { algebra: { attempts: 5, correct: 5 } };
+        expect(suggestedDifficultyFromStats(stats, ["algebra"], 1)).toBe(2);
+        expect(suggestedDifficultyFromStats(stats, ["calculus"], 1)).toBe(1);
     });
 });

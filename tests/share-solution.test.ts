@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { checkWork, decodeShare, encodeShare, shareUrl } from "../src/ui/lib/shareSolution.js";
+import {
+    checkWork,
+    decodeShare,
+    decodeSolution,
+    decodeSolutionToken,
+    encodeShare,
+    encodeSolutionToken,
+    shareUrl,
+    solutionShareUrl,
+    type SharedSolution,
+} from "../src/ui/lib/shareSolution.js";
 
 describe("share links", () => {
     it("round-trips an expression and category", () => {
@@ -45,6 +55,45 @@ describe("share links", () => {
         });
         expect(decodeShare("")).toBeNull();
         expect(decodeShare("?q=0")).toEqual({ q: "0", category: "auto" });
+    });
+});
+
+describe("solution exchange", () => {
+    const payload: SharedSolution = {
+        q: "x^2 = 4",
+        c: "algebra",
+        r: "x = 2 \\quad x = -2",
+        raw: "2, -2",
+        s: [{ d: "Factor", e: "(x-2)(x+2)=0", l: "(x-2)(x+2)=0" }],
+    };
+
+    it("round-trips a solution token", async () => {
+        const token = await encodeSolutionToken(payload);
+        expect(token.startsWith("c") || token.startsWith("j")).toBe(true);
+        expect(await decodeSolutionToken(token)).toEqual(payload);
+    });
+
+    it("round-trips unicode and long text", async () => {
+        const unicode: SharedSolution = {
+            ...payload,
+            q: "∫₀¹ x² dx − √π",
+            s: [{ d: "Intégrer", e: "x³/3", l: "\\frac{x^{3}}{3}" }],
+        };
+        expect(await decodeSolutionToken(await encodeSolutionToken(unicode))).toEqual(unicode);
+    });
+
+    it("reads the token from a url and rejects malformed ones", async () => {
+        const token = await encodeSolutionToken(payload);
+        expect(await decodeSolution(`?s=${token}`)).toEqual(payload);
+        expect(await decodeSolution("")).toBeNull();
+        expect(await decodeSolutionToken("nope")).toBeNull();
+        expect(await decodeSolutionToken("j!!!!")).toBeNull();
+        expect(await decodeSolutionToken("j" + btoa("{}"))).toBeNull();
+    });
+
+    it("builds a stateless url under the app base path", async () => {
+        const url = await solutionShareUrl(payload, "https://example.com/app/");
+        expect(url.startsWith("https://example.com/app/solve?s=")).toBe(true);
     });
 });
 

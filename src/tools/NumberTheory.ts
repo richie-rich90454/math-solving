@@ -9,35 +9,136 @@ export const assertInteger = (value: number, name: string): void => {
 const B0 = BigInt(0);
 const B1 = BigInt(1);
 const B2 = BigInt(2);
+const B3 = BigInt(3);
+
+// These witnesses are a deterministic primality proof for every n < 2^64, so a
+// safe integer (n < 2^53) is always decided exactly, never probabilistically.
+const MILLER_RABIN_WITNESSES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37].map(BigInt);
+
+function modPowBig(base: bigint, exponent: bigint, modulus: bigint): bigint {
+    let result = B1;
+    let b = ((base % modulus) + modulus) % modulus;
+    let e = exponent;
+    while (e > B0) {
+        if (e & B1) result = (result * b) % modulus;
+        b = (b * b) % modulus;
+        e >>= B1;
+    }
+    return result;
+}
+
+function isPrimeBig(n: bigint): boolean {
+    if (n < B2) return false;
+    for (const small of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]) {
+        const p = BigInt(small);
+        if (n === p) return true;
+        if (n % p === B0) return false;
+    }
+    let d = n - B1;
+    let s = B0;
+    while ((d & B1) === B0) {
+        d >>= B1;
+        s += B1;
+    }
+    for (const a of MILLER_RABIN_WITNESSES) {
+        if (a % n === B0) continue;
+        let x = modPowBig(a, d, n);
+        if (x === B1 || x === n - B1) continue;
+        let composite = true;
+        for (let r = B1; r < s; r++) {
+            x = (x * x) % n;
+            if (x === n - B1) {
+                composite = false;
+                break;
+            }
+        }
+        if (composite) return false;
+    }
+    return true;
+}
 
 export function isPrime(n: number): boolean {
     assertInteger(n, "n");
     if (n < 2) return false;
-    if (n % 2 === 0) return n === 2;
-    for (let d = 3; d * d <= n; d += 2) {
-        if (n % d === 0) return false;
+    return isPrimeBig(BigInt(n));
+}
+
+function gcdBig(a: bigint, b: bigint): bigint {
+    let x = a < B0 ? -a : a;
+    let y = b < B0 ? -b : b;
+    while (y) {
+        [x, y] = [y, x % y];
     }
-    return true;
+    return x;
+}
+
+// Brent's variant of Pollard rho: same cycle-finding idea as Floyd but with
+// batched gcd products, so a 64-bit semiprime factors in far fewer iterations.
+function pollardBrent(n: bigint, seed: bigint): bigint {
+    if (n % B2 === B0) return B2;
+    let y = seed;
+    const c = B1;
+    const m = BigInt(128);
+    let g = B1;
+    let r = B1;
+    let q = B1;
+    let x = y;
+    let ys = y;
+    while (g === B1) {
+        x = y;
+        for (let i = B0; i < r; i++) y = (y * y + c) % n;
+        let k = B0;
+        while (k < r && g === B1) {
+            ys = y;
+            const limit = m < r - k ? m : r - k;
+            for (let i = B0; i < limit; i++) {
+                ys = (ys * ys + c) % n;
+                const diff = x > ys ? x - ys : ys - x;
+                q = (q * diff) % n;
+            }
+            g = gcdBig(q, n);
+            k += m;
+        }
+        r *= B2;
+    }
+    if (g === n) {
+        // The batched product swallowed the factor; walk one step at a time.
+        do {
+            ys = (ys * ys + c) % n;
+            g = gcdBig(x > ys ? x - ys : ys - x, n);
+        } while (g === B1);
+    }
+    return g;
+}
+
+function factorBig(n: bigint, out: bigint[]): void {
+    if (n === B1) return;
+    if (isPrimeBig(n)) {
+        out.push(n);
+        return;
+    }
+    // Retry with different starting points until a nontrivial factor appears.
+    let divisor = pollardBrent(n, B2);
+    for (let seed = B3; divisor === n; seed += B1) divisor = pollardBrent(n, seed);
+    factorBig(divisor, out);
+    factorBig(n / divisor, out);
 }
 
 /** Prime factors with multiplicity, ascending. Throws for n < 2. */
 export function primeFactors(n: number): number[] {
     assertInteger(n, "n");
     if (n < 2) throw new Error("Prime factorization needs n >= 2.");
-    const factors: number[] = [];
-    let rest = n;
-    while (rest % 2 === 0) {
-        factors.push(2);
-        rest /= 2;
-    }
-    for (let d = 3; d * d <= rest; d += 2) {
-        while (rest % d === 0) {
-            factors.push(d);
-            rest /= d;
+    const found: bigint[] = [];
+    let rest = BigInt(n);
+    for (const small of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]) {
+        const p = BigInt(small);
+        while (rest % p === B0) {
+            found.push(p);
+            rest /= p;
         }
     }
-    if (rest > 1) factors.push(rest);
-    return factors;
+    if (rest > B1) factorBig(rest, found);
+    return found.map(Number).sort((a, b) => a - b);
 }
 
 export function gcd(a: number, b: number): number {

@@ -6,6 +6,10 @@ import { ErrorBoundary } from "../src/ui/components/ErrorBoundary.js";
 import { normalizePath } from "../src/ui/hooks/usePathRoute.js";
 import { useTesseract } from "../src/ui/hooks/useTesseract.js";
 import { SolverClient } from "../src/engine/SolverClient.js";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
+import { diagnoseStep } from "../src/ui/pages/SolvePage.js";
+import { encodeSolutionToken } from "../src/ui/lib/shareSolution.js";
+import { classifyIntent } from "../src/input/intent.js";
 
 // The PWA virtual module is supplied by the Vite plugin, which jsdom tests do not run.
 vi.mock("virtual:pwa-register", () => ({ registerSW: () => () => undefined }));
@@ -106,7 +110,9 @@ describe("Navigation", () => {
         const user = userEvent.setup();
         render(<App />);
         await user.click(screen.getByRole("tab", { name: "Tools" }));
-        expect(await screen.findByRole("heading", { name: "Tools" })).toBeInTheDocument();
+        expect(
+            await screen.findByRole("tab", { name: "Tools", selected: true }),
+        ).toBeInTheDocument();
     });
 
     it("moves focus to the main content after navigation", async () => {
@@ -248,10 +254,118 @@ describe("useTesseract", () => {
         ocrProbe.max = 0;
         ocrProbe.order = [];
         const user = userEvent.setup();
-        render(<OcrHarness />);
+        render(
+            <I18nProvider>
+                <OcrHarness />
+            </I18nProvider>,
+        );
         await user.click(screen.getByRole("button", { name: "run" }));
         await waitFor(() => expect(ocrProbe.order).toEqual(["first", "second"]));
         expect(ocrProbe.max).toBe(1);
+    });
+});
+
+describe("Smart input", () => {
+    it("computes a percentage phrase", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        await user.type(screen.getByLabelText("Math expression"), "15% of 200");
+        await user.click(screen.getByRole("button", { name: "Solve" }));
+        const card = screen.getByText("Result").closest(".result-card");
+        expect(card).toHaveTextContent("30");
+    });
+
+    it("converts a mixed-unit sum", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        await user.type(screen.getByLabelText("Math expression"), "5 km + 300 m in miles");
+        await user.click(screen.getByRole("button", { name: "Solve" }));
+        const card = screen.getByText("Result").closest(".result-card");
+        expect(card).toHaveTextContent("mi");
+    });
+
+    it("routes graph requests to the graph page", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        await user.type(screen.getByLabelText("Math expression"), "graph y=x^2");
+        await user.click(screen.getByRole("button", { name: "Solve" }));
+        expect(await screen.findByRole("heading", { name: "Graph" })).toBeInTheDocument();
+    });
+
+    it("opens the equation editor for pasted LaTeX", async () => {
+        render(<App />);
+        expect(document.querySelector("math-field")).toBeNull();
+        fireEvent.paste(screen.getByLabelText("Math expression"), {
+            clipboardData: { items: [], getData: () => "\\frac{1}{2}" },
+        });
+        expect(document.querySelector("math-field")).not.toBeNull();
+    });
+
+    it("restores a shared solution from the url", async () => {
+        const token = await encodeSolutionToken({
+            q: "2+3",
+            c: "arithmetic",
+            r: "5",
+            raw: "5",
+            s: [{ d: "Add", e: "5", l: "5" }],
+        });
+        window.history.replaceState(null, "", `/?s=${token}`);
+        render(<App />);
+        const input = screen.getByLabelText("Math expression");
+        await waitFor(() => expect(input).toHaveValue("2+3"));
+        const card = screen.getByText("Result").closest(".result-card");
+        expect(card).toHaveTextContent("5");
+    });
+});
+
+describe("Math keyboard templates", () => {
+    it("inserts a fraction template with editable slots", async () => {
+        const user = userEvent.setup();
+        render(<App />);
+        await user.click(screen.getByRole("tab", { name: "Keyboard" }));
+        await user.click(screen.getByRole("button", { name: "Math keyboard" }));
+        await user.click(screen.getByRole("button", { name: "Fraction" }));
+        await user.type(screen.getByLabelText("Slot 1"), "1");
+        await user.type(screen.getByLabelText("Slot 2"), "2");
+        await user.click(screen.getByRole("button", { name: "Insert" }));
+        expect(screen.getByLabelText("Math expression")).toHaveValue("(1)/(2)");
+    });
+});
+
+describe("diagnoseStep", () => {
+    it("accepts the real step", () => {
+        expect(diagnoseStep("2x = 4", "2x = 4")).toBe("correct");
+    });
+
+    it("names common mistakes", () => {
+        expect(diagnoseStep("2x = -4", "2x = 4")).toBe("sign");
+        expect(diagnoseStep("2x", "2x + 3 = 7")).toBe("dropped");
+        expect(diagnoseStep("4 = 2x", "2x = 4")).toBe("side");
+        expect(diagnoseStep("x = 5", "2x = 4")).toBe("wrong");
+    });
+});
+
+describe("classifyIntent", () => {
+    it("recognizes commands and rewrites them for the solver", () => {
+        expect(classifyIntent("solve 2x+3=7 for x").expression).toBe("2x+3=7");
+        expect(classifyIntent("simplify 2(x+1)").expression).toBe("2(x+1)");
+        expect(classifyIntent("derivative of sin(x)cos(x)").expression).toBe("d/dx (sin(x)cos(x))");
+        expect(classifyIntent("mean of 4, 8, 15").expression).toBe("mean(4, 8, 15)");
+        expect(classifyIntent("graph y=x^2").graph).toEqual(["y=x^2"]);
+        expect(classifyIntent("\\frac{1}{2}").kind).toBe("latex");
+    });
+
+    it("computes series, limits and bounded integrals", () => {
+        expect(classifyIntent("sum from k=1 to 5 of k").result?.raw).toBe("15");
+        const limit = classifyIntent("limit of 1/x as x goes to infinity");
+        expect(Number(limit.result?.raw)).toBeCloseTo(0, 5);
+        const integral = classifyIntent("integral from 0 to 1 of x^2");
+        expect(Number(integral.result?.raw)).toBeCloseTo(1 / 3, 3);
+    });
+
+    it("keeps plain math as a solve request", () => {
+        expect(classifyIntent("2+3")).toEqual({ kind: "solve", expression: "2+3" });
+        expect(classifyIntent("x^2 = 4").kind).toBe("solve");
     });
 });
 

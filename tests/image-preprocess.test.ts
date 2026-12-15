@@ -274,4 +274,33 @@ describe("InkCanvas", () => {
         ink.clear();
         expect(ink.isEmpty).toBe(true);
     });
+
+    it("redoes an undone stroke with its cached outline", () => {
+        pointer("pointerdown", 10, 10);
+        pointer("pointermove", 20, 20);
+        pointer("pointermove", 30, 30);
+        pointer("pointerup");
+        const path = ink.getSVGPathData();
+        expect(path).not.toBe("");
+
+        ink.undo();
+        expect(ink.isEmpty).toBe(true);
+
+        ink.redo();
+        expect(ink.isEmpty).toBe(false);
+        expect(ink.getSVGPathData()).toBe(path);
+    });
+
+    it("drops the redo stack once a new stroke is drawn", () => {
+        pointer("pointerdown", 10, 10);
+        pointer("pointermove", 20, 20);
+        pointer("pointerup");
+        ink.undo();
+        expect(ink.canRedo).toBe(true);
+
+        pointer("pointerdown", 30, 30);
+        pointer("pointermove", 40, 40);
+        pointer("pointerup");
+        expect(ink.canRedo).toBe(false);
+    });
 });

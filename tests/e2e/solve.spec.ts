@@ -61,4 +61,36 @@ test.describe("solve page", () => {
         await page.getByRole("button", { name: "Solve" }).first().click();
         await expect(page.locator(".result-card").first()).toContainText("8", SOLVED);
     });
+
+    test("routes a natural-language percentage phrase", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").fill("15% of 200");
+        await page.getByRole("button", { name: "Solve" }).click();
+        await expect(page.locator(".result-card").first()).toContainText("30", SOLVED);
+    });
+
+    test("converts a mixed-unit sum", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").fill("5 km + 300 m in miles");
+        await page.getByRole("button", { name: "Solve" }).click();
+        await expect(page.locator(".result-card").first()).toContainText("mi", SOLVED);
+    });
+
+    test("sends a graph request to the graph page", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").fill("graph y=x^2");
+        await page.getByRole("button", { name: "Solve" }).click();
+        await expect(page.getByRole("heading", { name: "Graph" })).toBeVisible(SOLVED);
+    });
+
+    test("inserts a template from the math keyboard", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByRole("tab", { name: "Keyboard" }).click();
+        await page.getByRole("button", { name: "Math keyboard" }).click();
+        await page.getByRole("button", { name: "Fraction" }).click();
+        await page.getByLabel("Slot 1").fill("1");
+        await page.getByLabel("Slot 2").fill("2");
+        await page.getByRole("button", { name: "Insert" }).click();
+        await expect(page.getByLabel("Math expression")).toHaveValue("(1)/(2)");
+    });
 });

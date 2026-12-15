@@ -1,0 +1,26 @@
+export default {
+    "page.examples": "Rechenbeispiele",
+    "page.faq": "Häufige Fragen",
+    "page.answer": "Antwort",
+    "page.updated": "Zuletzt geprüft am {date}",
+    "breadcrumb.home": "Startseite",
+    "about.title": "Über",
+    "about.subtitle": "Ein offline-first Mathe-Löser, der vollständig in deinem Browser läuft.",
+    "about.version": "Version {version}",
+    "about.description":
+        "Kalveriel löst Gleichungen, zeichnet Funktionen und arbeitet Übungsaufgaben mit Schritt-für-Schritt-Erklärungen durch. Jede Berechnung läuft lokal, daher funktioniert die App auch ohne Verbindung.",
+    "about.privacy.title": "Datenschutz",
+    "about.privacy.body":
+        "Alles bleibt auf deinem Gerät. Es gibt keine Konten, kein Tracking und keine Uploads: deine Ausdrücke, dein Verlauf und deine Übungsergebnisse verlassen deinen Browser nie. Gespeicherte Daten liegen im lokalen Speicher dieses Geräts und lassen sich jederzeit in den Einstellungen exportieren oder löschen.",
+    "about.license.title": "Lizenz und Autor",
+    "about.facts.aria": "Lizenz und Autor",
+    "about.facts.author": "Autor",
+    "about.facts.authorName": "Richard Jiang",
+    "about.facts.license": "Lizenz",
+    "about.facts.licenseValue": "MIT-Lizenz",
+    "about.links.title": "Links",
+    "about.links.site": "Live-Website",
+    "about.links.repository": "Quellcode-Repository",
+    "about.builtWith.title": "Erstellt mit",
+    "about.builtWith.body": "{list}.",
+} as const;

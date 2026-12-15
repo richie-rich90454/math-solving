@@ -83,6 +83,19 @@ test.describe("app shell", () => {
         await expect(page.getByRole("heading", { name: "Formulas", exact: true })).toBeVisible();
     });
 
+    test("evaluates arithmetic and unit conversions in the command palette", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").waitFor();
+        await page.keyboard.press("Control+k");
+        const input = page.getByPlaceholder("Jump to a page");
+
+        await input.fill("2 + 3 * 4");
+        await expect(page.getByRole("option", { name: /2 \+ 3 \* 4 = 14/ })).toBeVisible();
+
+        await input.fill("1 km in m");
+        await expect(page.getByRole("option", { name: /1 km in m = 1,?000 m/ })).toBeVisible();
+    });
+
     test("changes the text size", async ({ page }) => {
         await page.goto("/solve");
         await page.getByLabel("Math expression").fill("x^2");
@@ -123,8 +136,11 @@ test.describe("app shell", () => {
             buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
         });
 
+        const recognized = page.getByRole("textbox", { name: "Recognized text" });
+        await expect(recognized).not.toHaveValue("", { timeout: 90_000 });
+        await page.getByRole("button", { name: "Insert", exact: true }).click();
         await expect
-            .poll(() => page.getByLabel("Math expression").inputValue(), { timeout: 90_000 })
+            .poll(() => page.getByLabel("Math expression").inputValue(), { timeout: 30_000 })
             .not.toBe("");
     });
 });

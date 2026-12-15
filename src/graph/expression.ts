@@ -1,3 +1,5 @@
+import { LruCache } from "./lru.js";
+
 export type ExpressionKind =
     | "explicit"
     | "implicit"
@@ -17,6 +19,8 @@ export interface ParsedExpression {
     less?: boolean;
     parameters: string[];
     error: string;
+    /** Translation key for `error`; the UI renders this instead of the English text. */
+    errorKey?: string;
 }
 
 const FUNCTION_NAMES = new Set([
@@ -51,7 +55,7 @@ const FUNCTION_NAMES = new Set([
  * function-plot's built-in evaluator: unicode operators, PI/E constants,
  * |x| -> abs(x), ln -> log and implicit multiplication such as 2x or x(x+1).
  */
-export function normalizeExpression(raw: string): string {
+function normalizeUncached(raw: string): string {
     let value = raw.trim();
     if (!value) return "";
 
@@ -97,8 +101,18 @@ export function normalizeExpression(raw: string): string {
     });
 }
 
-/** Parameter letters (a, b, c) that appear as standalone tokens. */
-export function findParameters(source: string): string[] {
+const normalizeCache = new LruCache<string, string>(400);
+
+/** Cached: the same expression is normalized on every plot, table and slider tick. */
+export function normalizeExpression(raw: string): string {
+    const cached = normalizeCache.get(raw);
+    if (cached !== undefined) return cached;
+    const result = normalizeUncached(raw);
+    normalizeCache.set(raw, result);
+    return result;
+}
+
+function findParametersUncached(source: string): string[] {
     const found = new Set<string>();
     const matches = source.matchAll(/(?<![A-Za-z_])[abc](?![A-Za-z0-9_])/g);
     for (const match of matches) {
@@ -106,6 +120,17 @@ export function findParameters(source: string): string[] {
         if (token) found.add(token);
     }
     return ["a", "b", "c"].filter((letter) => found.has(letter));
+}
+
+const parameterCache = new LruCache<string, string[]>(400);
+
+/** Parameter letters (a, b, c) that appear as standalone tokens. */
+export function findParameters(source: string): string[] {
+    const cached = parameterCache.get(source);
+    if (cached !== undefined) return cached;
+    const result = findParametersUncached(source);
+    parameterCache.set(source, result);
+    return result;
 }
 
 /** Splits on a separator, ignoring separators nested inside brackets. */
@@ -230,14 +255,19 @@ function bracketsBalanced(source: string): boolean {
     return depth === 0;
 }
 
-export function parseExpression(raw: string): ParsedExpression {
+function parseUncached(raw: string): ParsedExpression {
     const source = raw.trim();
     const parameters = findParameters(source);
     if (!source) {
         return { ...base(parameters), kind: "empty" };
     }
     if (!bracketsBalanced(source)) {
-        return { ...base(parameters), kind: "explicit", error: "Unbalanced parentheses." };
+        return {
+            ...base(parameters),
+            kind: "explicit",
+            error: "Unbalanced parentheses.",
+            errorKey: "graph.error.unbalanced",
+        };
     }
 
     const normalized = source
@@ -289,4 +319,14 @@ export function parseExpression(raw: string): ParsedExpression {
     }
 
     return { ...base(parameters), kind: "explicit", primary: normalizeExpression(normalized) };
+}
+
+const parseCache = new LruCache<string, ParsedExpression>(400);
+
+export function parseExpression(raw: string): ParsedExpression {
+    const cached = parseCache.get(raw);
+    if (cached !== undefined) return cached;
+    const result = parseUncached(raw);
+    parseCache.set(raw, result);
+    return result;
 }

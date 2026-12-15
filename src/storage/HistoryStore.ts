@@ -1,5 +1,5 @@
 import type { StorageBackend } from "./IndexedDBManager.js";
-import { isQuotaExceededError, planTrim } from "./migrations.js";
+import { isQuotaExceededError } from "./migrations.js";
 
 export interface HistoryEntry {
     id: string;
@@ -28,6 +28,22 @@ function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : "The write failed.";
 }
 
+/** A corrupted record (old schema or bad manual edit) would break paging. */
+function isEntry(value: unknown): value is HistoryEntry {
+    const entry = value as Partial<HistoryEntry> | null;
+    return (
+        typeof entry?.id === "string" &&
+        typeof entry.expression === "string" &&
+        typeof entry.resultLatex === "string" &&
+        Number.isFinite(entry.createdAt)
+    );
+}
+
+/** Newest first, then highest id, matching the by_createdAt index order. */
+function newestFirst(a: HistoryEntry, b: HistoryEntry): number {
+    return b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+}
+
 export class HistoryStore {
     #db: StorageBackend;
     #limit = 50;
@@ -38,32 +54,46 @@ export class HistoryStore {
 
     async list(): Promise<HistoryEntry[]> {
         const all = await this.#db.getAll<HistoryEntry>("history");
-        // A corrupted record (from an old schema or a bad manual edit) would make
-        // the sort comparator produce NaN and break cursor paging.
-        return all
-            .filter(
-                (entry): entry is HistoryEntry =>
-                    typeof entry?.id === "string" &&
-                    typeof entry.expression === "string" &&
-                    typeof entry.resultLatex === "string" &&
-                    Number.isFinite(entry.createdAt),
-            )
-            .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+        return all.filter(isEntry).sort(newestFirst);
     }
 
     /** One page from the newest entries, continuing strictly after `before`. */
     async page(limit = 20, before?: HistoryCursor): Promise<HistoryPage> {
-        const all = await this.list();
-        let start = 0;
+        const collected: HistoryEntry[] = [];
         if (before) {
-            start = all.findIndex(
-                (entry) =>
-                    entry.createdAt < before.createdAt ||
-                    (entry.createdAt === before.createdAt && entry.id < before.id),
+            // Entries sharing the cursor's timestamp come after it by id. The
+            // index only keys on createdAt, so scan that timestamp group once.
+            // shortcut: a store with thousands of entries on one millisecond
+            // could page short; the history cap makes that unreachable today.
+            const ties = await this.#db.getPage<HistoryEntry>("history", {
+                index: "by_createdAt",
+                direction: "prev",
+                limit: this.#limit + limit,
+                lower: before.createdAt,
+                upper: before.createdAt,
+            });
+            collected.push(
+                ...ties
+                    .filter(
+                        (entry) =>
+                            isEntry(entry) &&
+                            entry.createdAt === before.createdAt &&
+                            entry.id < before.id,
+                    )
+                    .sort(newestFirst)
+                    .slice(0, limit),
             );
-            if (start < 0) start = all.length;
         }
-        const entries = all.slice(start, start + limit);
+        if (collected.length < limit) {
+            const older = await this.#db.getPage<HistoryEntry>("history", {
+                index: "by_createdAt",
+                direction: "prev",
+                limit: limit - collected.length,
+                ...(before ? { upper: before.createdAt, upperOpen: true } : {}),
+            });
+            collected.push(...older.filter(isEntry).sort(newestFirst));
+        }
+        const entries = collected.slice(0, limit);
         const last = entries[entries.length - 1];
         return {
             entries,
@@ -143,14 +173,33 @@ export class HistoryStore {
         }
     }
 
+    async #deleteMany(ids: string[]): Promise<void> {
+        if (ids.length === 0) return;
+        if (this.#db.deleteMany) {
+            await this.#db.deleteMany("history", ids);
+            return;
+        }
+        for (const id of ids) await this.#db.delete("history", id);
+    }
+
     async #trimOldest(count: number): Promise<number> {
         const oldest = await this.#oldest(count);
-        for (const entry of oldest) await this.#db.delete("history", entry.id);
+        await this.#deleteMany(oldest.map((entry) => entry.id));
         return oldest.length;
     }
 
+    /** Deletes everything past the newest `#limit` entries, walking the index. */
     async #enforceLimit(): Promise<void> {
-        const all = await this.list();
-        for (const id of planTrim(all, this.#limit)) await this.#db.delete("history", id);
+        const newest = await this.page(this.#limit);
+        if (!newest.nextCursor) return;
+        const doomed: string[] = [];
+        let cursor = newest.nextCursor;
+        for (;;) {
+            const next = await this.page(100, cursor);
+            doomed.push(...next.entries.map((entry) => entry.id));
+            if (!next.nextCursor) break;
+            cursor = next.nextCursor;
+        }
+        await this.#deleteMany(doomed);
     }
 }

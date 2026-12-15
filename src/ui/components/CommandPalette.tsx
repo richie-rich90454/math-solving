@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement } from "react";
 import {
     Dialog,
     DialogBody,
@@ -8,8 +9,63 @@ import {
     Option,
     Text,
 } from "@fluentui/react-components";
+import { CalculatorRegular } from "@fluentui/react-icons";
+import { ArithmeticSolver } from "../../engine/solvers/ArithmeticSolver.js";
+import { evaluateUnitExpression } from "../../tools/UnitConverter.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
 import type { AppRoute } from "../routes.js";
 import "../styles/command-palette.css";
+
+interface Evaluation {
+    label: string;
+    detailKey: "palette.calculate" | "palette.convert";
+    /** Replaces the query when the row is chosen, so results can be chained. */
+    insert: string;
+}
+
+interface PaletteItem {
+    value: string;
+    label: string;
+    detail?: string;
+    icon: ReactElement;
+    select: () => void;
+}
+
+const ARITHMETIC = /^[\d\s.+\-*/^%()eE]+$/;
+const NUMBER = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 });
+
+/** Inline result for an arithmetic expression or a unit conversion. */
+function evaluateQuery(query: string): Evaluation | null {
+    const text = query.trim();
+    if (!text || !/\d/.test(text)) return null;
+
+    if (ARITHMETIC.test(text) && /[+\-*/^%]/.test(text)) {
+        const solved = new ArithmeticSolver().solve(text);
+        if (!solved.error && solved.raw) {
+            return {
+                label: `${text} = ${solved.raw}`,
+                detailKey: "palette.calculate",
+                insert: solved.raw,
+            };
+        }
+    }
+
+    // Accept "to" and arrows as synonyms of the converter's "in".
+    const normalized = text.replace(/\s*(?:to|->|→)\s*/i, " in ");
+    if (!/\sin\s/i.test(normalized)) return null;
+    try {
+        const converted = evaluateUnitExpression(normalized);
+        if (!Number.isFinite(converted.value)) return null;
+        const value = NUMBER.format(converted.value);
+        return {
+            label: `${text} = ${value} ${converted.target.symbol}`,
+            detailKey: "palette.convert",
+            insert: `${value} ${converted.target.symbol}`,
+        };
+    } catch {
+        return null;
+    }
+}
 
 export function CommandPalette({
     routes,
@@ -20,42 +76,65 @@ export function CommandPalette({
     onClose: () => void;
     onNavigate: (path: string) => void;
 }): React.ReactElement {
+    const { t } = useI18n();
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(0);
     const listRef = useRef<HTMLDivElement>(null);
 
-    const results = useMemo(() => {
+    const items = useMemo<PaletteItem[]>(() => {
         const needle = query.trim().toLowerCase();
-        return routes
-            .filter(
-                (route) => !needle || `${route.title} ${route.path}`.toLowerCase().includes(needle),
-            )
+        const next: PaletteItem[] = [];
+        const evaluation = evaluateQuery(query);
+        if (evaluation) {
+            next.push({
+                value: "__evaluation__",
+                label: evaluation.label,
+                detail: t(`shell.${evaluation.detailKey}`),
+                icon: <CalculatorRegular />,
+                select: () => {
+                    setQuery(evaluation.insert);
+                    setActive(0);
+                },
+            });
+        }
+        const pages = routes
+            .filter((route) => {
+                if (!needle) return true;
+                const title = route.titleKey ? t(route.titleKey) : route.title;
+                return `${title} ${route.title} ${route.path}`.toLowerCase().includes(needle);
+            })
             .slice(0, 8);
-    }, [query, routes]);
+        for (const route of pages) {
+            next.push({
+                value: route.path,
+                label: route.titleKey ? t(route.titleKey) : route.title,
+                icon: route.icon,
+                select: () => {
+                    onNavigate(route.path);
+                    onClose();
+                },
+            });
+        }
+        return next;
+    }, [query, routes, t, onNavigate, onClose]);
 
     // Clamp so a stale index can never point past a shorter result list.
-    const activeIndex = results.length === 0 ? -1 : Math.min(active, results.length - 1);
-    const activeRoute = activeIndex >= 0 ? results[activeIndex] : undefined;
+    const activeIndex = items.length === 0 ? -1 : Math.min(active, items.length - 1);
+    const activeItem = activeIndex >= 0 ? items[activeIndex] : undefined;
 
     useEffect(() => {
         const item = listRef.current?.querySelectorAll('[role="option"]')[activeIndex];
         if (item instanceof HTMLElement) item.scrollIntoView?.({ block: "nearest" });
-    }, [activeIndex, results.length]);
-
-    const choose = (route: AppRoute | undefined): void => {
-        if (!route) return;
-        onNavigate(route.path);
-        onClose();
-    };
+    }, [activeIndex, items.length]);
 
     return (
         <Dialog open onOpenChange={(_, data) => !data.open && onClose()}>
-            <DialogSurface aria-label="Command palette">
+            <DialogSurface aria-label={t("shell.palette.title")}>
                 <DialogBody>
                     <Input
                         autoFocus
                         value={query}
-                        placeholder="Jump to a page"
+                        placeholder={t("shell.palette.placeholder")}
                         onChange={(_, data) => {
                             setQuery(data.value);
                             setActive(0);
@@ -64,44 +143,51 @@ export function CommandPalette({
                             if (event.key === "ArrowDown") {
                                 event.preventDefault();
                                 setActive((index) =>
-                                    Math.min(index + 1, Math.max(results.length - 1, 0)),
+                                    Math.min(index + 1, Math.max(items.length - 1, 0)),
                                 );
                             } else if (event.key === "ArrowUp") {
                                 event.preventDefault();
                                 setActive((index) => Math.max(index - 1, 0));
                             } else if (event.key === "Enter") {
                                 event.preventDefault();
-                                choose(activeRoute);
+                                activeItem?.select();
                             }
                         }}
                     />
                     <div ref={listRef}>
                         <Listbox
                             className="command-palette__list"
-                            aria-label="Pages"
+                            aria-label={t("shell.palette.results")}
                             disableAutoFocus
-                            selectedOptions={activeRoute ? [activeRoute.path] : []}
+                            selectedOptions={activeItem ? [activeItem.value] : []}
                             onOptionSelect={(_, data) => {
-                                choose(results.find((route) => route.path === data.optionValue));
+                                items.find((item) => item.value === data.optionValue)?.select();
                             }}
                         >
-                            {results.map((route, index) => (
+                            {items.map((item, index) => (
                                 <Option
-                                    key={route.path}
-                                    value={route.path}
-                                    text={route.title}
+                                    key={item.value}
+                                    value={item.value}
+                                    text={item.label}
                                     className={`command-palette__item ${index === activeIndex ? "command-palette__item--active" : ""}`}
                                     onMouseEnter={() => setActive(index)}
                                 >
-                                    {route.icon}
-                                    <span>{route.title}</span>
+                                    {item.icon}
+                                    <span className="command-palette__text">
+                                        <span>{item.label}</span>
+                                        {item.detail ? (
+                                            <Text size={200} className="command-palette__detail">
+                                                {item.detail}
+                                            </Text>
+                                        ) : null}
+                                    </span>
                                 </Option>
                             ))}
                         </Listbox>
                     </div>
-                    {results.length === 0 ? (
+                    {items.length === 0 ? (
                         <Text as="p" className="command-palette__empty">
-                            No matching page
+                            {t("shell.palette.empty")}
                         </Text>
                     ) : null}
                 </DialogBody>

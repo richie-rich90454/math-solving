@@ -2,16 +2,26 @@ import { analyzeFunction, findIntersections } from "./analysis.js";
 import { createEvaluator } from "./evaluate.js";
 import { parseExpression } from "./expression.js";
 import { findRoots } from "../engine/numeric.js";
-import type { GraphExpression, PlotMarker } from "./types.js";
+import { graphMessage } from "./messages.js";
+import type { GraphMessage } from "./messages.js";
+import type { GraphExpression, MarkerKind } from "./types.js";
 import { formatNumber } from "./format.js";
 
+export interface FeatureMarker {
+    kind: MarkerKind;
+    x: number;
+    y: number;
+    label: GraphMessage;
+    color: string;
+}
+
 export interface FeatureSummary {
-    intercepts: string[];
-    extrema: string[];
-    intersections: string[];
-    asymptotes: string[];
-    markers: PlotMarker[];
-    errors: string[];
+    intercepts: GraphMessage[];
+    extrema: GraphMessage[];
+    intersections: GraphMessage[];
+    asymptotes: GraphMessage[];
+    markers: FeatureMarker[];
+    errors: GraphMessage[];
 }
 
 const MARKER_LIMIT = 24;
@@ -71,7 +81,7 @@ export function summarizeFeatures(
 
     const markers = summary.markers;
     const markerPositions = new Set<string>();
-    const pushMarker = (marker: PlotMarker): void => {
+    const pushMarker = (marker: FeatureMarker): void => {
         if (markers.length >= MARKER_LIMIT) return;
         // A root that is also a y-intercept (or a vertex) must not stack three
         // markers on the same pixel.
@@ -87,72 +97,80 @@ export function summarizeFeatures(
                 expression: curve.expression,
             });
             for (const x of report.xIntercepts) {
-                summary.intercepts.push(`x-intercept (${formatNumber(x, 2)}, 0)`);
+                const label = formatNumber(x, 2);
+                summary.intercepts.push(graphMessage("graph.feature.xIntercept", { x: label }));
                 pushMarker({
                     kind: "x-intercept",
                     x,
                     y: 0,
-                    label: formatNumber(x, 2),
+                    label: graphMessage("graph.marker.xIntercept", { x: label }),
                     color: curve.color,
                 });
             }
             if (report.yIntercept !== null) {
-                summary.intercepts.push(`y-intercept (0, ${formatNumber(report.yIntercept, 2)})`);
+                const label = formatNumber(report.yIntercept, 2);
+                summary.intercepts.push(graphMessage("graph.feature.yIntercept", { y: label }));
                 pushMarker({
                     kind: "y-intercept",
                     x: 0,
                     y: report.yIntercept,
-                    label: formatNumber(report.yIntercept, 2),
+                    label: graphMessage("graph.marker.yIntercept", { y: label }),
                     color: curve.color,
                 });
             }
             for (const point of report.minima) {
-                summary.extrema.push(
-                    `min (${formatNumber(point.x, 2)}, ${formatNumber(point.y, 2)})`,
-                );
+                const x = formatNumber(point.x, 2);
+                const y = formatNumber(point.y, 2);
+                summary.extrema.push(graphMessage("graph.feature.minimum", { x, y }));
                 pushMarker({
                     kind: "minimum",
                     x: point.x,
                     y: point.y,
-                    label: `min ${formatNumber(point.y, 2)}`,
+                    label: graphMessage("graph.marker.minimum", { y }),
                     color: curve.color,
                 });
             }
             for (const point of report.maxima) {
-                summary.extrema.push(
-                    `max (${formatNumber(point.x, 2)}, ${formatNumber(point.y, 2)})`,
-                );
+                const x = formatNumber(point.x, 2);
+                const y = formatNumber(point.y, 2);
+                summary.extrema.push(graphMessage("graph.feature.maximum", { x, y }));
                 pushMarker({
                     kind: "maximum",
                     x: point.x,
                     y: point.y,
-                    label: `max ${formatNumber(point.y, 2)}`,
+                    label: graphMessage("graph.marker.maximum", { y }),
                     color: curve.color,
                 });
             }
             for (const x of report.verticalAsymptotes) {
-                summary.asymptotes.push(`x = ${formatNumber(x, 2)}`);
+                const label = formatNumber(x, 2);
+                summary.asymptotes.push(
+                    graphMessage("graph.feature.verticalAsymptote", { x: label }),
+                );
                 pushMarker({
                     kind: "vertical-asymptote",
                     x,
                     y: 0,
-                    label: `x = ${formatNumber(x, 2)}`,
+                    label: graphMessage("graph.marker.verticalAsymptote", { x: label }),
                     color: "#8a8a8a",
                 });
             }
             for (const y of report.horizontalAsymptotes) {
-                summary.asymptotes.push(`y → ${formatNumber(y, 2)}`);
+                const label = formatNumber(y, 2);
+                summary.asymptotes.push(
+                    graphMessage("graph.feature.horizontalAsymptote", { y: label }),
+                );
                 pushMarker({
                     kind: "horizontal-asymptote",
                     x: max,
                     y,
-                    label: `y → ${formatNumber(y, 2)}`,
+                    label: graphMessage("graph.marker.horizontalAsymptote", { y: label }),
                     color: "#8a8a8a",
                 });
             }
-        } catch (cause) {
+        } catch {
             summary.errors.push(
-                `Could not analyze ${curve.source}: ${cause instanceof Error ? cause.message : String(cause)}`,
+                graphMessage("graph.feature.analyzeError", { expression: curve.source }),
             );
         }
 
@@ -161,14 +179,16 @@ export function summarizeFeatures(
             try {
                 const points = findIntersections(curve.evaluate, next.evaluate, min, max);
                 for (const point of points) {
+                    const x = formatNumber(point.x, 2);
+                    const y = formatNumber(point.y, 2);
                     summary.intersections.push(
-                        `(${formatNumber(point.x, 2)}, ${formatNumber(point.y, 2)})`,
+                        graphMessage("graph.feature.intersection", { x, y }),
                     );
                     pushMarker({
                         kind: "intersection",
                         x: point.x,
                         y: point.y,
-                        label: `∩ ${formatNumber(point.x, 2)}`,
+                        label: graphMessage("graph.marker.intersection", { x }),
                         color: "#8a8a8a",
                     });
                 }
@@ -198,12 +218,16 @@ export function summarizeFeatures(
                     const x = r * Math.cos(theta);
                     const y = r * Math.sin(theta);
                     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-                    summary.intersections.push(`(${formatNumber(x, 2)}, ${formatNumber(y, 2)})`);
+                    const labelX = formatNumber(x, 2);
+                    const labelY = formatNumber(y, 2);
+                    summary.intersections.push(
+                        graphMessage("graph.feature.intersection", { x: labelX, y: labelY }),
+                    );
                     pushMarker({
                         kind: "intersection",
                         x,
                         y,
-                        label: `∩ ${formatNumber(x, 2)}`,
+                        label: graphMessage("graph.marker.intersection", { x: labelX }),
                         color: "#8a8a8a",
                     });
                 }

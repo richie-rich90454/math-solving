@@ -32,6 +32,15 @@ export interface RegressionCurve {
     color: string;
 }
 
+/** Area between a curve and y = 0 over [from, to]. */
+export interface AreaSpec {
+    fn: string;
+    from: number;
+    to: number;
+    color: string;
+    scope: Record<string, number>;
+}
+
 export interface ShadingSpec {
     fn: string;
     /** "none" means a general region (see `less`) instead of a y-based half-plane. */
@@ -52,6 +61,8 @@ export interface PlotConfig {
     markers: PlotMarker[];
     points: DataPoint[];
     regression: RegressionCurve | null;
+    /** Optional shaded area under a curve, drawn by the plot hook. */
+    area?: AreaSpec | null;
     /** Bumped whenever the viewport must be re-applied (reset/zoom buttons). */
     viewRevision: number;
 }

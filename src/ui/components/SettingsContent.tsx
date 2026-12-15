@@ -1,9 +1,16 @@
 import { useRef, useState } from "react";
 import {
     Button,
-    Card,
+    Dialog,
+    DialogActions,
+    DialogBody,
+    DialogContent,
+    DialogSurface,
+    DialogTitle,
+    Dropdown,
     MessageBar,
     MessageBarBody,
+    Option,
     Radio,
     RadioGroup,
     Switch,
@@ -11,12 +18,9 @@ import {
 } from "@fluentui/react-components";
 import { APP_DB_STORES, getAppDb } from "../../storage/appDb.js";
 import type { StorageBackend } from "../../storage/IndexedDBManager.js";
-import {
-    exportSnapshot,
-    importSnapshot,
-    parseSnapshot,
-    serializeSnapshot,
-} from "../../storage/snapshot.js";
+import { exportSnapshot, importSnapshot, parseSnapshot } from "../../storage/snapshot.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
+import { LOCALES, LOCALE_LABELS, type Locale, isLocale } from "../../i18n/types.js";
 import type { FontSize } from "../hooks/usePreferences.js";
 import type { ThemeMode } from "../ThemeManager.js";
 import "../styles/settings.css";
@@ -30,7 +34,7 @@ export const FONT_SIZES: { value: FontSize; label: string }[] = [
 const DEFAULT_FONT_SIZE: FontSize = 16;
 
 /**
- * Dispatched on `window` after "Clear local data" has emptied the local
+ * Dispatched on `window` after "Erase all local data" has emptied the local
  * database. Consumers that keep history or preferences in memory should
  * listen for it and reload their state from storage:
  *
@@ -59,6 +63,32 @@ function downloadJson(filename: string, json: string): void {
     setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+function readLocalStorage(): [string, string][] {
+    try {
+        return Object.entries(localStorage);
+    } catch {
+        return [];
+    }
+}
+
+function restoreLocalStorage(value: unknown): void {
+    if (!Array.isArray(value)) return;
+    try {
+        for (const entry of value) {
+            if (
+                Array.isArray(entry) &&
+                entry.length === 2 &&
+                typeof entry[0] === "string" &&
+                typeof entry[1] === "string"
+            ) {
+                localStorage.setItem(entry[0], entry[1]);
+            }
+        }
+    } catch {
+        // Storage can be unavailable; the imported database records still apply.
+    }
+}
+
 export interface SettingsContentProps {
     theme: ThemeMode;
     onToggleTheme: () => void;
@@ -74,6 +104,7 @@ export function SettingsContent({
     onFontSize,
     db,
 }: SettingsContentProps): React.ReactElement {
+    const { locale, setLocale } = useI18n();
     const fileInput = useRef<HTMLInputElement>(null);
     const [confirmClear, setConfirmClear] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -97,9 +128,10 @@ export function SettingsContent({
 
     const handleExport = (): void => {
         void run(async () => {
-            const json = serializeSnapshot(await exportSnapshot(backend()));
-            downloadJson("kalveriel-snapshot.json", json);
-            return { intent: "success", message: "Snapshot exported." };
+            const snapshot = await exportSnapshot(backend());
+            const backup = { ...snapshot, localStorage: readLocalStorage() };
+            downloadJson("kalveriel-snapshot.json", JSON.stringify(backup, null, 2));
+            return { intent: "success", message: "Backup exported." };
         });
     };
 
@@ -111,6 +143,15 @@ export function SettingsContent({
             if (!parsed.ok) return { intent: "error", message: parsed.errors.join(" ") };
             const result = await importSnapshot(backend(), text);
             if (!result.ok) return { intent: "error", message: result.errors.join(" ") };
+            try {
+                const raw: unknown = JSON.parse(text);
+                if (raw && typeof raw === "object" && "localStorage" in raw) {
+                    restoreLocalStorage((raw as { localStorage?: unknown }).localStorage);
+                }
+            } catch {
+                // The validated database records were imported; the optional
+                // localStorage section is best effort.
+            }
             const { history, sessions, preferences } = result.stats;
             const added = history.added + sessions.added + preferences.added;
             const updated = history.updated + sessions.updated + preferences.updated;
@@ -121,22 +162,46 @@ export function SettingsContent({
         });
     };
 
-    const handleClear = (): void => {
+    const handleErase = (): void => {
         setConfirmClear(false);
         void run(async () => {
             const target = backend();
             await Promise.all(APP_DB_STORES.map((store) => target.clear(store)));
+            try {
+                localStorage.clear();
+            } catch {
+                // Storage can be unavailable; the database is cleared regardless.
+            }
             // In-memory copies are stale now: reset the preferences this view
             // owns and let the rest of the app refresh from the event.
             onFontSize(DEFAULT_FONT_SIZE);
             if (theme !== "light") onToggleTheme();
             window.dispatchEvent(new CustomEvent(DATA_CLEARED_EVENT));
-            return { intent: "success", message: "Local data cleared." };
+            return { intent: "success", message: "All local data erased." };
         });
     };
 
     return (
         <>
+            <section className="settings__section" aria-label="Language settings">
+                <Text as="h3" className="settings__heading">
+                    Language
+                </Text>
+                <Dropdown
+                    aria-label="Language"
+                    value={LOCALE_LABELS[locale]}
+                    selectedOptions={[locale]}
+                    onOptionSelect={(_, data) => {
+                        if (isLocale(data.optionValue)) setLocale(data.optionValue as Locale);
+                    }}
+                >
+                    {LOCALES.map((item) => (
+                        <Option key={item} value={item}>
+                            {LOCALE_LABELS[item]}
+                        </Option>
+                    ))}
+                </Dropdown>
+            </section>
             <section className="settings__section" aria-label="Appearance">
                 <Text as="h3" className="settings__heading">
                     Appearance
@@ -193,27 +258,28 @@ export function SettingsContent({
                         <MessageBarBody>{status.message}</MessageBarBody>
                     </MessageBar>
                 ) : null}
-                {confirmClear ? (
-                    <Card
-                        appearance="filled-alternative"
-                        role="alertdialog"
-                        aria-label="Clear local data?"
-                        style={{ gap: 8 }}
-                    >
-                        <Text weight="semibold">Clear local data?</Text>
-                        <Text>
-                            This deletes saved history, practice sessions and preferences from this
-                            device. It cannot be undone.
-                        </Text>
-                        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                            <Button onClick={() => setConfirmClear(false)}>Cancel</Button>
-                            <Button appearance="primary" onClick={handleClear}>
+            </section>
+
+            <Dialog open={confirmClear} onOpenChange={(_, data) => setConfirmClear(data.open)}>
+                <DialogSurface aria-label="Erase all local data">
+                    <DialogBody>
+                        <DialogTitle>Erase all local data?</DialogTitle>
+                        <DialogContent>
+                            This deletes saved history, practice sessions, preferences, the chosen
+                            language and every other local setting from this device. It cannot be
+                            undone.
+                        </DialogContent>
+                        <DialogActions>
+                            <Button appearance="secondary" onClick={() => setConfirmClear(false)}>
+                                Cancel
+                            </Button>
+                            <Button appearance="primary" onClick={handleErase}>
                                 Clear data
                             </Button>
-                        </div>
-                    </Card>
-                ) : null}
-            </section>
+                        </DialogActions>
+                    </DialogBody>
+                </DialogSurface>
+            </Dialog>
         </>
     );
 }

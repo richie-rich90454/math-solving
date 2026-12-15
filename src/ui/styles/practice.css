@@ -100,6 +100,7 @@
     margin: 0;
     font-size: 17px;
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .practice-answer {
@@ -191,6 +192,7 @@
 
 .practice-mistakes__question {
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .practice-mistakes__answer {
@@ -345,4 +347,183 @@
 .practice-mistakes__given {
     color: var(--colorPaletteRedForeground1);
     font-size: 14px;
+}
+
+.practice-chart__canvas {
+    height: 100%;
+}
+
+.practice-study {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--colorNeutralStroke2);
+}
+
+.practice-study__due {
+    font-size: 13px;
+    color: var(--colorNeutralForeground3);
+}
+
+.practice-study__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.practice-study__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--app-radius-sm);
+    background: var(--colorNeutralBackground1);
+}
+
+.practice-study__question {
+    overflow-wrap: anywhere;
+}
+
+.practice-study__meta {
+    font-size: 13px;
+    color: var(--colorNeutralForeground3);
+}
+
+.practice-worksheet {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.practice-worksheet__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.practice-worksheet__sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--app-radius-md);
+    background: #ffffff;
+    color: #111111;
+}
+
+.practice-worksheet__header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.practice-worksheet__instructions {
+    margin: 0;
+    font-size: 14px;
+}
+
+.practice-worksheet__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    font-size: 14px;
+}
+
+.practice-worksheet__page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.practice-worksheet__list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0;
+    padding-left: 24px;
+}
+
+.practice-worksheet__item {
+    min-width: 0;
+}
+
+.practice-worksheet__item > * {
+    overflow-wrap: anywhere;
+}
+
+.practice-worksheet__space {
+    display: block;
+    height: 48px;
+}
+
+.practice-worksheet__answer {
+    font-size: 14px;
+}
+
+.practice-worksheet__options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.practice-worksheet__options .fui-Dropdown {
+    width: 100%;
+    min-width: 0;
+}
+
+.practice-worksheet__mix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+@media print {
+    @page {
+        margin: 16mm;
+    }
+
+    body:has(.practice-worksheet) * {
+        visibility: hidden;
+    }
+
+    .practice-worksheet,
+    .practice-worksheet * {
+        visibility: visible;
+    }
+
+    .practice-worksheet {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+    }
+
+    .practice-worksheet__sheet {
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .practice-no-print {
+        display: none !important;
+    }
+
+    .practice-worksheet__page + .practice-worksheet__page {
+        break-before: page;
+    }
+
+    .practice-worksheet__item {
+        break-inside: avoid;
+    }
 }

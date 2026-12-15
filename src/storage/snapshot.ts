@@ -148,6 +148,16 @@ export async function exportSnapshot(db: StorageBackend): Promise<StorageSnapsho
     return createSnapshot({ history, sessions, preferences });
 }
 
+/** Serialized backup, ready to download from the Settings page. */
+export async function exportSnapshotJson(db: StorageBackend): Promise<string> {
+    return serializeSnapshot(await exportSnapshot(db));
+}
+
+/** Restores a downloaded backup, merging it into the current stores. */
+export async function restoreSnapshot(db: StorageBackend, json: string): Promise<ImportResult> {
+    return importSnapshot(db, json);
+}
+
 export async function importSnapshot(db: StorageBackend, json: string): Promise<ImportResult> {
     const parsed = parseSnapshot(json);
     if (!parsed.ok) return parsed;

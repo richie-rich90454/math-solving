@@ -175,6 +175,12 @@ importers:
       '@fontsource/noto-sans':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/noto-sans-sc':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource/noto-sans-tc':
+        specifier: ^5.3.2
+        version: 5.3.2
       algebrite:
         specifier: ^1.4.0
         version: 1.4.0
@@ -1476,6 +1482,12 @@ packages:
 
   '@fluentui/tokens@1.0.0-alpha.25':
     resolution: {integrity: sha512-4CiBaJELy/aJV0Gjkw9kZwd4fmUnm5jyvYrTbngHmT31vCMcSZ9gcm1yzJUc5/QtIZ4rEXctXJ4cXE+EQxQxZw==}
+
+  '@fontsource/noto-sans-sc@5.3.2':
+    resolution: {integrity: sha512-xtDKISO6CeW/gY7TlhAl6DGonszf4cxSqUyqeEOev+JjnKyJBVvnGq9ldXCyypcO3np86qI48Y8EYSwQ++sj2w==}
+
+  '@fontsource/noto-sans-tc@5.3.2':
+    resolution: {integrity: sha512-72g+qYPu8cJwpz8jCm1Gv8OxKFh0HVLm+SMtGCW6IZwRbxLwqClCFhtQ9Fdm32m8ffNcq3bawvJqFXUrw/fEYQ==}
 
   '@fontsource/noto-sans@5.3.1':
     resolution: {integrity: sha512-jCGTbYXOPiAZJXQdxQU9DXhjBxLyfd4htSC8rcy0S7KQg0jsHQ7XfCasA4Uoth4ehDe4r+dhSpFb+Jy7ZRoohA==}
@@ -5803,6 +5815,10 @@ snapshots:
   '@fluentui/tokens@1.0.0-alpha.25':
     dependencies:
       '@swc/helpers': 0.5.24
+
+  '@fontsource/noto-sans-sc@5.3.2': {}
+
+  '@fontsource/noto-sans-tc@5.3.2': {}
 
   '@fontsource/noto-sans@5.3.1': {}
 

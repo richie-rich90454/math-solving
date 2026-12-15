@@ -26,11 +26,16 @@ export class MatrixCalculator {
             );
         }
         const result: Matrix = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+        // i-k-j order scans each row of b once per k (cache friendly) and skips
+        // a zero factor, which is common in sparse matrices.
         for (let i = 0; i < rows; i++) {
-            for (let j = 0; j < cols; j++) {
-                let sum = 0;
-                for (let k = 0; k < shared; k++) sum += a[i]![k]! * b[k]![j]!;
-                result[i]![j] = sum;
+            const rowA = a[i]!;
+            const outRow = result[i]!;
+            for (let k = 0; k < shared; k++) {
+                const factor = rowA[k]!;
+                if (factor === 0) continue;
+                const rowB = b[k]!;
+                for (let j = 0; j < cols; j++) outRow[j]! += factor * rowB[j]!;
             }
         }
         return result;

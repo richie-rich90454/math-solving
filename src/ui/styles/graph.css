@@ -328,3 +328,137 @@
         transition: none;
     }
 }
+
+.graph-expression-row {
+    flex-wrap: wrap;
+}
+
+.graph-expression-link {
+    flex: none;
+    font-size: 12px;
+}
+
+.graph-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.graph-tools__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.graph-tools__value {
+    margin: 0;
+    color: var(--colorNeutralForeground2);
+    font-family: var(--fontFamilyMonospace);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.graph-tools__area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.graph-tools__area .fui-Field {
+    min-width: 96px;
+}
+
+.graph-geometry {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.graph-geometry__canvas {
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 1;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--app-radius-md);
+    background: var(--colorNeutralBackground1);
+    touch-action: none;
+}
+
+.graph-geometry__grid {
+    stroke: var(--colorNeutralStroke3);
+    stroke-width: 0.5;
+}
+
+.graph-geometry__polygon {
+    fill: color-mix(in srgb, var(--colorBrandBackground) 18%, transparent);
+    stroke: var(--colorBrandForeground1);
+    stroke-width: 2;
+}
+
+.graph-geometry__vertex {
+    fill: var(--colorNeutralBackground1);
+    stroke: var(--colorBrandForeground1);
+    stroke-width: 2.5;
+    cursor: grab;
+}
+
+.graph-geometry__vertex:focus-visible {
+    outline: 2px solid var(--colorBrandStroke1);
+    outline-offset: 2px;
+}
+
+.graph-geometry__metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.graph-geometry__metrics dt {
+    color: var(--colorNeutralForeground3);
+    font-size: 12px;
+}
+
+.graph-geometry__metrics dd {
+    margin: 0;
+    font-family: var(--fontFamilyMonospace);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Present mode: the Fluent dialog fills the viewport with a clean plot. */
+.graph-present-surface {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    padding: 16px;
+    border-radius: 0;
+    background: var(--colorNeutralBackground1);
+}
+
+.graph-present-surface .graph-plot,
+.graph-present-surface .graph-plot__canvas {
+    min-height: calc(100vh - 230px);
+}
+
+.graph-present-surface .graph-plot__canvas svg text {
+    font-size: 15px;
+}
+
+@media (max-width: 480px) {
+    .graph-controls__row,
+    .graph-tools__area {
+        align-items: stretch;
+    }
+
+    .graph-tools__area .fui-Field {
+        min-width: 100%;
+    }
+}

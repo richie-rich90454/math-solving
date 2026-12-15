@@ -29,6 +29,11 @@ describe("latexToPlain", () => {
         expect(latexToPlain("x_{1}")).toBe("x_1");
     });
 
+    it("converts nested exponents inside fractions", () => {
+        expect(latexToPlain("\\frac{x^{2}}{3}")).toBe("(x^2)/3");
+        expect(latexToPlain("\\frac{\\sqrt{x+1}}{2}")).toBe("(sqrt(x+1))/2");
+    });
+
     it("returns an empty string for empty input", () => {
         expect(latexToPlain("")).toBe("");
     });

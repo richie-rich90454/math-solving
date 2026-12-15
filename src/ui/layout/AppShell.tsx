@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Toaster } from "@fluentui/react-components";
+import { useShellT } from "./useShellT.js";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { Sidebar } from "./Sidebar.js";
 import { BottomTabs } from "./BottomTabs.js";
@@ -30,6 +31,7 @@ export function AppShell({
     onFontSize: (size: FontSize) => void;
     children: ReactNode;
 }): React.ReactElement {
+    const t = useShellT();
     const wide = useMediaQuery("(min-width: 900px)");
     const mainRef = useRef<HTMLElement>(null);
     const firstRoute = useRef(true);
@@ -48,6 +50,9 @@ export function AppShell({
 
     return (
         <div className={`app-shell ${wide ? "app-shell--wide" : ""}`}>
+            <a className="skip-link" href="#main-content">
+                {t("shell.a11y.skip")}
+            </a>
             {wide ? (
                 <Sidebar
                     routes={routes}
@@ -66,7 +71,7 @@ export function AppShell({
                     onFontSize={onFontSize}
                 />
             )}
-            <main className="app-main" ref={mainRef} tabIndex={-1}>
+            <main className="app-main" id="main-content" ref={mainRef} tabIndex={-1}>
                 <OfflineIndicator />
                 <div className="app-content">{children}</div>
             </main>

@@ -68,7 +68,7 @@ export function parseCsv(text: string): CsvResult {
         const y = Number(row[1]);
         if (Number.isFinite(x) && Number.isFinite(y)) points.push({ x, y });
     }
-    return points.length ? { points, error: "" } : { points, error: "No numeric x,y rows found." };
+    return points.length ? { points, error: "" } : { points, error: "graph.csv.empty" };
 }
 
 const escapeCell = (value: string | number): string => {

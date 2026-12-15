@@ -83,18 +83,18 @@ function signed(coefficient: number, term: string): string {
 export function regress(points: DataPoint[], kind: RegressionKind): RegressionResult {
     const n = points.length;
     if (kind === "linear") {
-        if (n < 2) return failure(kind, "Need at least 2 points.");
+        if (n < 2) return failure(kind, "graph.regression.needTwo");
         const sx = points.reduce((s, p) => s + p.x, 0);
         const sy = points.reduce((s, p) => s + p.y, 0);
         const sxx = points.reduce((s, p) => s + p.x * p.x, 0);
         const sxy = points.reduce((s, p) => s + p.x * p.y, 0);
         const denominator = n * sxx - sx * sx;
-        if (!Number.isFinite(denominator)) return failure(kind, "Points are too large to fit.");
-        if (Math.abs(denominator) < 1e-12) return failure(kind, "All points share the same x.");
+        if (!Number.isFinite(denominator)) return failure(kind, "graph.regression.tooLarge");
+        if (Math.abs(denominator) < 1e-12) return failure(kind, "graph.regression.sameX");
         const slope = (n * sxy - sx * sy) / denominator;
         const intercept = (sy - slope * sx) / n;
         if (!Number.isFinite(slope) || !Number.isFinite(intercept)) {
-            return failure(kind, "Points are too large to fit.");
+            return failure(kind, "graph.regression.tooLarge");
         }
         const predict = (x: number): number => slope * x + intercept;
         return {
@@ -107,7 +107,7 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
     }
 
     if (kind === "quadratic") {
-        if (n < 3) return failure(kind, "Need at least 3 points.");
+        if (n < 3) return failure(kind, "graph.regression.needThree");
         const sums = [0, 0, 0, 0, 0].map((_, power) =>
             points.reduce((s, p) => s + p.x ** power, 0),
         );
@@ -118,7 +118,7 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
             [sums[2] ?? 0, sums[1] ?? 0, sums[0] ?? 0],
         ];
         const solution = solve(matrix, rhs);
-        if (!solution) return failure(kind, "Points are degenerate (singular system).");
+        if (!solution) return failure(kind, "graph.regression.singular");
         const [a = 0, b = 0, c = 0] = solution;
         const predict = (x: number): number => a * x * x + b * x + c;
         const expression = `y = ${formatNumber(a)}*x^2${signed(b, "*x")}${signed(c, "")}`;
@@ -131,21 +131,21 @@ export function regress(points: DataPoint[], kind: RegressionKind): RegressionRe
         };
     }
 
-    if (n < 2) return failure(kind, "Need at least 2 points.");
+    if (n < 2) return failure(kind, "graph.regression.needTwo");
     if (points.some((point) => point.y <= 0)) {
-        return failure(kind, "Exponential regression needs positive y values.");
+        return failure(kind, "graph.regression.positiveY");
     }
     const sx = points.reduce((s, p) => s + p.x, 0);
     const sy = points.reduce((s, p) => s + Math.log(p.y), 0);
     const sxx = points.reduce((s, p) => s + p.x * p.x, 0);
     const sxy = points.reduce((s, p) => s + p.x * Math.log(p.y), 0);
     const denominator = n * sxx - sx * sx;
-    if (!Number.isFinite(denominator)) return failure(kind, "Points are too large to fit.");
-    if (Math.abs(denominator) < 1e-12) return failure(kind, "All points share the same x.");
+    if (!Number.isFinite(denominator)) return failure(kind, "graph.regression.tooLarge");
+    if (Math.abs(denominator) < 1e-12) return failure(kind, "graph.regression.sameX");
     const rate = (n * sxy - sx * sy) / denominator;
     const scale = Math.exp((sy - rate * sx) / n);
     if (!Number.isFinite(rate) || !Number.isFinite(scale)) {
-        return failure(kind, "Points are too large to fit.");
+        return failure(kind, "graph.regression.tooLarge");
     }
     const predict = (x: number): number => scale * Math.exp(rate * x);
     return {

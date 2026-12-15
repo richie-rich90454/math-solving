@@ -145,6 +145,58 @@ function touchingRoots(
     return roots;
 }
 
+/**
+ * Sign-change brackets, refined by bisection that stops at a non-finite
+ * midpoint. A pole often evaluates to NaN/Infinity exactly on the bracket, and
+ * a root finder that requires a finite midpoint would skip it entirely.
+ */
+function signChangeCandidates(
+    fn: (x: number) => number,
+    min: number,
+    max: number,
+    samples: number,
+): number[] {
+    const found: number[] = [];
+    const step = (max - min) / samples;
+    let previousX = min;
+    let previousY = fn(min);
+    for (let index = 1; index <= samples; index += 1) {
+        const x = min + index * step;
+        const y = fn(x);
+        // Keep the last finite sample: a pole sits between two finite samples
+        // even when the grid lands exactly on a NaN point.
+        if (!Number.isFinite(y)) continue;
+        if (Number.isFinite(previousY) && previousY * y < 0) {
+            let left = previousX;
+            let right = x;
+            let leftValue = previousY;
+            let pole = (left + right) / 2;
+            for (let iteration = 0; iteration < 60; iteration += 1) {
+                const middle = (left + right) / 2;
+                const value = fn(middle);
+                if (!Number.isFinite(value)) {
+                    pole = middle;
+                    break;
+                }
+                if (value === 0) {
+                    pole = middle;
+                    break;
+                }
+                if (leftValue * value < 0) {
+                    right = middle;
+                } else {
+                    left = middle;
+                    leftValue = value;
+                }
+            }
+            found.push(pole);
+        }
+        previousX = x;
+        previousY = y;
+    }
+    return found;
+}
+
 const nerdamerLimit = (
     nerdamer as unknown as {
         limit?: (expression: string, variable: string, value: number) => unknown;
@@ -199,7 +251,17 @@ export function analyzeFunction(
     if (!(max > min)) return report;
 
     const span = max - min;
-    const safe = (x: number): number => safeEvaluate(evaluate, x) ?? NaN;
+    // Roots, touching roots and the derivative all sample the same function;
+    // fuse those samples so each x is evaluated once per analysis.
+    const samples = new Map<number, number>();
+    const SAMPLE_LIMIT = 16384;
+    const safe = (x: number): number => {
+        const cached = samples.get(x);
+        if (cached !== undefined) return cached;
+        const value = safeEvaluate(evaluate, x) ?? NaN;
+        if (samples.size < SAMPLE_LIMIT) samples.set(x, value);
+        return value;
+    };
 
     const roots = [...findRoots(safe, min, max, 800), ...touchingRoots(safe, min, max)];
     report.xIntercepts = unique(
@@ -241,7 +303,10 @@ export function analyzeFunction(
         if (y === null || Math.abs(y) < 1e-9) return NaN;
         return 1 / y;
     };
-    const poleCandidates = findRoots(reciprocal, min, max, 800);
+    const poleCandidates = unique([
+        ...findRoots(reciprocal, min, max, 800),
+        ...signChangeCandidates(safe, min, max, 800),
+    ]);
     const baseEpsilon = Math.max(span / 1000, 1e-6);
     // A pole makes |f| grow as the sample gets closer; a steep-but-continuous
     // function only looks large at one scale and then shrinks.

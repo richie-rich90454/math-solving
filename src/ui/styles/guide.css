@@ -32,7 +32,7 @@
 }
 
 .guide__toc-list a {
-    color: var(--colorBrandForeground1);
+    color: var(--colorBrandForegroundLink);
     text-decoration: none;
     overflow-wrap: anywhere;
 }

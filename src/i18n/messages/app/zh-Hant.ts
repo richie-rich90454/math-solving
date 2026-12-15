@@ -1,0 +1,30 @@
+export default {
+    "meta.solve.title": "附步驟的數學求解器 - Kalveriel",
+    "meta.solve.description": "求解方程式、方程組、微積分等，附逐步解說，完全離線。",
+    "meta.graph.title": "函數繪圖計算機 - Kalveriel",
+    "meta.graph.description":
+        "繪製函數、隱式方程式、不等式、極座標與參數曲線，並顯示截距、極值與交點。",
+    "meta.practice.title": "數學練習 - Kalveriel",
+    "meta.practice.description": "練習代數、算術、三角與微積分，支援提示、間隔重複與錯題回顧。",
+    "meta.formulas.title": "公式手冊 - Kalveriel",
+    "meta.formulas.description":
+        "瀏覽 1500 多條數學、物理、化學、統計、金融與工程公式，含單位與適用條件。",
+    "meta.tools.title": "數學工具 - Kalveriel",
+    "meta.tools.description":
+        "換算古今單位，計算矩陣、方程組、三角形、幾何、數論、機率分布與金融問題。",
+    loading: "載入中",
+    "update.available": "有新版本可用。",
+    "update.action": "更新",
+    "nav.solve": "求解",
+    "nav.graph": "繪圖",
+    "nav.practice": "練習",
+    "nav.formulas": "公式",
+    "nav.tools": "工具",
+    "nav.science": "科學",
+    "nav.notebook": "筆記本",
+    "nav.guide": "指南",
+    "nav.settings": "設定",
+    "nav.about": "關於",
+    "nav.more": "更多",
+    "split.toggle": "分割檢視",
+} as const;

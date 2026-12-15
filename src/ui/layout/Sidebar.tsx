@@ -1,4 +1,5 @@
-import { Tab, TabList } from "@fluentui/react-components";
+import { Divider, Tab, TabList } from "@fluentui/react-components";
+import { useI18n } from "../../i18n/I18nProvider.js";
 import { splitRoutes, type AppRoute } from "../routes.js";
 import { BrandMark } from "./Brand.js";
 import { ThemeControls } from "./ThemeControls.js";
@@ -22,7 +23,9 @@ export function Sidebar({
     fontSize: FontSize;
     onFontSize: (size: FontSize) => void;
 }): React.ReactElement {
+    const { t } = useI18n();
     const { primary, secondary } = splitRoutes(routes);
+    const label = (route: AppRoute): string => (route.titleKey ? t(route.titleKey) : route.title);
 
     return (
         <aside className="sidebar">
@@ -32,27 +35,39 @@ export function Sidebar({
             <TabList
                 vertical
                 className="sidebar__nav"
+                aria-label={t("shell.nav.primary")}
                 selectedValue={path}
                 onTabSelect={(_, data) => onNavigate(String(data.value))}
             >
                 {primary.map((route) => (
-                    <Tab key={route.path} value={route.path} icon={route.icon}>
-                        {route.title}
+                    <Tab
+                        key={route.path}
+                        value={route.path}
+                        icon={route.icon}
+                        className="sidebar__tab"
+                    >
+                        {label(route)}
                     </Tab>
                 ))}
             </TabList>
             {secondary.length ? (
                 <>
-                    <div className="sidebar__divider" role="separator" />
+                    <Divider />
                     <TabList
                         vertical
                         className="sidebar__nav"
+                        aria-label={t("shell.nav.secondary")}
                         selectedValue={path}
                         onTabSelect={(_, data) => onNavigate(String(data.value))}
                     >
                         {secondary.map((route) => (
-                            <Tab key={route.path} value={route.path} icon={route.icon}>
-                                {route.title}
+                            <Tab
+                                key={route.path}
+                                value={route.path}
+                                icon={route.icon}
+                                className="sidebar__tab"
+                            >
+                                {label(route)}
                             </Tab>
                         ))}
                     </TabList>

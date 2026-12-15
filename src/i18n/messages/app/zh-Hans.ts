@@ -1,0 +1,30 @@
+export default {
+    "meta.solve.title": "带步骤的数学求解器 - Kalveriel",
+    "meta.solve.description": "求解方程、方程组、微积分等，附带分步讲解，完全离线。",
+    "meta.graph.title": "函数绘图计算器 - Kalveriel",
+    "meta.graph.description":
+        "绘制函数、隐式方程、不等式、极坐标与参数曲线，并显示截距、极值和交点。",
+    "meta.practice.title": "数学练习 - Kalveriel",
+    "meta.practice.description": "练习代数、算术、三角和微积分，支持提示、间隔重复与错题回顾。",
+    "meta.formulas.title": "公式手册 - Kalveriel",
+    "meta.formulas.description":
+        "浏览 1500 多条数学、物理、化学、统计、金融与工程公式，含单位与适用条件。",
+    "meta.tools.title": "数学工具 - Kalveriel",
+    "meta.tools.description":
+        "换算古今单位，计算矩阵、方程组、三角形、几何、数论、概率分布与金融问题。",
+    loading: "加载中",
+    "update.available": "有新版本可用。",
+    "update.action": "更新",
+    "nav.solve": "求解",
+    "nav.graph": "绘图",
+    "nav.practice": "练习",
+    "nav.formulas": "公式",
+    "nav.tools": "工具",
+    "nav.science": "科学",
+    "nav.notebook": "笔记本",
+    "nav.guide": "指南",
+    "nav.settings": "设置",
+    "nav.about": "关于",
+    "nav.more": "更多",
+    "split.toggle": "分屏视图",
+} as const;

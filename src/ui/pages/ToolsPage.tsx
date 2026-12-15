@@ -25,12 +25,15 @@ import {
     Text,
 } from "@fluentui/react-components";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
+import type { TranslateParams } from "../../i18n/translate.js";
 import { PageHeader } from "../components/PageHeader.js";
 import { StepList } from "../components/StepList.js";
 import {
     UNIT_CATEGORIES,
     UnitConverter,
     convertMany,
+    evaluateUnitExpression,
     matchesUnitQuery,
 } from "../../tools/UnitConverter.js";
 import { TriangleSolver } from "../../tools/TriangleSolver.js";
@@ -67,6 +70,8 @@ import type {
 } from "../../types/index.js";
 import "../styles/tools.css";
 
+type T = (key: string, params?: TranslateParams) => string;
+
 const unitConverter = new UnitConverter();
 const triangleSolver = new TriangleSolver();
 const systemSolver = new SystemSolver();
@@ -79,13 +84,13 @@ const UNITS_VISIBLE_KEY = "kalveriel-units-visible";
 const UNITS_FILTERS_KEY = "kalveriel-units-filters";
 
 const TOOL_SECTIONS = [
-    { id: "units", label: "Units" },
-    { id: "algebra", label: "Algebra tools" },
-    { id: "matrix", label: "Matrix" },
-    { id: "geometry", label: "Geometry" },
-    { id: "number-theory", label: "Number theory" },
-    { id: "distributions", label: "Distributions" },
-    { id: "finance", label: "Finance" },
+    { id: "units", labelKey: "tools.section.units" },
+    { id: "algebra", labelKey: "tools.section.algebra" },
+    { id: "matrix", labelKey: "tools.section.matrix" },
+    { id: "geometry", labelKey: "tools.section.geometry" },
+    { id: "number-theory", labelKey: "tools.section.numberTheory" },
+    { id: "distributions", labelKey: "tools.section.distributions" },
+    { id: "finance", labelKey: "tools.section.finance" },
 ] as const;
 
 type ToolSection = (typeof TOOL_SECTIONS)[number]["id"];
@@ -121,13 +126,13 @@ function writeStored(key: string, value: unknown): void {
     }
 }
 
-const TRIANGLE_FIELDS: { key: keyof TriangleInput; label: string }[] = [
-    { key: "sideA", label: "Side a" },
-    { key: "sideB", label: "Side b" },
-    { key: "sideC", label: "Side c" },
-    { key: "angleA", label: "Angle A (°)" },
-    { key: "angleB", label: "Angle B (°)" },
-    { key: "angleC", label: "Angle C (°)" },
+const TRIANGLE_FIELDS: { key: keyof TriangleInput; labelKey: string }[] = [
+    { key: "sideA", labelKey: "tools.triangle.sideA" },
+    { key: "sideB", labelKey: "tools.triangle.sideB" },
+    { key: "sideC", labelKey: "tools.triangle.sideC" },
+    { key: "angleA", labelKey: "tools.triangle.angleA" },
+    { key: "angleB", labelKey: "tools.triangle.angleB" },
+    { key: "angleC", labelKey: "tools.triangle.angleC" },
 ];
 
 const VARIABLES = ["x", "y", "z", "w"];
@@ -148,11 +153,11 @@ const STAT_OPS = [
 type StatOp = (typeof STAT_OPS)[number];
 
 const MATRIX_OPS = [
-    { value: "add", label: "Add (A + B)" },
-    { value: "multiply", label: "Multiply (A × B)" },
-    { value: "determinant", label: "Determinant (A)" },
-    { value: "inverse", label: "Inverse (A)" },
-    { value: "eigenvalues", label: "Eigenvalues (A)" },
+    { value: "add", labelKey: "tools.matrix.add" },
+    { value: "multiply", labelKey: "tools.matrix.multiply" },
+    { value: "determinant", labelKey: "tools.matrix.determinant" },
+    { value: "inverse", labelKey: "tools.matrix.inverse" },
+    { value: "eigenvalues", labelKey: "tools.matrix.eigenvalues" },
 ] as const;
 
 type MatrixOp = (typeof MATRIX_OPS)[number]["value"];
@@ -164,77 +169,77 @@ type MatrixOutput =
 
 interface ParameterOperation {
     value: string;
-    label: string;
+    labelKey: string;
     fields: readonly string[];
 }
 
 const FIELD_LABELS: Record<string, string> = {
-    radius: "Radius",
-    height: "Height",
-    a: "Side a / a",
-    b: "Side b / b",
-    c: "Side c",
-    length: "Length",
-    width: "Width",
-    baseLength: "Base length",
-    baseWidth: "Base width",
-    n: "n",
-    base: "Base",
-    exponent: "Exponent",
-    modulus: "Modulus",
-    residues: "Residues (comma separated)",
-    moduli: "Moduli (comma separated)",
-    x: "x",
-    mean: "Mean",
-    sd: "Standard deviation",
-    k: "k (successes)",
-    p: "p (probability)",
-    lambda: "Lambda",
-    principal: "Principal",
-    rate: "Annual rate (%)",
-    years: "Years",
-    compounds: "Compounds per year",
+    radius: "tools.field.radius",
+    height: "tools.field.height",
+    a: "tools.field.a",
+    b: "tools.field.b",
+    c: "tools.field.c",
+    length: "tools.field.length",
+    width: "tools.field.width",
+    baseLength: "tools.field.baseLength",
+    baseWidth: "tools.field.baseWidth",
+    n: "tools.field.n",
+    base: "tools.field.base",
+    exponent: "tools.field.exponent",
+    modulus: "tools.field.modulus",
+    residues: "tools.field.residues",
+    moduli: "tools.field.moduli",
+    x: "tools.field.x",
+    mean: "tools.field.mean",
+    sd: "tools.field.sd",
+    k: "tools.field.k",
+    p: "tools.field.p",
+    lambda: "tools.field.lambda",
+    principal: "tools.field.principal",
+    rate: "tools.field.rate",
+    years: "tools.field.years",
+    compounds: "tools.field.compounds",
 };
 
 const GEOMETRY_OPS: ParameterOperation[] = [
-    { value: "circle", label: "Circle", fields: ["radius"] },
-    { value: "triangle", label: "Triangle (Heron)", fields: ["a", "b", "c"] },
-    { value: "sphere", label: "Sphere", fields: ["radius"] },
-    { value: "cylinder", label: "Cylinder", fields: ["radius", "height"] },
-    { value: "cone", label: "Cone", fields: ["radius", "height"] },
+    { value: "circle", labelKey: "tools.geometry.circle", fields: ["radius"] },
+    { value: "triangle", labelKey: "tools.geometry.triangle", fields: ["a", "b", "c"] },
+    { value: "sphere", labelKey: "tools.geometry.sphere", fields: ["radius"] },
+    { value: "cylinder", labelKey: "tools.geometry.cylinder", fields: ["radius", "height"] },
+    { value: "cone", labelKey: "tools.geometry.cone", fields: ["radius", "height"] },
+    { value: "prism", labelKey: "tools.geometry.prism", fields: ["length", "width", "height"] },
     {
-        value: "prism",
-        label: "Rectangular prism",
-        fields: ["length", "width", "height"],
+        value: "pyramid",
+        labelKey: "tools.geometry.pyramid",
+        fields: ["baseLength", "baseWidth", "height"],
     },
-    { value: "pyramid", label: "Pyramid", fields: ["baseLength", "baseWidth", "height"] },
 ];
 
 const NUMBER_THEORY_OPS: ParameterOperation[] = [
-    { value: "prime", label: "Primality test", fields: ["n"] },
-    { value: "factor", label: "Prime factorization", fields: ["n"] },
-    { value: "gcdlcm", label: "GCD and LCM", fields: ["a", "b"] },
-    { value: "modpow", label: "Modular power", fields: ["base", "exponent", "modulus"] },
-    { value: "modinv", label: "Modular inverse", fields: ["a", "modulus"] },
-    { value: "crt", label: "Chinese remainder", fields: ["residues", "moduli"] },
+    { value: "prime", labelKey: "tools.nt.prime", fields: ["n"] },
+    { value: "factor", labelKey: "tools.nt.factor", fields: ["n"] },
+    { value: "gcdlcm", labelKey: "tools.nt.gcdLcm", fields: ["a", "b"] },
+    { value: "modpow", labelKey: "tools.nt.modPow", fields: ["base", "exponent", "modulus"] },
+    { value: "modinv", labelKey: "tools.nt.modInv", fields: ["a", "modulus"] },
+    { value: "crt", labelKey: "tools.nt.crt", fields: ["residues", "moduli"] },
 ];
 
 const DISTRIBUTION_OPS: ParameterOperation[] = [
-    { value: "normal-pdf", label: "Normal PDF", fields: ["x", "mean", "sd"] },
-    { value: "normal-cdf", label: "Normal CDF", fields: ["x", "mean", "sd"] },
-    { value: "binomial-pmf", label: "Binomial PMF", fields: ["k", "n", "p"] },
-    { value: "binomial-cdf", label: "Binomial CDF", fields: ["k", "n", "p"] },
-    { value: "poisson-pmf", label: "Poisson PMF", fields: ["k", "lambda"] },
-    { value: "poisson-cdf", label: "Poisson CDF", fields: ["k", "lambda"] },
+    { value: "normal-pdf", labelKey: "tools.dist.normalPdf", fields: ["x", "mean", "sd"] },
+    { value: "normal-cdf", labelKey: "tools.dist.normalCdf", fields: ["x", "mean", "sd"] },
+    { value: "binomial-pmf", labelKey: "tools.dist.binomialPmf", fields: ["k", "n", "p"] },
+    { value: "binomial-cdf", labelKey: "tools.dist.binomialCdf", fields: ["k", "n", "p"] },
+    { value: "poisson-pmf", labelKey: "tools.dist.poissonPmf", fields: ["k", "lambda"] },
+    { value: "poisson-cdf", labelKey: "tools.dist.poissonCdf", fields: ["k", "lambda"] },
 ];
 
 const FINANCE_OPS: ParameterOperation[] = [
     {
         value: "compound",
-        label: "Compound interest",
+        labelKey: "tools.finance.compound",
         fields: ["principal", "rate", "years", "compounds"],
     },
-    { value: "loan", label: "Loan payment", fields: ["principal", "rate", "years"] },
+    { value: "loan", labelKey: "tools.finance.loan", fields: ["principal", "rate", "years"] },
 ];
 
 const TOOL_DEFAULTS: Record<string, string> = {
@@ -265,158 +270,222 @@ const TOOL_DEFAULTS: Record<string, string> = {
     compounds: "12",
 };
 
-function readNumber(raw: Record<string, string>, key: string): number {
+function fieldLabel(key: string, t: T): string {
+    const labelKey = FIELD_LABELS[key];
+    return labelKey ? t(labelKey) : key;
+}
+
+function readNumber(raw: Record<string, string>, key: string, t: T): number {
     const text = (raw[key] ?? "").trim();
     const value = Number(text);
     if (text === "" || !Number.isFinite(value)) {
-        throw new Error(`Enter a number for ${FIELD_LABELS[key] ?? key}.`);
+        throw new Error(t("tools.error.number", { field: fieldLabel(key, t) }));
     }
     return value;
 }
 
-function readNumberList(raw: Record<string, string>, key: string): number[] {
+function readNumberList(raw: Record<string, string>, key: string, t: T): number[] {
     const parts = (raw[key] ?? "").split(/[,\s]+/).filter(Boolean);
     if (parts.length === 0) {
-        throw new Error(`Enter at least one number for ${FIELD_LABELS[key] ?? key}.`);
+        throw new Error(t("tools.error.atLeastOneNumber", { field: fieldLabel(key, t) }));
     }
     return parts.map((part) => {
         const value = Number(part);
         if (!Number.isFinite(value)) {
-            throw new Error(`Use comma separated integers for ${FIELD_LABELS[key] ?? key}.`);
+            throw new Error(t("tools.error.commaIntegers", { field: fieldLabel(key, t) }));
         }
         return value;
     });
 }
 
-function computeGeometry(op: string, raw: Record<string, string>): string {
+function computeGeometry(op: string, raw: Record<string, string>, t: T): string {
     let result: GeometryResult;
     switch (op) {
         case "triangle":
             result = geometryCalculator.triangle(
-                readNumber(raw, "a"),
-                readNumber(raw, "b"),
-                readNumber(raw, "c"),
+                readNumber(raw, "a", t),
+                readNumber(raw, "b", t),
+                readNumber(raw, "c", t),
             );
             break;
         case "sphere":
-            result = geometryCalculator.sphere(readNumber(raw, "radius"));
+            result = geometryCalculator.sphere(readNumber(raw, "radius", t));
             break;
         case "cylinder":
             result = geometryCalculator.cylinder(
-                readNumber(raw, "radius"),
-                readNumber(raw, "height"),
+                readNumber(raw, "radius", t),
+                readNumber(raw, "height", t),
             );
             break;
         case "cone":
-            result = geometryCalculator.cone(readNumber(raw, "radius"), readNumber(raw, "height"));
+            result = geometryCalculator.cone(
+                readNumber(raw, "radius", t),
+                readNumber(raw, "height", t),
+            );
             break;
         case "prism":
             result = geometryCalculator.rectangularPrism(
-                readNumber(raw, "length"),
-                readNumber(raw, "width"),
-                readNumber(raw, "height"),
+                readNumber(raw, "length", t),
+                readNumber(raw, "width", t),
+                readNumber(raw, "height", t),
             );
             break;
         case "pyramid":
             result = geometryCalculator.pyramid(
-                readNumber(raw, "baseLength"),
-                readNumber(raw, "baseWidth"),
-                readNumber(raw, "height"),
+                readNumber(raw, "baseLength", t),
+                readNumber(raw, "baseWidth", t),
+                readNumber(raw, "height", t),
             );
             break;
         default:
-            result = geometryCalculator.circle(readNumber(raw, "radius"));
+            result = geometryCalculator.circle(readNumber(raw, "radius", t));
     }
     return [
-        result.area !== undefined ? `Area = ${formatNumber(result.area)}` : "",
-        result.perimeter !== undefined ? `Perimeter = ${formatNumber(result.perimeter)}` : "",
-        result.volume !== undefined ? `Volume = ${formatNumber(result.volume)}` : "",
+        result.area !== undefined
+            ? t("tools.geometry.area", { value: formatNumber(result.area) })
+            : "",
+        result.perimeter !== undefined
+            ? t("tools.geometry.perimeter", { value: formatNumber(result.perimeter) })
+            : "",
+        result.volume !== undefined
+            ? t("tools.geometry.volume", { value: formatNumber(result.volume) })
+            : "",
         result.surfaceArea !== undefined
-            ? `Surface area = ${formatNumber(result.surfaceArea)}`
+            ? t("tools.geometry.surfaceArea", { value: formatNumber(result.surfaceArea) })
             : "",
         result.slantHeight !== undefined
-            ? `Slant height = ${formatNumber(result.slantHeight)}`
+            ? t("tools.geometry.slantHeight", { value: formatNumber(result.slantHeight) })
             : "",
     ]
         .filter(Boolean)
-        .join(", ");
+        .join(t("tools.listSeparator"));
 }
 
-function computeNumberTheory(op: string, raw: Record<string, string>): string {
+function computeNumberTheory(op: string, raw: Record<string, string>, t: T): string {
     switch (op) {
         case "prime": {
-            const n = readNumber(raw, "n");
-            return `${n} is ${isPrime(n) ? "prime" : "not prime"}.`;
+            const n = readNumber(raw, "n", t);
+            return isPrime(n)
+                ? t("tools.nt.primeResult", { n: formatNumber(n) })
+                : t("tools.nt.notPrimeResult", { n: formatNumber(n) });
         }
         case "factor": {
-            const n = readNumber(raw, "n");
-            return `${n} = ${primeFactors(n).join(" × ")}`;
+            const n = readNumber(raw, "n", t);
+            return t("tools.nt.factorResult", {
+                n: formatNumber(n),
+                factors: primeFactors(n).join(" × "),
+            });
         }
         case "gcdlcm": {
-            const a = readNumber(raw, "a");
-            const b = readNumber(raw, "b");
-            return `gcd = ${gcd(a, b)}, lcm = ${lcm(a, b)}`;
+            const a = readNumber(raw, "a", t);
+            const b = readNumber(raw, "b", t);
+            return t("tools.nt.gcdLcmResult", {
+                gcd: String(gcd(a, b)),
+                lcm: String(lcm(a, b)),
+            });
         }
         case "modpow": {
-            const base = readNumber(raw, "base");
-            const exponent = readNumber(raw, "exponent");
-            const modulus = readNumber(raw, "modulus");
-            return `${base}^${exponent} mod ${modulus} = ${modPow(base, exponent, modulus)}`;
+            const base = readNumber(raw, "base", t);
+            const exponent = readNumber(raw, "exponent", t);
+            const modulus = readNumber(raw, "modulus", t);
+            return t("tools.nt.modPowResult", {
+                base: String(base),
+                exponent: String(exponent),
+                modulus: String(modulus),
+                value: String(modPow(base, exponent, modulus)),
+            });
         }
         case "modinv": {
-            const a = readNumber(raw, "a");
-            const modulus = readNumber(raw, "modulus");
-            return `${a}⁻¹ mod ${modulus} = ${modInverse(a, modulus)}`;
+            const a = readNumber(raw, "a", t);
+            const modulus = readNumber(raw, "modulus", t);
+            return t("tools.nt.modInvResult", {
+                a: String(a),
+                modulus: String(modulus),
+                value: String(modInverse(a, modulus)),
+            });
         }
         default: {
-            const residues = readNumberList(raw, "residues");
-            const moduli = readNumberList(raw, "moduli");
-            return `x = ${chineseRemainder(residues, moduli)} (smallest non-negative solution)`;
+            const residues = readNumberList(raw, "residues", t);
+            const moduli = readNumberList(raw, "moduli", t);
+            return t("tools.nt.crtResult", { value: String(chineseRemainder(residues, moduli)) });
         }
     }
 }
 
-function computeDistribution(op: string, raw: Record<string, string>): string {
+function computeDistribution(op: string, raw: Record<string, string>, t: T): string {
     switch (op) {
         case "normal-pdf":
-            return `f(x) = ${formatNumber(
-                normalPdf(readNumber(raw, "x"), readNumber(raw, "mean"), readNumber(raw, "sd")),
-            )}`;
+            return t("tools.dist.normalPdfResult", {
+                value: formatNumber(
+                    normalPdf(
+                        readNumber(raw, "x", t),
+                        readNumber(raw, "mean", t),
+                        readNumber(raw, "sd", t),
+                    ),
+                ),
+            });
         case "normal-cdf":
-            return `P(X ≤ x) = ${formatNumber(
-                normalCdf(readNumber(raw, "x"), readNumber(raw, "mean"), readNumber(raw, "sd")),
-            )}`;
+            return t("tools.dist.normalCdfResult", {
+                value: formatNumber(
+                    normalCdf(
+                        readNumber(raw, "x", t),
+                        readNumber(raw, "mean", t),
+                        readNumber(raw, "sd", t),
+                    ),
+                ),
+            });
         case "binomial-pmf":
-            return `P(X = k) = ${formatNumber(
-                binomialPmf(readNumber(raw, "k"), readNumber(raw, "n"), readNumber(raw, "p")),
-            )}`;
+            return t("tools.dist.binomialPmfResult", {
+                value: formatNumber(
+                    binomialPmf(
+                        readNumber(raw, "k", t),
+                        readNumber(raw, "n", t),
+                        readNumber(raw, "p", t),
+                    ),
+                ),
+            });
         case "binomial-cdf":
-            return `P(X ≤ k) = ${formatNumber(
-                binomialCdf(readNumber(raw, "k"), readNumber(raw, "n"), readNumber(raw, "p")),
-            )}`;
+            return t("tools.dist.binomialCdfResult", {
+                value: formatNumber(
+                    binomialCdf(
+                        readNumber(raw, "k", t),
+                        readNumber(raw, "n", t),
+                        readNumber(raw, "p", t),
+                    ),
+                ),
+            });
         case "poisson-pmf":
-            return `P(X = k) = ${formatNumber(
-                poissonPmf(readNumber(raw, "k"), readNumber(raw, "lambda")),
-            )}`;
+            return t("tools.dist.poissonPmfResult", {
+                value: formatNumber(
+                    poissonPmf(readNumber(raw, "k", t), readNumber(raw, "lambda", t)),
+                ),
+            });
         default:
-            return `P(X ≤ k) = ${formatNumber(
-                poissonCdf(readNumber(raw, "k"), readNumber(raw, "lambda")),
-            )}`;
+            return t("tools.dist.poissonCdfResult", {
+                value: formatNumber(
+                    poissonCdf(readNumber(raw, "k", t), readNumber(raw, "lambda", t)),
+                ),
+            });
     }
 }
 
-function computeFinance(op: string, raw: Record<string, string>): string {
-    const principal = readNumber(raw, "principal");
-    const rate = readNumber(raw, "rate") / 100;
-    const years = readNumber(raw, "years");
+function computeFinance(op: string, raw: Record<string, string>, t: T): string {
+    const principal = readNumber(raw, "principal", t);
+    const rate = readNumber(raw, "rate", t) / 100;
+    const years = readNumber(raw, "years", t);
     if (op === "compound") {
-        const result = compoundInterest(principal, rate, years, readNumber(raw, "compounds"));
-        return `Amount = ${formatNumber(result.amount)}, interest = ${formatNumber(result.interest)}`;
+        const result = compoundInterest(principal, rate, years, readNumber(raw, "compounds", t));
+        return t("tools.finance.compoundResult", {
+            amount: formatNumber(result.amount),
+            interest: formatNumber(result.interest),
+        });
     }
     const summary = loanSummary(principal, rate, years);
-    return `Monthly payment = ${formatNumber(summary.monthlyPayment)}, total paid = ${formatNumber(
-        summary.totalPaid,
-    )}, total interest = ${formatNumber(summary.totalInterest)}`;
+    return t("tools.finance.loanResult", {
+        monthly: formatNumber(summary.monthlyPayment),
+        total: formatNumber(summary.totalPaid),
+        interest: formatNumber(summary.totalInterest),
+    });
 }
 
 function formatNumber(value: number): string {
@@ -431,10 +500,6 @@ function resizeStringMatrix(prev: string[][], size: number): string[][] {
     return Array.from({ length: size }, (_, r) =>
         Array.from({ length: size }, (_, c) => prev[r]?.[c] ?? (r === c ? "1" : "0")),
     );
-}
-
-function statLabel(op: StatOp): string {
-    return op.charAt(0).toUpperCase() + op.slice(1);
 }
 
 function rarityColor(rarity: string): "success" | "warning" | "danger" {
@@ -467,11 +532,12 @@ function MatrixInputs({
     values: string[][];
     onChange: (row: number, col: number, value: string) => void;
 }): React.ReactElement {
+    const { t } = useI18n();
     return (
         <div
             className="tool-matrix"
             role="group"
-            aria-label={`Matrix ${name}`}
+            aria-label={t("tools.matrix.groupLabel", { name })}
             style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
         >
             {values.map((row, r) =>
@@ -479,7 +545,11 @@ function MatrixInputs({
                     <Input
                         key={`${r}-${c}`}
                         className="tool-matrix__cell"
-                        aria-label={`Matrix ${name} row ${r + 1} column ${c + 1}`}
+                        aria-label={t("tools.matrix.cellLabel", {
+                            name,
+                            row: String(r + 1),
+                            column: String(c + 1),
+                        })}
                         inputMode="decimal"
                         value={cell}
                         onChange={(_, data) => onChange(r, c, data.value)}
@@ -499,8 +569,9 @@ function ParameterToolCard({
     title: string;
     id: string;
     operations: ParameterOperation[];
-    compute: (op: string, raw: Record<string, string>) => string;
+    compute: (op: string, raw: Record<string, string>, t: T) => string;
 }): React.ReactElement {
+    const { t } = useI18n();
     const [op, setOp] = useState(operations[0]!.value);
     const [values, setValues] = useState<Record<string, string>>(TOOL_DEFAULTS);
     const [result, setResult] = useState("");
@@ -511,9 +582,9 @@ function ParameterToolCard({
         setResult("");
         setError("");
         try {
-            setResult(compute(op, values));
+            setResult(compute(op, values, t));
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Could not compute the result.");
+            setError(caught instanceof Error ? caught.message : t("tools.error.compute"));
         }
     };
 
@@ -523,10 +594,10 @@ function ParameterToolCard({
                 {title}
             </Subtitle2>
             <div className="tool-card__body">
-                <Field label="Operation" className="tool-field">
+                <Field label={t("tools.operation")} className="tool-field">
                     <Dropdown
                         selectedOptions={[op]}
-                        value={current.label}
+                        value={t(current.labelKey)}
                         onOptionSelect={(_, data) => {
                             const next = operations.find(
                                 (operation) => operation.value === data.optionValue,
@@ -540,18 +611,14 @@ function ParameterToolCard({
                     >
                         {operations.map((operation) => (
                             <Option key={operation.value} value={operation.value}>
-                                {operation.label}
+                                {t(operation.labelKey)}
                             </Option>
                         ))}
                     </Dropdown>
                 </Field>
                 <div className="tool-input-grid">
                     {current.fields.map((field) => (
-                        <Field
-                            key={field}
-                            label={FIELD_LABELS[field] ?? field}
-                            className="tool-field"
-                        >
+                        <Field key={field} label={fieldLabel(field, t)} className="tool-field">
                             <Input
                                 inputMode="decimal"
                                 value={values[field] ?? ""}
@@ -566,7 +633,7 @@ function ParameterToolCard({
                 </div>
                 <div className="tool-actions">
                     <Button appearance="primary" onClick={run}>
-                        Calculate
+                        {t("tools.common.calculate")}
                     </Button>
                 </div>
                 <div className="tool-output" aria-live="polite">
@@ -583,6 +650,7 @@ function ParameterToolCard({
 }
 
 export function ToolsPage(): React.ReactElement {
+    const { t } = useI18n();
     const isMobile = useMediaQuery("(max-width: 899px)");
     const [section, setSection] = useState<ToolSection>(initialToolSection);
     const [unitCategoryName, setUnitCategoryName] = useState(UNIT_CATEGORIES[0]!.name);
@@ -590,6 +658,7 @@ export function ToolsPage(): React.ReactElement {
     const [toUnit, setToUnit] = useState(UNIT_CATEGORIES[0]!.units[1]!.id);
     const [unitValue, setUnitValue] = useState("1");
     const [unitQuery, setUnitQuery] = useState("");
+    const [unitExpression, setUnitExpression] = useState("");
     const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(
         () => new Set(readStored<string[]>(UNITS_VISIBLE_KEY, [])),
     );
@@ -646,8 +715,8 @@ export function ToolsPage(): React.ReactElement {
         unitCategory.units.find((unit) => unit.id === fromUnit) ?? unitCategory.units[0]!;
     const toUnitDef =
         unitCategory.units.find((unit) => unit.id === toUnit) ?? unitCategory.units[0]!;
-    const fromUnitName = fromUnitDef.name;
-    const toUnitName = toUnitDef.name;
+    const fromUnitName = t(`tools.unit.${fromUnitDef.id}`);
+    const toUnitName = t(`tools.unit.${toUnitDef.id}`);
     const fromUnitSymbol = fromUnitDef.symbol;
     const toUnitSymbol = toUnitDef.symbol;
 
@@ -712,13 +781,13 @@ export function ToolsPage(): React.ReactElement {
             if (!raw) continue;
             const value = Number(raw);
             if (!Number.isFinite(value)) {
-                setTriangleError(`Enter a number for ${field.label.toLowerCase()}.`);
+                setTriangleError(t("tools.error.number", { field: t(field.labelKey) }));
                 return;
             }
             input[field.key] = value;
         }
         if (Object.keys(input).length === 0) {
-            setTriangleError("Enter at least three values, including one side.");
+            setTriangleError(t("tools.triangle.needThree"));
             return;
         }
         const solution = triangleSolver.solve(input);
@@ -763,7 +832,12 @@ export function ToolsPage(): React.ReactElement {
                 const raw = (systemCoeffs[r]?.[c] ?? "").trim();
                 const value = raw ? Number(raw) : 0;
                 if (!Number.isFinite(value)) {
-                    setSystemError(`Enter a number for coefficient row ${r + 1}, column ${c + 1}.`);
+                    setSystemError(
+                        t("tools.error.systemCoefficient", {
+                            row: String(r + 1),
+                            column: String(c + 1),
+                        }),
+                    );
                     return;
                 }
                 row.push(value);
@@ -775,7 +849,7 @@ export function ToolsPage(): React.ReactElement {
             const raw = (systemConstants[i] ?? "").trim();
             const value = raw ? Number(raw) : 0;
             if (!Number.isFinite(value)) {
-                setSystemError(`Enter a number for constant ${i + 1}.`);
+                setSystemError(t("tools.error.systemConstant", { index: String(i + 1) }));
                 return;
             }
             constants.push(value);
@@ -794,7 +868,7 @@ export function ToolsPage(): React.ReactElement {
         setStatsError("");
         const list = statsList.trim();
         if (!list) {
-            setStatsError("Enter a list of numbers.");
+            setStatsError(t("tools.error.statsList"));
             return;
         }
         const values = list
@@ -802,7 +876,7 @@ export function ToolsPage(): React.ReactElement {
             .filter(Boolean)
             .map((part) => Number(part));
         if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
-            setStatsError("Use comma or space separated numbers.");
+            setStatsError(t("tools.error.statsNumbers"));
             return;
         }
         const result = statisticsSolver.solve(`${statsOp}(${values.join(", ")})`);
@@ -852,13 +926,13 @@ export function ToolsPage(): React.ReactElement {
         setMatrixError("");
         const a = parseMatrix(matrixA);
         if (!a) {
-            setMatrixError("Enter numbers in every cell of matrix A.");
+            setMatrixError(t("tools.error.matrixA"));
             return;
         }
         const usesB = matrixOp === "add" || matrixOp === "multiply";
         const b = usesB ? parseMatrix(matrixB) : a;
         if (!b) {
-            setMatrixError("Enter numbers in every cell of matrix B.");
+            setMatrixError(t("tools.error.matrixB"));
             return;
         }
         try {
@@ -874,9 +948,7 @@ export function ToolsPage(): React.ReactElement {
                 setMatrixOutput({ kind: "matrix", value: matrixCalculator.multiply(a, b) });
             }
         } catch (error) {
-            setMatrixError(
-                error instanceof Error ? error.message : "Could not compute the matrix.",
-            );
+            setMatrixError(error instanceof Error ? error.message : t("tools.error.matrix"));
         }
     };
 
@@ -890,19 +962,32 @@ export function ToolsPage(): React.ReactElement {
         systemSolution !== null && Object.keys(systemSolution.values).length === 0;
     const systemMessage = systemSolution
         ? (systemSolution.steps.find((step) => step.startsWith("The system")) ??
-          "No unique solution.")
+          t("tools.system.noUnique"))
         : "";
+
+    const arithmeticText = (() => {
+        if (!unitExpression.trim()) return "";
+        try {
+            const arithmetic = evaluateUnitExpression(unitExpression);
+            return `${formatNumber(arithmetic.value)} ${arithmetic.target.symbol}`;
+        } catch (caught) {
+            return caught instanceof Error ? caught.message : t("tools.error.compute");
+        }
+    })();
 
     return (
         <div className="page">
-            <PageHeader title="Tools" subtitle="Converters and calculators." />
-            <nav className="tools-nav" aria-label="Tool categories">
+            <PageHeader title={t("tools.page.title")} subtitle={t("tools.page.subtitle")} />
+            <nav className="tools-nav" aria-label={t("tools.nav.categories")}>
                 {isMobile ? (
                     <Dropdown
                         className="tools-nav__dropdown"
-                        aria-label="Tool category"
+                        aria-label={t("tools.nav.category")}
                         selectedOptions={[section]}
-                        value={TOOL_SECTIONS.find((item) => item.id === section)?.label ?? "Units"}
+                        value={t(
+                            TOOL_SECTIONS.find((item) => item.id === section)?.labelKey ??
+                                "tools.section.units",
+                        )}
                         onOptionSelect={(_, data) => {
                             const value =
                                 typeof data.optionValue === "string" ? data.optionValue : undefined;
@@ -911,7 +996,7 @@ export function ToolsPage(): React.ReactElement {
                     >
                         {TOOL_SECTIONS.map((item) => (
                             <Option key={item.id} value={item.id}>
-                                {item.label}
+                                {t(item.labelKey)}
                             </Option>
                         ))}
                     </Dropdown>
@@ -926,7 +1011,7 @@ export function ToolsPage(): React.ReactElement {
                     >
                         {TOOL_SECTIONS.map((item) => (
                             <Tab key={item.id} value={item.id}>
-                                {item.label}
+                                {t(item.labelKey)}
                             </Tab>
                         ))}
                     </TabList>
@@ -936,10 +1021,10 @@ export function ToolsPage(): React.ReactElement {
                 {section === "units" ? (
                     <Card className="tool-card" aria-labelledby="tool-units">
                         <Subtitle2 as="h2" className="tool-card__title" id="tool-units">
-                            Unit converter
+                            {t("tools.units.title")}
                         </Subtitle2>
                         <div className="tool-card__body">
-                            <Field label="Category" className="tool-field">
+                            <Field label={t("tools.units.category")} className="tool-field">
                                 <Dropdown
                                     selectedOptions={[unitCategory.name]}
                                     value={unitCategory.name}
@@ -960,30 +1045,37 @@ export function ToolsPage(): React.ReactElement {
                                     ))}
                                 </Dropdown>
                             </Field>
-                            <Field label="Search units" className="tool-field">
+                            <Field label={t("tools.units.search")} className="tool-field">
                                 <Input
-                                    placeholder="Name, alias or symbol"
+                                    placeholder={t("tools.units.searchPlaceholder")}
                                     value={unitQuery}
                                     onChange={(_, data) => setUnitQuery(data.value)}
                                 />
                             </Field>
-                            <div className="unit-filters" role="group" aria-label="Rarity filters">
+                            <div
+                                className="unit-filters"
+                                role="group"
+                                aria-label={t("tools.units.rarityFilters")}
+                            >
                                 <Checkbox
-                                    label="Archaic"
+                                    label={t("tools.rarity.archaic")}
                                     checked={rarityFilters.archaic}
                                     onChange={() => toggleRarity("archaic")}
                                 />
                                 <Checkbox
-                                    label="Exotic"
+                                    label={t("tools.rarity.exotic")}
                                     checked={rarityFilters.exotic}
                                     onChange={() => toggleRarity("exotic")}
                                 />
                                 <Text className="tool-note">
-                                    {listedUnits.length} of {unitCategory.units.length} units
+                                    {t("tools.units.listed", {
+                                        listed: String(listedUnits.length),
+                                        total: String(unitCategory.units.length),
+                                    })}
                                 </Text>
                             </div>
                             <div className="tool-row">
-                                <Field label="From" className="tool-field">
+                                <Field label={t("tools.units.from")} className="tool-field">
                                     <Dropdown
                                         selectedOptions={[fromUnit]}
                                         value={`${fromUnitName} (${fromUnitSymbol})`}
@@ -993,7 +1085,7 @@ export function ToolsPage(): React.ReactElement {
                                     >
                                         {unitCategory.units.map((unit) => (
                                             <Option key={unit.id} value={unit.id}>
-                                                {`${unit.name} (${unit.symbol})`}
+                                                {`${t(`tools.unit.${unit.id}`)} (${unit.symbol})`}
                                             </Option>
                                         ))}
                                     </Dropdown>
@@ -1002,10 +1094,10 @@ export function ToolsPage(): React.ReactElement {
                                     appearance="subtle"
                                     className="tool-swap"
                                     icon={<ArrowSwapRegular />}
-                                    aria-label="Swap units"
+                                    aria-label={t("tools.units.swap")}
                                     onClick={swapUnits}
                                 />
-                                <Field label="To" className="tool-field">
+                                <Field label={t("tools.units.to")} className="tool-field">
                                     <Dropdown
                                         selectedOptions={[toUnit]}
                                         value={`${toUnitName} (${toUnitSymbol})`}
@@ -1015,13 +1107,13 @@ export function ToolsPage(): React.ReactElement {
                                     >
                                         {unitCategory.units.map((unit) => (
                                             <Option key={unit.id} value={unit.id}>
-                                                {`${unit.name} (${unit.symbol})`}
+                                                {`${t(`tools.unit.${unit.id}`)} (${unit.symbol})`}
                                             </Option>
                                         ))}
                                     </Dropdown>
                                 </Field>
                             </div>
-                            <Field label="Value" className="tool-field">
+                            <Field label={t("tools.units.value")} className="tool-field">
                                 <Input
                                     inputMode="decimal"
                                     value={unitValue}
@@ -1030,19 +1122,48 @@ export function ToolsPage(): React.ReactElement {
                             </Field>
                             <p className="tool-result" aria-live="polite">
                                 {unitNumber !== null && !Number.isFinite(unitNumber)
-                                    ? "Enter a number."
+                                    ? t("tools.units.enterNumber")
                                     : unitConverted !== null && unitNumber !== null
-                                      ? `${formatNumber(unitNumber)} ${fromUnitSymbol} = ${formatNumber(unitConverted)} ${toUnitSymbol}`
-                                      : "Enter a value to convert."}
+                                      ? t("tools.units.result", {
+                                            value: formatNumber(unitNumber),
+                                            from: fromUnitSymbol,
+                                            converted: formatNumber(unitConverted),
+                                            to: toUnitSymbol,
+                                        })
+                                      : t("tools.units.enterValue")}
                             </p>
+                            <Field
+                                label={t("tools.unitArithmetic.label")}
+                                hint={t("tools.unitArithmetic.hint")}
+                                className="tool-field"
+                            >
+                                <Input
+                                    value={unitExpression}
+                                    placeholder={t("tools.unitArithmetic.placeholder")}
+                                    onChange={(_, data) => setUnitExpression(data.value)}
+                                />
+                            </Field>
+                            {unitExpression.trim() ? (
+                                <p className="tool-result" aria-live="polite">
+                                    {arithmeticText}
+                                </p>
+                            ) : null}
                             <div className="unit-table-wrap">
                                 <Table size="small" className="unit-table">
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHeaderCell scope="col">Unit</TableHeaderCell>
-                                            <TableHeaderCell scope="col">Value</TableHeaderCell>
-                                            <TableHeaderCell scope="col">System</TableHeaderCell>
-                                            <TableHeaderCell scope="col">Era</TableHeaderCell>
+                                            <TableHeaderCell scope="col">
+                                                {t("tools.units.columnUnit")}
+                                            </TableHeaderCell>
+                                            <TableHeaderCell scope="col">
+                                                {t("tools.units.columnValue")}
+                                            </TableHeaderCell>
+                                            <TableHeaderCell scope="col">
+                                                {t("tools.units.columnSystem")}
+                                            </TableHeaderCell>
+                                            <TableHeaderCell scope="col">
+                                                {t("tools.units.columnEra")}
+                                            </TableHeaderCell>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -1064,7 +1185,7 @@ export function ToolsPage(): React.ReactElement {
                                                             onChange={() =>
                                                                 toggleUnitVisibility(unit.id)
                                                             }
-                                                            label={`${unit.name} (${unit.symbol})`}
+                                                            label={`${t(`tools.unit.${unit.id}`)} (${unit.symbol})`}
                                                         />
                                                     </TableCell>
                                                     <TableCell className="unit-table__value">
@@ -1078,7 +1199,7 @@ export function ToolsPage(): React.ReactElement {
                                                             appearance="tint"
                                                             color={rarityColor(unit.rarity)}
                                                         >
-                                                            {unit.rarity}
+                                                            {t(`tools.rarity.${unit.rarity}`)}
                                                         </Badge>{" "}
                                                         {unit.era}
                                                     </TableCell>
@@ -1096,14 +1217,14 @@ export function ToolsPage(): React.ReactElement {
                     <>
                         <Card className="tool-card" aria-labelledby="tool-triangle">
                             <Subtitle2 as="h2" className="tool-card__title" id="tool-triangle">
-                                Triangle solver
+                                {t("tools.triangle.title")}
                             </Subtitle2>
                             <div className="tool-card__body">
                                 <div className="tool-input-grid tool-input-grid--3">
                                     {TRIANGLE_FIELDS.map((field) => (
                                         <Field
                                             key={field.key}
-                                            label={field.label}
+                                            label={t(field.labelKey)}
                                             className="tool-field"
                                         >
                                             <Input
@@ -1118,7 +1239,7 @@ export function ToolsPage(): React.ReactElement {
                                 </div>
                                 <div className="tool-actions">
                                     <Button appearance="primary" onClick={solveTriangle}>
-                                        Solve
+                                        {t("tools.common.solve")}
                                     </Button>
                                 </div>
                                 <div className="tool-output" aria-live="polite">
@@ -1131,56 +1252,66 @@ export function ToolsPage(): React.ReactElement {
                                         <>
                                             <p className="tool-result">
                                                 <span>
-                                                    a = {formatNumber(triangleSolution.sideA)}, b ={" "}
-                                                    {formatNumber(triangleSolution.sideB)}, c ={" "}
-                                                    {formatNumber(triangleSolution.sideC)}
+                                                    {t("tools.triangle.sides", {
+                                                        a: formatNumber(triangleSolution.sideA),
+                                                        b: formatNumber(triangleSolution.sideB),
+                                                        c: formatNumber(triangleSolution.sideC),
+                                                    })}
                                                 </span>
                                                 <span>
-                                                    A = {formatNumber(triangleSolution.angleA)}°, B
-                                                    = {formatNumber(triangleSolution.angleB)}°, C ={" "}
-                                                    {formatNumber(triangleSolution.angleC)}°
+                                                    {t("tools.triangle.angles", {
+                                                        a: formatNumber(triangleSolution.angleA),
+                                                        b: formatNumber(triangleSolution.angleB),
+                                                        c: formatNumber(triangleSolution.angleC),
+                                                    })}
                                                 </span>
                                                 <span>
-                                                    Area = {formatNumber(triangleSolution.area)}
+                                                    {t("tools.triangle.area", {
+                                                        area: formatNumber(triangleSolution.area),
+                                                    })}
                                                 </span>
                                             </p>
                                             {triangleSolution.alternate ? (
                                                 <div className="tool-alternate">
                                                     <p className="tool-result">
                                                         <span>
-                                                            a ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.sideA,
-                                                            )}
-                                                            , b ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.sideB,
-                                                            )}
-                                                            , c ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.sideC,
-                                                            )}
+                                                            {t("tools.triangle.sides", {
+                                                                a: formatNumber(
+                                                                    triangleSolution.alternate
+                                                                        .sideA,
+                                                                ),
+                                                                b: formatNumber(
+                                                                    triangleSolution.alternate
+                                                                        .sideB,
+                                                                ),
+                                                                c: formatNumber(
+                                                                    triangleSolution.alternate
+                                                                        .sideC,
+                                                                ),
+                                                            })}
                                                         </span>
                                                         <span>
-                                                            A ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.angleA,
-                                                            )}
-                                                            °, B ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.angleB,
-                                                            )}
-                                                            °, C ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.angleC,
-                                                            )}
-                                                            °
+                                                            {t("tools.triangle.angles", {
+                                                                a: formatNumber(
+                                                                    triangleSolution.alternate
+                                                                        .angleA,
+                                                                ),
+                                                                b: formatNumber(
+                                                                    triangleSolution.alternate
+                                                                        .angleB,
+                                                                ),
+                                                                c: formatNumber(
+                                                                    triangleSolution.alternate
+                                                                        .angleC,
+                                                                ),
+                                                            })}
                                                         </span>
                                                         <span>
-                                                            Area ={" "}
-                                                            {formatNumber(
-                                                                triangleSolution.alternate.area,
-                                                            )}
+                                                            {t("tools.triangle.area", {
+                                                                area: formatNumber(
+                                                                    triangleSolution.alternate.area,
+                                                                ),
+                                                            })}
                                                         </span>
                                                     </p>
                                                     <Steps
@@ -1197,13 +1328,13 @@ export function ToolsPage(): React.ReactElement {
 
                         <Card className="tool-card" aria-labelledby="tool-system">
                             <Subtitle2 as="h2" className="tool-card__title" id="tool-system">
-                                System solver
+                                {t("tools.system.title")}
                             </Subtitle2>
                             <div className="tool-card__body">
-                                <Field label="Size" className="tool-field">
+                                <Field label={t("tools.system.size")} className="tool-field">
                                     <Dropdown
                                         selectedOptions={[String(systemSize)]}
-                                        value={`${systemSize}x${systemSize}`}
+                                        value={`${systemSize}×${systemSize}`}
                                         onOptionSelect={(_, data) => {
                                             const size = Number(data.optionValue);
                                             if (size === 2 || size === 3 || size === 4)
@@ -1212,7 +1343,7 @@ export function ToolsPage(): React.ReactElement {
                                     >
                                         {SYSTEM_SIZES.map((size) => (
                                             <Option key={size} value={String(size)}>
-                                                {`${size}x${size}`}
+                                                {`${size}×${size}`}
                                             </Option>
                                         ))}
                                     </Dropdown>
@@ -1229,7 +1360,10 @@ export function ToolsPage(): React.ReactElement {
                                             {row.map((cell, c) => (
                                                 <Input
                                                     key={c}
-                                                    aria-label={`Coefficient row ${r + 1} column ${c + 1}`}
+                                                    aria-label={t("tools.system.coefficient", {
+                                                        row: String(r + 1),
+                                                        column: String(c + 1),
+                                                    })}
                                                     inputMode="decimal"
                                                     value={cell}
                                                     onChange={(_, data) =>
@@ -1239,7 +1373,9 @@ export function ToolsPage(): React.ReactElement {
                                             ))}
                                             <span className="tool-system-row__equals">=</span>
                                             <Input
-                                                aria-label={`Constant ${r + 1}`}
+                                                aria-label={t("tools.system.constant", {
+                                                    index: String(r + 1),
+                                                })}
                                                 inputMode="decimal"
                                                 value={systemConstants[r] ?? ""}
                                                 onChange={(_, data) =>
@@ -1251,7 +1387,7 @@ export function ToolsPage(): React.ReactElement {
                                 </div>
                                 <div className="tool-actions">
                                     <Button appearance="primary" onClick={solveSystem}>
-                                        Solve
+                                        {t("tools.common.solve")}
                                     </Button>
                                 </div>
                                 <div className="tool-output" aria-live="polite">
@@ -1283,12 +1419,12 @@ export function ToolsPage(): React.ReactElement {
 
                         <Card className="tool-card" aria-labelledby="tool-stats">
                             <Subtitle2 as="h2" className="tool-card__title" id="tool-stats">
-                                Statistics calculator
+                                {t("tools.stats.title")}
                             </Subtitle2>
                             <div className="tool-card__body">
-                                <Field label="Numbers" className="tool-field">
+                                <Field label={t("tools.stats.numbers")} className="tool-field">
                                     <Input
-                                        placeholder="e.g. 3, 8, 8, 12"
+                                        placeholder={t("tools.stats.numbersPlaceholder")}
                                         value={statsList}
                                         onChange={(_, data) => {
                                             setStatsList(data.value);
@@ -1297,10 +1433,10 @@ export function ToolsPage(): React.ReactElement {
                                         }}
                                     />
                                 </Field>
-                                <Field label="Operation" className="tool-field">
+                                <Field label={t("tools.operation")} className="tool-field">
                                     <Dropdown
                                         selectedOptions={[statsOp]}
-                                        value={statLabel(statsOp)}
+                                        value={t(`tools.stat.${statsOp}`)}
                                         onOptionSelect={(_, data) => {
                                             const next = STAT_OPS.find(
                                                 (op) => op === data.optionValue,
@@ -1314,14 +1450,14 @@ export function ToolsPage(): React.ReactElement {
                                     >
                                         {STAT_OPS.map((op) => (
                                             <Option key={op} value={op}>
-                                                {statLabel(op)}
+                                                {t(`tools.stat.${op}`)}
                                             </Option>
                                         ))}
                                     </Dropdown>
                                 </Field>
                                 <div className="tool-actions">
                                     <Button appearance="primary" onClick={solveStats}>
-                                        Calculate
+                                        {t("tools.common.calculate")}
                                     </Button>
                                 </div>
                                 <div className="tool-output" aria-live="polite">
@@ -1345,27 +1481,27 @@ export function ToolsPage(): React.ReactElement {
                 {section === "matrix" ? (
                     <Card className="tool-card" aria-labelledby="tool-matrix">
                         <Subtitle2 as="h2" className="tool-card__title" id="tool-matrix">
-                            Matrix calculator
+                            {t("tools.matrix.title")}
                         </Subtitle2>
                         <div className="tool-card__body">
                             <div className="tool-row">
-                                <Field label="Size" className="tool-field">
+                                <Field label={t("tools.system.size")} className="tool-field">
                                     <Dropdown
                                         selectedOptions={[String(matrixSize)]}
-                                        value={`${matrixSize}x${matrixSize}`}
+                                        value={`${matrixSize}×${matrixSize}`}
                                         onOptionSelect={(_, data) => {
                                             const size = Number(data.optionValue);
                                             if (size === 2 || size === 3) changeMatrixSize(size);
                                         }}
                                     >
-                                        <Option value="2">2x2</Option>
-                                        <Option value="3">3x3</Option>
+                                        <Option value="2">2×2</Option>
+                                        <Option value="3">3×3</Option>
                                     </Dropdown>
                                 </Field>
-                                <Field label="Operation" className="tool-field">
+                                <Field label={t("tools.operation")} className="tool-field">
                                     <Dropdown
                                         selectedOptions={[matrixOp]}
-                                        value={matrixOperation.label}
+                                        value={t(matrixOperation.labelKey)}
                                         onOptionSelect={(_, data) => {
                                             const next = MATRIX_OPS.find(
                                                 (op) => op.value === data.optionValue,
@@ -1379,14 +1515,14 @@ export function ToolsPage(): React.ReactElement {
                                     >
                                         {MATRIX_OPS.map((op) => (
                                             <Option key={op.value} value={op.value}>
-                                                {op.label}
+                                                {t(op.labelKey)}
                                             </Option>
                                         ))}
                                     </Dropdown>
                                 </Field>
                             </div>
                             <Text as="p" className="tool-label">
-                                Matrix A
+                                {t("tools.matrix.matrixA")}
                             </Text>
                             <MatrixInputs
                                 name="A"
@@ -1399,7 +1535,7 @@ export function ToolsPage(): React.ReactElement {
                             {usesMatrixB ? (
                                 <>
                                     <Text as="p" className="tool-label">
-                                        Matrix B
+                                        {t("tools.matrix.matrixB")}
                                     </Text>
                                     <MatrixInputs
                                         name="B"
@@ -1413,7 +1549,7 @@ export function ToolsPage(): React.ReactElement {
                             ) : null}
                             <div className="tool-actions">
                                 <Button appearance="primary" onClick={calculateMatrix}>
-                                    Calculate
+                                    {t("tools.common.calculate")}
                                 </Button>
                             </div>
                             <div className="tool-output" aria-live="polite">
@@ -1425,11 +1561,17 @@ export function ToolsPage(): React.ReactElement {
                                 {matrixOutput ? (
                                     matrixOutput.kind === "number" ? (
                                         <p className="tool-result">
-                                            Determinant = {formatNumber(matrixOutput.value)}
+                                            {t("tools.matrix.determinantResult", {
+                                                value: formatNumber(matrixOutput.value),
+                                            })}
                                         </p>
                                     ) : matrixOutput.kind === "numbers" ? (
                                         <p className="tool-result">
-                                            λ = {matrixOutput.value.map(formatNumber).join(", ")}
+                                            {t("tools.matrix.eigenvalueResult", {
+                                                values: matrixOutput.value
+                                                    .map(formatNumber)
+                                                    .join(", "),
+                                            })}
                                         </p>
                                     ) : (
                                         <div
@@ -1459,12 +1601,12 @@ export function ToolsPage(): React.ReactElement {
                 {section === "algebra" ? (
                     <Card className="tool-card" aria-labelledby="tool-rearrange">
                         <Subtitle2 as="h2" className="tool-card__title" id="tool-rearrange">
-                            Equation rearranger
+                            {t("tools.rearrange.title")}
                         </Subtitle2>
                         <div className="tool-card__body">
-                            <Field label="Equation" className="tool-field">
+                            <Field label={t("tools.rearrange.equation")} className="tool-field">
                                 <Input
-                                    placeholder="e.g. 2x + 3y = 6"
+                                    placeholder={t("tools.rearrange.equationPlaceholder")}
                                     value={equation}
                                     onChange={(_, data) => {
                                         setEquation(data.value);
@@ -1472,9 +1614,9 @@ export function ToolsPage(): React.ReactElement {
                                     }}
                                 />
                             </Field>
-                            <Field label="Variable" className="tool-field">
+                            <Field label={t("tools.rearrange.variable")} className="tool-field">
                                 <Input
-                                    placeholder="e.g. y"
+                                    placeholder={t("tools.rearrange.variablePlaceholder")}
                                     value={variable}
                                     onChange={(_, data) => {
                                         setVariable(data.value);
@@ -1484,7 +1626,7 @@ export function ToolsPage(): React.ReactElement {
                             </Field>
                             <div className="tool-actions">
                                 <Button appearance="primary" onClick={solveEquation}>
-                                    Solve
+                                    {t("tools.common.solve")}
                                 </Button>
                             </div>
                             <div className="tool-output" aria-live="polite">
@@ -1504,7 +1646,7 @@ export function ToolsPage(): React.ReactElement {
 
                 {section === "geometry" ? (
                     <ParameterToolCard
-                        title="Geometry calculator"
+                        title={t("tools.geometry.title")}
                         id="geometry"
                         operations={GEOMETRY_OPS}
                         compute={computeGeometry}
@@ -1513,7 +1655,7 @@ export function ToolsPage(): React.ReactElement {
 
                 {section === "number-theory" ? (
                     <ParameterToolCard
-                        title="Number theory"
+                        title={t("tools.nt.title")}
                         id="number-theory"
                         operations={NUMBER_THEORY_OPS}
                         compute={computeNumberTheory}
@@ -1522,7 +1664,7 @@ export function ToolsPage(): React.ReactElement {
 
                 {section === "distributions" ? (
                     <ParameterToolCard
-                        title="Distributions"
+                        title={t("tools.dist.title")}
                         id="distributions"
                         operations={DISTRIBUTION_OPS}
                         compute={computeDistribution}
@@ -1531,7 +1673,7 @@ export function ToolsPage(): React.ReactElement {
 
                 {section === "finance" ? (
                     <ParameterToolCard
-                        title="Finance"
+                        title={t("tools.finance.title")}
                         id="finance"
                         operations={FINANCE_OPS}
                         compute={computeFinance}

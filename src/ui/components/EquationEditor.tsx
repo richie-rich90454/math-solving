@@ -4,6 +4,7 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { MathfieldElement } from "mathlive";
 import "mathlive/fonts.css";
 import "../styles/equation-editor.css";
+import { useI18n } from "../../i18n/I18nProvider.js";
 
 declare module "react" {
     // eslint-disable-next-line @typescript-eslint/no-namespace -- JSX augmentation requires the namespace
@@ -322,17 +323,21 @@ export function EquationEditor({
     onChange,
     onSolve,
     onClose,
+    initialLatex,
 }: {
     onChange: (plain: string) => void;
     onSolve: () => void;
     onClose: () => void;
+    /** Pasted LaTeX to load into the editor on mount. */
+    initialLatex?: string | undefined;
 }): React.ReactElement {
+    const { t } = useI18n();
     const fieldRef = useRef<MathfieldElement | null>(null);
-    const callbacks = useRef({ onChange, onSolve });
+    const callbacks = useRef({ onChange, onSolve, initialLatex });
 
     useEffect(() => {
-        callbacks.current = { onChange, onSolve };
-    }, [onChange, onSolve]);
+        callbacks.current = { onChange, onSolve, initialLatex };
+    }, [onChange, onSolve, initialLatex]);
 
     useEffect(() => {
         let field: MathfieldElement | null = null;
@@ -348,6 +353,10 @@ export function EquationEditor({
                 handleInput = () => {
                     callbacks.current.onChange(latexToPlain(field?.value ?? ""));
                 };
+                if (callbacks.current.initialLatex) {
+                    field.value = callbacks.current.initialLatex;
+                    handleInput();
+                }
                 handleKeyDown = (event) => {
                     if (event.key === "Enter" && !event.shiftKey) {
                         event.preventDefault();
@@ -371,18 +380,16 @@ export function EquationEditor({
             <math-field
                 ref={fieldRef}
                 className="equation-editor__field"
-                aria-label="Visual equation editor"
+                aria-label={t("solve.editorLabel")}
             />
             <div className="equation-editor__actions">
-                <span className="equation-editor__hint">
-                    Fractions, roots, powers and integrals convert to plain text.
-                </span>
+                <span className="equation-editor__hint">{t("solve.editorHint")}</span>
                 <div className="equation-editor__buttons">
                     <Button appearance="subtle" size="small" onClick={onClose}>
-                        Close
+                        {t("solve.editorClose")}
                     </Button>
                     <Button appearance="primary" size="small" onClick={onSolve}>
-                        Solve
+                        {t("solve.editorSolve")}
                     </Button>
                 </div>
             </div>

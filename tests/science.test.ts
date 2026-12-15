@@ -3,9 +3,11 @@ import {
     CONSTANTS,
     CONSTANT_DOMAINS,
     ELEMENTS,
+    balanceEquation,
     computeMolarMass,
     elementBySymbol,
     empiricalFormula,
+    filterElements,
     idealGas,
     matchesConstantQuery,
     matchesElementQuery,
@@ -15,6 +17,8 @@ import {
     pohFromHydroxide,
     searchElements,
     solveDilution,
+    sortElements,
+    stoichiometry,
 } from "../src/science/index.js";
 
 describe("elements", () => {
@@ -179,5 +183,68 @@ describe("chemistry", () => {
         expect(() => empiricalFormula([{ symbol: "Xx", mass: 1 }])).toThrow(/Unknown element/);
         expect(() => empiricalFormula([{ symbol: "C", mass: 0 }])).toThrow(/positive/);
         expect(() => empiricalFormula([{ symbol: "C", mass: Number.NaN }])).toThrow(/positive/);
+    });
+});
+
+describe("chemical equations", () => {
+    it("balances common reactions", () => {
+        expect(balanceEquation("H2 + O2 -> H2O").balanced).toBe("2 H2 + O2 -> 2 H2O");
+        expect(balanceEquation("CH4 + O2 -> CO2 + H2O").balanced).toBe("CH4 + 2 O2 -> CO2 + 2 H2O");
+        expect(balanceEquation("Fe + O2 -> Fe2O3").balanced).toBe("4 Fe + 3 O2 -> 2 Fe2O3");
+        expect(balanceEquation("KClO3 -> KCl + O2").balanced).toBe("2 KClO3 -> 2 KCl + 3 O2");
+    });
+
+    it("keeps each element conserved", () => {
+        const result = balanceEquation("C3H8 + O2 -> CO2 + H2O");
+        expect(result.balanced).toBe("C3H8 + 5 O2 -> 3 CO2 + 4 H2O");
+        expect(result.steps.some((step) => step.startsWith("C:"))).toBe(true);
+    });
+
+    it("rejects malformed equations", () => {
+        expect(() => balanceEquation("H2 + O2")).toThrow(/->/);
+        expect(() => balanceEquation("H2 ->")).toThrow(/at least one/);
+    });
+});
+
+describe("stoichiometry", () => {
+    it("scales from moles and mass", () => {
+        const fromMoles = stoichiometry("H2 + O2 -> H2O", { species: "H2", moles: 2 });
+        const water = fromMoles.entries.find((entry) => entry.species === "H2O")!;
+        expect(water.moles).toBeCloseTo(2, 10);
+        const fromMass = stoichiometry("H2 + O2 -> H2O", { species: "H2O", mass: 36.03 });
+        expect(fromMass.given.moles).toBeCloseTo(2, 2);
+    });
+
+    it("rejects unknown species and bad amounts", () => {
+        expect(() => stoichiometry("H2 + O2 -> H2O", { species: "CO2", moles: 1 })).toThrow(
+            /not part/,
+        );
+        expect(() => stoichiometry("H2 + O2 -> H2O", { species: "H2" })).toThrow(/moles or mass/);
+        expect(() => stoichiometry("H2 + O2 -> H2O", { species: "H2", moles: 1, mass: 1 })).toThrow(
+            /not both/,
+        );
+    });
+});
+
+describe("periodic trends", () => {
+    it("sorts elements by a property in both directions", () => {
+        const byMass = sortElements(ELEMENTS.slice(0, 5), "atomicMass");
+        const descending = sortElements(ELEMENTS.slice(0, 5), "atomicMass", true);
+        expect(byMass.map((element) => element.atomicMass)).toEqual(
+            [...byMass.map((element) => element.atomicMass)].sort((a, b) => a - b),
+        );
+        expect(descending.map((element) => element.number)).toEqual(
+            [...byMass.map((element) => element.number)].reverse(),
+        );
+    });
+
+    it("filters by category, block, period and mass", () => {
+        const noble = filterElements({ category: "Noble gas" });
+        expect(noble.length).toBeGreaterThan(0);
+        expect(noble.every((element) => element.category === "Noble gas")).toBe(true);
+        const light = filterElements({ maxMass: 4 });
+        expect(light.every((element) => element.atomicMass <= 4)).toBe(true);
+        const period1 = filterElements({ period: 1 });
+        expect(period1.map((element) => element.symbol)).toEqual(["H", "He"]);
     });
 });

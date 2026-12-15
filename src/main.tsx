@@ -7,12 +7,19 @@ import "./ui/styles/tokens.css";
 import "./ui/styles/app.css";
 import { App } from "./ui/app/App.js";
 import { readSharedText } from "./ui/lib/useServiceWorkerUpdate.js";
+import { localePath, localePrefix } from "./i18n/path.js";
 
 const shared = readSharedText();
 const sharedProblem = shared ? shared.text || shared.url || shared.title : "";
 if (sharedProblem) {
     const params = new URLSearchParams({ q: sharedProblem });
-    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}solve?${params.toString()}`);
+    // Keep the locale the user was reading when the shared text arrived.
+    const target = localePath(localePrefix(window.location.pathname) ?? "en", "/solve");
+    window.history.replaceState(
+        null,
+        "",
+        `${import.meta.env.BASE_URL.replace(/\/$/, "")}${target}?${params.toString()}`,
+    );
 }
 
 createRoot(document.getElementById("app")!).render(

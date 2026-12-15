@@ -1,6 +1,13 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
-import { Button, MessageBar, MessageBarBody, MessageBarTitle } from "@fluentui/react-components";
+import {
+    Button,
+    MessageBar,
+    MessageBarBody,
+    MessageBarTitle,
+    Text,
+} from "@fluentui/react-components";
+import { useShellT } from "../layout/useShellT.js";
 
 interface Props {
     children: ReactNode;
@@ -8,6 +15,34 @@ interface Props {
 
 interface State {
     error: Error | null;
+}
+
+function ErrorFallback({
+    error,
+    onRetry,
+}: {
+    error: Error;
+    onRetry: () => void;
+}): React.ReactElement {
+    const t = useShellT();
+    return (
+        <div className="page">
+            <MessageBar intent="error">
+                <MessageBarBody>
+                    <MessageBarTitle>{t("shell.error.title")}</MessageBarTitle>
+                    <Text as="p" className="state-message__detail">
+                        {error.message || t("shell.error.fallback")}
+                    </Text>
+                </MessageBarBody>
+            </MessageBar>
+            <div style={{ display: "flex", gap: "var(--spacingHorizontalS)" }}>
+                <Button appearance="primary" onClick={onRetry}>
+                    {t("shell.error.tryAgain")}
+                </Button>
+                <Button onClick={() => window.location.reload()}>{t("shell.error.reload")}</Button>
+            </div>
+        </div>
+    );
 }
 
 /**
@@ -28,21 +63,6 @@ export class ErrorBoundary extends Component<Props, State> {
     override render(): ReactNode {
         const { error } = this.state;
         if (!error) return this.props.children;
-        return (
-            <div className="page">
-                <MessageBar intent="error">
-                    <MessageBarBody>
-                        <MessageBarTitle>Something went wrong</MessageBarTitle>
-                        {error.message || "This page failed to load."}
-                    </MessageBarBody>
-                </MessageBar>
-                <div style={{ display: "flex", gap: 8 }}>
-                    <Button appearance="primary" onClick={() => this.setState({ error: null })}>
-                        Try again
-                    </Button>
-                    <Button onClick={() => window.location.reload()}>Reload</Button>
-                </div>
-            </div>
-        );
+        return <ErrorFallback error={error} onRetry={() => this.setState({ error: null })} />;
     }
 }

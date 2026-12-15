@@ -8,6 +8,11 @@ import { usePreferences } from "../src/ui/hooks/usePreferences.js";
 import type { StorageBackend } from "../src/storage/IndexedDBManager.js";
 import type { FontSize } from "../src/ui/hooks/usePreferences.js";
 import type { ThemeMode } from "../src/ui/ThemeManager.js";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
+
+function renderWithI18n(ui: React.ReactElement) {
+    return render(<I18nProvider>{ui}</I18nProvider>);
+}
 
 // jsdom has no ResizeObserver, which Fluent's MessageBar measures itself with.
 if (!("ResizeObserver" in globalThis)) {
@@ -102,7 +107,7 @@ afterEach(() => {
 describe("Settings dialog", () => {
     it("opens from the theme controls", async () => {
         const user = userEvent.setup();
-        render(
+        renderWithI18n(
             <ThemeControls
                 theme="light"
                 onToggleTheme={vi.fn()}
@@ -140,7 +145,7 @@ describe("Settings dialog", () => {
             connectedAtClick = this.isConnected;
         });
 
-        render(<SettingsDialog {...dialogProps({ db })} />);
+        renderWithI18n(<SettingsDialog {...dialogProps({ db })} />);
         await user.click(screen.getByRole("button", { name: "Export snapshot" }));
 
         await waitFor(() => expect(click).toHaveBeenCalled());
@@ -154,12 +159,12 @@ describe("Settings dialog", () => {
         expect(snapshot.preferences).toHaveLength(1);
         const anchor = click.mock.instances[0] as unknown as HTMLAnchorElement;
         expect(anchor.download).toBe("kalveriel-snapshot.json");
-        expect(await screen.findByRole("status")).toHaveTextContent("Snapshot exported.");
+        expect(await screen.findByRole("status")).toHaveTextContent("Backup exported.");
     });
 
     it("rejects an invalid import file without touching storage", async () => {
         const db = new MemoryBackend();
-        render(<SettingsDialog {...dialogProps({ db })} />);
+        renderWithI18n(<SettingsDialog {...dialogProps({ db })} />);
 
         const file = new File(["{not json"], "broken.json", { type: "application/json" });
         fireEvent.change(screen.getByLabelText("Snapshot file"), {
@@ -176,13 +181,13 @@ describe("Settings dialog", () => {
         await db.put("history", { id: "h1", expression: "1+1", resultLatex: "2", createdAt: 1 });
         await db.put("preferences", { id: "user", theme: "dark", fontSize: 16 });
 
-        render(<SettingsDialog {...dialogProps({ db })} />);
+        renderWithI18n(<SettingsDialog {...dialogProps({ db })} />);
         await user.click(screen.getByRole("button", { name: "Clear local data" }));
-        expect(await screen.findByText("Clear local data?")).toBeInTheDocument();
+        expect(await screen.findByText("Erase all local data?")).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Clear data" }));
 
-        expect(await screen.findByText("Local data cleared.")).toBeInTheDocument();
+        expect(await screen.findByText("All local data erased.")).toBeInTheDocument();
         expect(db.data.get("history")?.size).toBe(0);
         expect(db.data.get("preferences")?.size).toBe(0);
     });
@@ -194,7 +199,7 @@ describe("Settings dialog", () => {
         const onCleared = vi.fn();
         window.addEventListener(DATA_CLEARED_EVENT, onCleared);
         try {
-            render(
+            renderWithI18n(
                 <SettingsDialog
                     open
                     onClose={vi.fn()}
@@ -220,7 +225,7 @@ describe("Settings dialog", () => {
 
 describe("Settings page", () => {
     it("shows the same controls as the dialog", () => {
-        render(<SettingsPage db={new MemoryBackend()} />);
+        renderWithI18n(<SettingsPage db={new MemoryBackend()} />);
 
         expect(screen.getByRole("switch", { name: "Dark theme" })).toBeInTheDocument();
         expect(screen.getByRole("radiogroup", { name: "Text size" })).toBeInTheDocument();
@@ -231,11 +236,22 @@ describe("Settings page", () => {
 
     it("changes the text size", async () => {
         const user = userEvent.setup();
-        render(<SettingsPage />);
+        renderWithI18n(<SettingsPage />);
 
         await user.click(screen.getByRole("radio", { name: "Large" }));
 
         expect(screen.getByRole("radio", { name: "Large" })).toBeChecked();
+    });
+
+    it("switches the interface language", async () => {
+        const user = userEvent.setup();
+        renderWithI18n(<SettingsPage db={new MemoryBackend()} />);
+
+        await user.click(screen.getByLabelText("Language"));
+        await user.click(await screen.findByRole("option", { name: "Deutsch" }));
+
+        await waitFor(() => expect(document.documentElement.lang).toBe("de"));
+        expect(localStorage.getItem("kalveriel-locale")).toBe("de");
     });
 
     it("clears local data after confirmation", async () => {
@@ -243,11 +259,11 @@ describe("Settings page", () => {
         const db = new MemoryBackend();
         await db.put("history", { id: "h1", expression: "1+1", resultLatex: "2", createdAt: 1 });
 
-        render(<SettingsPage db={db} />);
+        renderWithI18n(<SettingsPage db={db} />);
         await user.click(screen.getByRole("button", { name: "Clear local data" }));
         await user.click(screen.getByRole("button", { name: "Clear data" }));
 
-        expect(await screen.findByText("Local data cleared.")).toBeInTheDocument();
+        expect(await screen.findByText("All local data erased.")).toBeInTheDocument();
         expect(db.data.get("history")?.size).toBe(0);
     });
 });

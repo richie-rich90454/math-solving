@@ -2,9 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
+import { getWorkspace, resetWorkspace } from "../src/session/workspace.js";
 import { latexToPlainText } from "../src/formulas/index.js";
 
 const SEARCH_PLACEHOLDER = "Search formulas";
+
+function renderPage(): ReturnType<typeof render> {
+    return render(
+        <I18nProvider>
+            <FormulasPage />
+        </I18nProvider>,
+    );
+}
 
 function cardFor(name: string): HTMLElement {
     const card = screen.getByRole("heading", { name }).closest(".formula-card");
@@ -62,11 +72,13 @@ describe("latexToPlainText", () => {
 describe("Formulas page", () => {
     beforeEach(() => {
         window.localStorage.clear();
+        window.sessionStorage.clear();
+        resetWorkspace();
         stubClipboard(() => Promise.resolve());
     });
 
     it("shows category and subcategory without uppercase separators", () => {
-        render(<FormulasPage />);
+        renderPage();
         const card = cardFor("Quadratic formula");
         expect(within(card).getByText("Mathematics")).toBeInTheDocument();
         expect(within(card).getByText("Algebra")).toBeInTheDocument();
@@ -75,7 +87,7 @@ describe("Formulas page", () => {
     });
 
     it("shows the equation in plain standard notation next to the rendered LaTeX", () => {
-        render(<FormulasPage />);
+        renderPage();
         const card = cardFor("Square of a binomial");
         expect(within(card).getByText("(a+b)² = a² + 2ab + b²")).toBeInTheDocument();
         expect(within(card).getByText("First term")).toBeInTheDocument();
@@ -83,14 +95,14 @@ describe("Formulas page", () => {
     });
 
     it("renders conditions as prose with inline math", () => {
-        render(<FormulasPage />);
+        renderPage();
         const card = cardFor("Quadratic formula");
         expect(within(card).getByText(/real roots when/)).toBeInTheDocument();
         expect(card.querySelector(".formula-condition__math")).not.toBeNull();
     });
 
     it("filters the cards by search", () => {
-        render(<FormulasPage />);
+        renderPage();
         fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "Pythagorean" },
         });
@@ -101,7 +113,7 @@ describe("Formulas page", () => {
     }, 30000);
 
     it("searches across all categories while a category is selected", () => {
-        render(<FormulasPage />);
+        renderPage();
         expect(screen.getByText(/formulas in Mathematics/)).toBeInTheDocument();
         fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "Pythagorean" },
@@ -113,7 +125,7 @@ describe("Formulas page", () => {
 
     it("switches to the formula sheet grouped by subcategory", async () => {
         const user = userEvent.setup();
-        render(<FormulasPage />);
+        renderPage();
         await user.click(screen.getByRole("tab", { name: "Sheet" }));
         expect(screen.getByRole("heading", { name: "Algebra" })).toBeInTheDocument();
         expect(screen.getByText("Quadratic formula")).toBeInTheDocument();
@@ -121,7 +133,7 @@ describe("Formulas page", () => {
 
     it("applies the same search inside the sheet view", async () => {
         const user = userEvent.setup();
-        render(<FormulasPage />);
+        renderPage();
         await user.click(screen.getByRole("tab", { name: "Sheet" }));
         fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "Pythagorean" },
@@ -132,7 +144,7 @@ describe("Formulas page", () => {
 
     it("shows the empty state in both views when nothing matches", async () => {
         const user = userEvent.setup();
-        render(<FormulasPage />);
+        renderPage();
         fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "zzzz-no-such-formula" },
         });
@@ -143,7 +155,7 @@ describe("Formulas page", () => {
 
     it("compact mode keeps the equation and hides explanations", async () => {
         const user = userEvent.setup();
-        render(<FormulasPage />);
+        renderPage();
         expect(
             within(cardFor("Quadratic formula")).getByText("Roots of a quadratic equation."),
         ).toBeInTheDocument();
@@ -161,7 +173,7 @@ describe("Formulas page", () => {
 
     it("renders the first page of cards and reveals more on demand", async () => {
         const user = userEvent.setup();
-        const { container } = render(<FormulasPage />);
+        const { container } = renderPage();
 
         expect(container.querySelectorAll(".formula-card")).toHaveLength(40);
         expect(screen.getByText(/Showing 40 of \d+/)).toBeInTheDocument();
@@ -174,7 +186,7 @@ describe("Formulas page", () => {
 
     it("resets pagination when the search query changes", async () => {
         const user = userEvent.setup();
-        const { container } = render(<FormulasPage />);
+        const { container } = renderPage();
         await user.click(screen.getByRole("button", { name: "Show more" }));
         expect(container.querySelectorAll(".formula-card")).toHaveLength(80);
 
@@ -188,7 +200,7 @@ describe("Formulas page", () => {
 
     it("resets pagination when the category changes", async () => {
         const user = userEvent.setup();
-        const { container } = render(<FormulasPage />);
+        const { container } = renderPage();
         await user.click(screen.getByRole("button", { name: "Show more" }));
         expect(container.querySelectorAll(".formula-card")).toHaveLength(80);
 
@@ -200,7 +212,7 @@ describe("Formulas page", () => {
     }, 30000);
 
     it("hides the show more control when the results fit on one page", () => {
-        render(<FormulasPage />);
+        renderPage();
         fireEvent.change(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), {
             target: { value: "Pythagorean" },
         });
@@ -212,7 +224,7 @@ describe("Formulas page", () => {
         const writeText = vi.fn(() => Promise.resolve());
         stubClipboard(writeText);
         try {
-            render(<FormulasPage />);
+            renderPage();
             const card = cardFor("Quadratic formula");
             fireEvent.click(within(card).getByRole("button", { name: /Copy LaTeX/ }));
             await act(async () => {
@@ -233,7 +245,7 @@ describe("Formulas page", () => {
 
     it("persists favorites across mounts", async () => {
         const user = userEvent.setup();
-        const { unmount } = render(<FormulasPage />);
+        const { unmount } = renderPage();
         const card = cardFor("Quadratic formula");
         await user.click(
             within(card).getByRole("button", { name: "Add Quadratic formula to favorites" }),
@@ -246,7 +258,7 @@ describe("Formulas page", () => {
         );
 
         unmount();
-        render(<FormulasPage />);
+        renderPage();
 
         expect(
             within(cardFor("Quadratic formula")).getByRole("button", {
@@ -261,7 +273,7 @@ describe("Formulas page", () => {
             JSON.stringify(["phys.momentum.circular-L", "math.algebra.quadratic"]),
         );
 
-        render(<FormulasPage />);
+        renderPage();
 
         const stored = window.localStorage.getItem("kalveriel-formula-favorites") ?? "";
         expect(stored).toContain("phys.momentum.circular-l");
@@ -271,7 +283,7 @@ describe("Formulas page", () => {
 
     it("filters to favorites only and shows an empty state without favorites", async () => {
         const user = userEvent.setup();
-        const { container } = render(<FormulasPage />);
+        const { container } = renderPage();
         await user.click(screen.getByRole("checkbox", { name: "Favorites only" }));
         expect(screen.getByText("No formulas match your filters.")).toBeInTheDocument();
         expect(container.querySelectorAll(".formula-card")).toHaveLength(0);
@@ -285,5 +297,54 @@ describe("Formulas page", () => {
 
         expect(container.querySelectorAll(".formula-card")).toHaveLength(1);
         expect(cardFor("Quadratic formula")).toBeInTheDocument();
+    }, 30000);
+
+    it("offers a target variable and links to Solve and Graph with the expression", () => {
+        renderPage();
+        const card = cardFor("Quadratic formula");
+
+        expect(within(card).getByRole("combobox", { name: "Solve for" })).toBeInTheDocument();
+
+        const solve = within(card).getByRole("link", { name: /Open in Solve/ });
+        const href = solve.getAttribute("href") ?? "";
+        const url = new URL(href, "http://localhost");
+        expect(url.pathname).toBe("/solve");
+        expect(url.searchParams.get("q")).toBe("x = (−b ± √(b² − 4ac))/2a");
+
+        expect(within(card).getByRole("link", { name: /Plot in Graph/ })).toHaveAttribute(
+            "href",
+            "/graph",
+        );
+    }, 30000);
+
+    it("lists related formulas from the same subcategory and filters by them", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        const related = within(card).getByRole("button", { name: "Square of a binomial" });
+        await user.click(related);
+        expect(screen.getByPlaceholderText(SEARCH_PLACEHOLDER)).toHaveValue("Square of a binomial");
+    }, 30000);
+
+    it("sends the equation and its name to the notebook", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const card = cardFor("Quadratic formula");
+        await user.click(within(card).getByRole("button", { name: /Send to Notebook/ }));
+        expect(getWorkspace().notebook?.cards).toEqual([
+            { kind: "expression", text: "x = (−b ± √(b² − 4ac))/2a" },
+            { kind: "note", text: "Quadratic formula" },
+        ]);
+    }, 30000);
+
+    it("localizes formula content for the active locale", () => {
+        render(
+            <I18nProvider initialLocale="de">
+                <FormulasPage />
+            </I18nProvider>,
+        );
+        expect(
+            screen.getByRole("heading", { name: "Quadratische Lösungsformel" }),
+        ).toBeInTheDocument();
     }, 30000);
 });

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { MessageBar, MessageBarBody } from "@fluentui/react-components";
+import { useShellT } from "../layout/useShellT.js";
 
 const BACK_ONLINE_MS = 4000;
 
 export function OfflineIndicator(): React.ReactElement | null {
+    const t = useShellT();
     const [online, setOnline] = useState(() => navigator.onLine !== false);
     const [backOnline, setBackOnline] = useState(false);
 
@@ -36,9 +38,7 @@ export function OfflineIndicator(): React.ReactElement | null {
         <div className="offline-indicator" role="status" aria-live="polite">
             <MessageBar intent={online ? "success" : "warning"}>
                 <MessageBarBody>
-                    {online
-                        ? "Back online."
-                        : "You are offline. Kalveriel keeps working on this device."}
+                    {online ? t("shell.offline.online") : t("shell.offline.offline")}
                 </MessageBarBody>
             </MessageBar>
         </div>

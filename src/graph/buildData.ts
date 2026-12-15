@@ -6,6 +6,7 @@ export interface BuiltPlot {
     data: FunctionPlotDatum[];
     annotations: FunctionPlotAnnotation[];
     shading: ShadingSpec[];
+    /** Translation keys, not English text. */
     errors: string[];
 }
 
@@ -25,7 +26,7 @@ export function buildPlotData(config: PlotConfig): BuiltPlot {
         if (!expression.visible || !expression.source.trim()) continue;
         const parsed = parseExpression(expression.source);
         if (parsed.error) {
-            errors.push(parsed.error);
+            errors.push(parsed.errorKey ?? "graph.error.invalidExpression");
             continue;
         }
         if (!parsed.primary) continue;

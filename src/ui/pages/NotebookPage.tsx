@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Button,
     Card,
@@ -8,7 +8,9 @@ import {
     DialogContent,
     DialogSurface,
     DialogTitle,
+    Dropdown,
     Input,
+    Option,
     Tab,
     TabList,
     Text,
@@ -18,119 +20,428 @@ import {
     AddRegular,
     ArrowLeftRegular,
     ArrowRightRegular,
+    CopyRegular,
     DismissRegular,
     PlayRegular,
+    SendRegular,
+    ShareRegular,
 } from "@fluentui/react-icons";
 import { PageHeader } from "../components/PageHeader.js";
 import { SolverEngine } from "../../engine/SolverEngine.js";
+import { createEvaluator } from "../../graph/evaluate.js";
+import { sendToGraph, useWorkspace } from "../../session/workspace.js";
 import "../styles/notebook.css";
 
-interface Note {
+type CardKind = "expression" | "note" | "plot";
+
+interface Card {
     id: string;
+    kind: CardKind;
     title: string;
     text: string;
+}
+
+interface Evaluated {
     result: string;
     error: string;
 }
 
-export function NotebookPage(): React.ReactElement {
-    const nextNumber = useRef(2);
-    const engine = useMemo(() => new SolverEngine(), []);
-    const [notes, setNotes] = useState<Note[]>([
-        { id: "note-1", title: "Note 1", text: "", result: "", error: "" },
-    ]);
-    const [activeId, setActiveId] = useState<string | null>("note-1");
-    const [confirmClear, setConfirmClear] = useState(false);
+const KIND_LABELS: Record<CardKind, string> = {
+    expression: "Expression",
+    note: "Note",
+    plot: "Plot",
+};
 
-    const active = notes.find((note) => note.id === activeId) ?? null;
-    const activeIndex = notes.findIndex((note) => note.id === activeId);
+const STORAGE_KEY = "kalveriel-notebook";
+const SEED_HANDLED_KEY = "kalveriel-notebook-seed";
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const ASSIGNMENT = /^\s*([A-Za-z_]\w*)\s*=\s*(.+)$/;
 
-    const addNote = (): void => {
-        const number = nextNumber.current++;
-        const note: Note = {
-            id: `note-${number}`,
-            title: `Note ${number}`,
-            text: "",
-            result: "",
-            error: "",
-        };
-        setNotes((current) => [...current, note]);
-        setActiveId(note.id);
-    };
+function readHandledSeed(): number | null {
+    try {
+        const raw = sessionStorage.getItem(SEED_HANDLED_KEY);
+        return raw ? Number(raw) : null;
+    } catch {
+        return null;
+    }
+}
 
-    const closeNote = (id: string): void => {
-        const index = notes.findIndex((note) => note.id === id);
-        const remaining = notes.filter((note) => note.id !== id);
-        setNotes(remaining);
-        if (id === activeId) {
-            setActiveId(remaining[Math.min(index, remaining.length - 1)]?.id ?? null);
+function writeHandledSeed(revision: number): void {
+    try {
+        sessionStorage.setItem(SEED_HANDLED_KEY, String(revision));
+    } catch {
+        // Storage can be unavailable; the in-memory ref still guards this mount.
+    }
+}
+
+let idCounter = 0;
+function nextId(): string {
+    idCounter += 1;
+    return `card-${Date.now().toString(36)}-${idCounter}`;
+}
+
+function loadCards(): Card[] {
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(
+            (item): item is Card =>
+                Boolean(item) &&
+                typeof item === "object" &&
+                typeof (item as Card).id === "string" &&
+                typeof (item as Card).title === "string" &&
+                typeof (item as Card).text === "string" &&
+                ["expression", "note", "plot"].includes((item as Card).kind),
+        );
+    } catch {
+        return [];
+    }
+}
+
+function saveCards(cards: Card[]): void {
+    try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    } catch {
+        // Storage can be unavailable; the notebook still works in memory.
+    }
+}
+
+/** Replaces identifiers already bound in the scratchpad with their value. */
+function substitute(text: string, env: Record<string, number>): string {
+    return text.replace(/[A-Za-z_]\w*/g, (name) =>
+        Object.prototype.hasOwnProperty.call(env, name) ? `(${env[name]})` : name,
+    );
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string): Uint8Array {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const binary = atob(padded);
+    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+async function transform(
+    bytes: Uint8Array,
+    mode: "compress" | "decompress",
+): Promise<Uint8Array | null> {
+    // TS models Uint8Array over ArrayBufferLike; a Blob only accepts BufferSource.
+    const blob = (): Blob => new Blob([bytes as unknown as BlobPart]);
+    const canStream = typeof Blob !== "undefined" && typeof Blob.prototype.stream === "function";
+    if (!canStream || typeof Response === "undefined") return null;
+    if (mode === "compress") {
+        if (typeof CompressionStream === "undefined") return null;
+        const stream = blob().stream().pipeThrough(new CompressionStream("deflate-raw"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    if (typeof DecompressionStream === "undefined") return null;
+    const stream = blob().stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Stateless share payload: compressed when the browser supports it, base64 otherwise. */
+async function encodeShare(cards: Card[]): Promise<string> {
+    const payload = cards.map(({ kind, title, text }) => ({ kind, title, text }));
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    const compressed = await transform(bytes, "compress");
+    if (compressed) return `z.${toBase64Url(compressed)}`;
+    return `b.${toBase64Url(bytes)}`;
+}
+
+async function decodeShare(value: string): Promise<Card[] | null> {
+    try {
+        const [prefix, body] = [value.slice(0, 1), value.slice(2)];
+        if (!body) return null;
+        const raw = fromBase64Url(body);
+        const bytes = prefix === "z" ? await transform(raw, "decompress") : raw;
+        if (!bytes) return null;
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!Array.isArray(parsed)) return null;
+        return parsed
+            .filter(
+                (item): item is Omit<Card, "id"> =>
+                    Boolean(item) &&
+                    typeof item === "object" &&
+                    typeof (item as Card).title === "string" &&
+                    typeof (item as Card).text === "string" &&
+                    ["expression", "note", "plot"].includes((item as Card).kind),
+            )
+            .map((item) => ({ ...item, id: nextId() }));
+    } catch {
+        return null;
+    }
+}
+
+function download(filename: string, content: string, type: string): void {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+}
+
+function toMarkdown(cards: Card[], evaluated: Record<string, Evaluated>): string {
+    const lines = ["# Notebook", ""];
+    for (const card of cards) {
+        lines.push(`## ${card.title} (${KIND_LABELS[card.kind]})`, "", "```", card.text, "```", "");
+        const value = evaluated[card.id];
+        if (value?.error) lines.push(`> Error: ${value.error}`, "");
+        else if (value?.result) lines.push(`= ${value.result}`, "");
+    }
+    return lines.join("\n");
+}
+
+function toHtml(cards: Card[], evaluated: Record<string, Evaluated>): string {
+    const sections = cards
+        .map((card) => {
+            const value = evaluated[card.id];
+            const output = value?.error
+                ? `<p class="error">${escapeHtml(value.error)}</p>`
+                : value?.result
+                  ? `<p class="result">= ${escapeHtml(value.result)}</p>`
+                  : "";
+            return `<section><h2>${escapeHtml(card.title)} <small>${KIND_LABELS[card.kind]}</small></h2><pre>${escapeHtml(card.text)}</pre>${output}</section>`;
+        })
+        .join("\n");
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notebook</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+section{border-bottom:1px solid #ddd;padding:1rem 0}
+pre{background:#f4f4f4;padding:.75rem;overflow:auto;border-radius:4px}
+.result{font-family:ui-monospace,monospace}
+.error{color:#b00020}
+</style>
+</head>
+<body>
+<h1>Notebook</h1>
+${sections}
+</body>
+</html>`;
+}
+
+function PlotPreview({ expression }: { expression: string }): React.ReactElement {
+    const points = useMemo(() => {
+        if (!expression.trim()) return [];
+        const evaluate = createEvaluator(expression, "x");
+        const out: [number, number][] = [];
+        for (let index = 0; index <= 120; index++) {
+            const x = -10 + (index * 20) / 120;
+            const y = evaluate(x);
+            if (Number.isFinite(y) && Math.abs(y) < 1e6) out.push([x, y]);
         }
-    };
+        return out;
+    }, [expression]);
 
-    const renameActive = (title: string): void => {
-        if (!activeId) return;
-        setNotes((current) =>
-            current.map((note) => (note.id === activeId ? { ...note, title } : note)),
+    if (points.length === 0) {
+        return (
+            <Text as="p" className="notebook__plot-empty">
+                Nothing to plot yet. Enter a function of x.
+            </Text>
+        );
+    }
+    const ys = points.map(([, y]) => y);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const span = maxY - minY || 1;
+    const path = points
+        .map(([x, y], index) => {
+            const px = ((x + 10) / 20) * 300;
+            const py = 150 - ((y - minY) / span) * 140;
+            return `${index === 0 ? "M" : "L"} ${px.toFixed(2)} ${py.toFixed(2)}`;
+        })
+        .join(" ");
+    return (
+        <svg
+            className="notebook__plot"
+            viewBox="0 0 300 160"
+            role="img"
+            aria-label={`Plot of ${expression}`}
+        >
+            <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
+        </svg>
+    );
+}
+
+export function NotebookPage(): React.ReactElement {
+    const engine = useMemo(() => new SolverEngine(), []);
+    const [cards, setCards] = useState<Card[]>(() => {
+        const restored = loadCards();
+        return restored.length > 0
+            ? restored
+            : [{ id: nextId(), kind: "expression", title: "Note 1", text: "" }];
+    });
+    const [activeId, setActiveId] = useState<string | null>(() => null);
+    const [confirmClear, setConfirmClear] = useState(false);
+    const [notice, setNotice] = useState("");
+    const workspace = useWorkspace();
+    const handledSeed = useRef<number | null>(readHandledSeed());
+    const nextNumber = useRef(
+        cards.reduce(
+            (max, card) => Math.max(max, Number(/^Note (\d+)$/.exec(card.title)?.[1] ?? 0)),
+            0,
+        ) + 1,
+    );
+    const active = cards.find((card) => card.id === activeId) ?? cards[0] ?? null;
+    const activeIndex = cards.findIndex((card) => card.id === active?.id);
+
+    useEffect(() => {
+        saveCards(cards);
+    }, [cards]);
+
+    useEffect(() => {
+        const share = new URLSearchParams(window.location.search).get("nb");
+        if (!share) return;
+        let active = true;
+        void decodeShare(share).then((restored) => {
+            if (active && restored && restored.length > 0) setCards(restored);
+        });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    // Cards sent from Solve or Formulas are appended exactly once per revision.
+    useEffect(() => {
+        const seed = workspace.notebook;
+        if (!seed || seed.revision === handledSeed.current) return;
+        handledSeed.current = seed.revision;
+        writeHandledSeed(seed.revision);
+        if (seed.cards.length === 0) return;
+        const incoming: Card[] = seed.cards.map((card) => ({
+            id: nextId(),
+            kind: card.kind,
+            title: `Note ${nextNumber.current++}`,
+            text: card.text,
+        }));
+        setCards((current) => [...current, ...incoming]);
+        setActiveId(incoming[0]?.id ?? null);
+    }, [workspace.notebook]);
+
+    const evaluated = useMemo(() => {
+        const env: Record<string, number> = {};
+        const out: Record<string, Evaluated> = {};
+        for (const card of cards) {
+            if (card.kind === "note" || !card.text.trim()) {
+                out[card.id] = { result: "", error: "" };
+                continue;
+            }
+            const assignment = card.kind === "expression" ? ASSIGNMENT.exec(card.text) : null;
+            const expression = assignment ? assignment[2]! : card.text;
+            const solved = engine.solve(substitute(expression, env));
+            if (solved.error) {
+                out[card.id] = { result: "", error: solved.error };
+                continue;
+            }
+            const result = solved.raw || solved.resultLatex;
+            if (assignment && solved.raw !== "" && Number.isFinite(Number(solved.raw))) {
+                env[assignment[1]!] = Number(solved.raw);
+            }
+            out[card.id] = { result, error: "" };
+        }
+        return out;
+    }, [cards, engine]);
+
+    const update = (id: string, patch: Partial<Card>): void => {
+        setCards((current) =>
+            current.map((card) => (card.id === id ? { ...card, ...patch } : card)),
         );
     };
 
-    const updateText = (text: string): void => {
-        if (!activeId) return;
-        setNotes((current) =>
-            current.map((note) => (note.id === activeId ? { ...note, text } : note)),
-        );
+    const addCard = (kind: CardKind = "expression"): void => {
+        const number = nextNumber.current++;
+        const card: Card = { id: nextId(), kind, title: `Note ${number}`, text: "" };
+        setCards((current) => [...current, card]);
+        setActiveId(card.id);
+    };
+
+    const closeCard = (id: string): void => {
+        setCards((current) => current.filter((card) => card.id !== id));
+        if (id === active?.id) setActiveId(null);
     };
 
     const move = (id: string, delta: number): void => {
-        setNotes((current) => {
-            const index = current.findIndex((note) => note.id === id);
+        setCards((current) => {
+            const index = current.findIndex((card) => card.id === id);
             const target = index + delta;
             if (index < 0 || target < 0 || target >= current.length) return current;
             const next = [...current];
-            const item = next[index];
-            const other = next[target];
-            if (!item || !other) return current;
-            next[index] = other;
+            const item = next[index]!;
+            next[index] = next[target]!;
             next[target] = item;
             return next;
         });
     };
 
-    const evaluate = (note: Note): void => {
-        const result = engine.solve(note.text);
-        setNotes((current) =>
-            current.map((item) =>
-                item.id === note.id
-                    ? {
-                          ...item,
-                          result: result.error ? "" : result.raw || result.resultLatex,
-                          error: result.error ?? "",
-                      }
-                    : item,
-            ),
-        );
+    const copy = (text: string): void => {
+        void navigator.clipboard?.writeText(text);
+        setNotice("Copied to the clipboard.");
     };
 
-    const clearAll = (): void => {
-        setNotes([]);
-        setActiveId(null);
-        setConfirmClear(false);
+    const share = (): void => {
+        void encodeShare(cards).then((payload) => {
+            const url = new URL(window.location.href);
+            url.search = new URLSearchParams({ nb: payload }).toString();
+            setNotice("Share link ready.");
+            copy(url.toString());
+        });
     };
+
+    const go = (path: string, query?: Record<string, string>): void => {
+        const url = new URL(window.location.href);
+        url.pathname = `${BASE}${path}`;
+        url.search = query ? new URLSearchParams(query).toString() : "";
+        window.history.pushState(null, "", url);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+    };
+
+    const sendToSolve = (text: string): void => {
+        go("/solve", { q: text });
+    };
+
+    const sendGraph = (text: string): void => {
+        sendToGraph([text]);
+        go("/graph");
+    };
+
+    const activeValue = active ? evaluated[active.id] : undefined;
 
     return (
         <div className="page notebook-page">
             <PageHeader
                 title="Notebook"
-                subtitle="A scratchpad for working through problems, one tab per note."
+                subtitle="A reactive scratchpad: assign a value in one card and later cards update live."
                 actions={
                     <>
-                        <Button appearance="subtle" icon={<AddRegular />} onClick={addNote}>
+                        <Button appearance="subtle" icon={<AddRegular />} onClick={() => addCard()}>
                             New note
                         </Button>
                         <Button
                             appearance="subtle"
                             onClick={() => setConfirmClear(true)}
-                            disabled={notes.length === 0}
+                            disabled={cards.length === 0}
                         >
                             Clear all
                         </Button>
@@ -142,32 +453,19 @@ export function NotebookPage(): React.ReactElement {
                 <TabList
                     className="notebook__tabs"
                     aria-label="Notes"
-                    selectedValue={activeId ?? undefined}
-                    reserveSelectedTabSpace={false}
+                    selectedValue={active?.id}
                     onTabSelect={(_, data) => setActiveId(String(data.value))}
                 >
-                    {notes.map((note) => (
-                        <div
-                            key={note.id}
-                            className={`notebook__tab ${note.id === activeId ? "is-active" : ""}`}
+                    {cards.map((card) => (
+                        <Tab
+                            key={card.id}
+                            value={card.id}
+                            id={`tab-${card.id}`}
+                            className="notebook__tab-select"
+                            aria-controls={`panel-${card.id}`}
                         >
-                            <Tab
-                                value={note.id}
-                                id={`tab-${note.id}`}
-                                className="notebook__tab-select"
-                                aria-controls={`panel-${note.id}`}
-                            >
-                                {note.title}
-                            </Tab>
-                            <Button
-                                appearance="transparent"
-                                size="small"
-                                className="notebook__tab-close"
-                                icon={<DismissRegular />}
-                                aria-label={`Close ${note.title}`}
-                                onClick={() => closeNote(note.id)}
-                            />
-                        </div>
+                            {card.title}
+                        </Tab>
                     ))}
                 </TabList>
 
@@ -179,24 +477,54 @@ export function NotebookPage(): React.ReactElement {
                         id={`panel-${active.id}`}
                         aria-labelledby={`tab-${active.id}`}
                     >
-                        <Input
-                            aria-label="Note name"
-                            value={active.title}
-                            onChange={(_, data) => renameActive(data.value)}
-                        />
+                        <div className="notebook__meta">
+                            <Input
+                                aria-label="Note name"
+                                value={active.title}
+                                onChange={(_, data) => update(active.id, { title: data.value })}
+                            />
+                            <Dropdown
+                                aria-label="Card kind"
+                                value={KIND_LABELS[active.kind]}
+                                selectedOptions={[active.kind]}
+                                onOptionSelect={(_, data) => {
+                                    if (data.optionValue) {
+                                        update(active.id, { kind: data.optionValue as CardKind });
+                                    }
+                                }}
+                            >
+                                {(Object.keys(KIND_LABELS) as CardKind[]).map((kind) => (
+                                    <Option key={kind} value={kind}>
+                                        {KIND_LABELS[kind]}
+                                    </Option>
+                                ))}
+                            </Dropdown>
+                            <Button
+                                appearance="subtle"
+                                icon={<DismissRegular />}
+                                aria-label={`Close ${active.title}`}
+                                onClick={() => closeCard(active.id)}
+                            />
+                        </div>
                         <Textarea
                             aria-label="Note text"
-                            rows={10}
+                            rows={active.kind === "plot" ? 4 : 10}
                             resize="vertical"
-                            placeholder="Type an expression or your work here, then evaluate it."
+                            placeholder={
+                                active.kind === "note"
+                                    ? "Write anything: working, a reminder, a question."
+                                    : active.kind === "plot"
+                                      ? "Enter a function of x, such as sin(x) or x^2 - 3."
+                                      : "Enter an expression. A line like a = 3 binds a for later cards."
+                            }
                             value={active.text}
-                            onChange={(_, data) => updateText(data.value)}
+                            onChange={(_, data) => update(active.id, { text: data.value })}
                         />
                         <div className="notebook__actions">
                             <Button
                                 appearance="primary"
                                 icon={<PlayRegular />}
-                                onClick={() => evaluate(active)}
+                                onClick={() => setCards((c) => [...c])}
                             >
                                 Evaluate
                             </Button>
@@ -209,23 +537,62 @@ export function NotebookPage(): React.ReactElement {
                             <Button
                                 icon={<ArrowRightRegular />}
                                 aria-label="Move right"
-                                disabled={activeIndex === notes.length - 1}
+                                disabled={activeIndex === cards.length - 1}
                                 onClick={() => move(active.id, 1)}
                             />
+                            <Button
+                                icon={<SendRegular />}
+                                onClick={() => sendToSolve(active.text)}
+                                disabled={!active.text.trim()}
+                            >
+                                Send to Solve
+                            </Button>
+                            <Button
+                                icon={<SendRegular />}
+                                onClick={() => sendGraph(active.text)}
+                                disabled={!active.text.trim()}
+                            >
+                                Send to Graph
+                            </Button>
+                            <Button icon={<CopyRegular />} onClick={() => copy(active.text)}>
+                                Copy
+                            </Button>
                         </div>
                         <div className="notebook__result" aria-live="polite">
-                            {active.error ? (
-                                <Text className="notebook__error">{active.error}</Text>
-                            ) : active.result ? (
-                                <Text>= {active.result}</Text>
+                            {activeValue?.error ? (
+                                <Text className="notebook__error">{activeValue.error}</Text>
+                            ) : activeValue?.result ? (
+                                <Text>= {activeValue.result}</Text>
                             ) : null}
                         </div>
+                        {active.kind === "plot" ? <PlotPreview expression={active.text} /> : null}
                     </Card>
                 ) : (
                     <Text as="p" className="notebook__empty">
                         No notes are open. Use New note to start writing.
                     </Text>
                 )}
+            </div>
+
+            <div className="notebook__toolbar">
+                <Button icon={<ShareRegular />} onClick={share} disabled={cards.length === 0}>
+                    Share link
+                </Button>
+                <Button
+                    onClick={() =>
+                        download("notebook.md", toMarkdown(cards, evaluated), "text/markdown")
+                    }
+                    disabled={cards.length === 0}
+                >
+                    Export Markdown
+                </Button>
+                <Button
+                    onClick={() => download("notebook.html", toHtml(cards, evaluated), "text/html")}
+                    disabled={cards.length === 0}
+                >
+                    Export HTML
+                </Button>
+                {notice ? <Text className="notebook__notice">{notice}</Text> : null}
             </div>
 
             <Text as="p" className="notebook__footer">
@@ -243,7 +610,14 @@ export function NotebookPage(): React.ReactElement {
                             <Button appearance="secondary" onClick={() => setConfirmClear(false)}>
                                 Cancel
                             </Button>
-                            <Button appearance="primary" onClick={clearAll}>
+                            <Button
+                                appearance="primary"
+                                onClick={() => {
+                                    setCards([]);
+                                    setActiveId(null);
+                                    setConfirmClear(false);
+                                }}
+                            >
                                 Clear all notes
                             </Button>
                         </DialogActions>

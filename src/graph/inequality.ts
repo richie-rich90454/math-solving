@@ -119,6 +119,19 @@ export function regionIntervals(
     };
     const steps = Math.max(2, rows);
     const intervals: [number, number][] = [];
+    const minimumWidth = (yMax - yMin) / 1e6;
+    const mergeGap = (yMax - yMin) / steps;
+    const pushInterval = (from: number, to: number): void => {
+        if (!(to - from > minimumWidth)) return;
+        const last = intervals[intervals.length - 1];
+        // Adjacent scans of the same region differ by at most one row; merging
+        // them keeps the emitted rectangle count (and path string) small.
+        if (last && from - last[1] <= mergeGap) {
+            last[1] = Math.max(last[1], to);
+            return;
+        }
+        intervals.push([from, to]);
+    };
     let previousY = yMin;
     let previousHolds = holds(yMin);
     let start: number | null = previousHolds ? yMin : null;
@@ -136,15 +149,15 @@ export function regionIntervals(
             const boundary = (a + b) / 2;
             if (current) start = boundary;
             else if (start !== null) {
-                intervals.push([start, boundary]);
+                pushInterval(start, boundary);
                 start = null;
             }
         }
         previousY = y;
         previousHolds = current;
     }
-    if (start !== null) intervals.push([start, yMax]);
-    return intervals.filter(([from, to]) => to - from > (yMax - yMin) / 1e6);
+    if (start !== null) pushInterval(start, yMax);
+    return intervals;
 }
 
 /**
@@ -168,13 +181,16 @@ export function regionPath(geometry: RegionGeometry): string {
     const lower = Math.max(geometry.top, geometry.bottom);
     const clamp = (y: number): number => Math.min(lower, Math.max(upper, y));
     const parts: string[] = [];
-    for (let column = 0; column < columns; column += 1) {
-        const x0 = xMin + ((xMax - xMin) * column) / columns;
-        const x1 = xMin + ((xMax - xMin) * (column + 1)) / columns;
-        const middle = (x0 + x1) / 2;
-        const left = projectX(x0);
-        const right = projectX(x1);
-        for (const [from, to] of regionIntervals(evaluate, less, middle, yMin, yMax, rows)) {
+    let pending: {
+        key: string;
+        left: number;
+        right: number;
+        intervals: [number, number][];
+    } | null = null;
+    const flush = (): void => {
+        if (!pending) return;
+        const { left, right, intervals } = pending;
+        for (const [from, to] of intervals) {
             const top = clamp(projectY(to));
             const bottom = clamp(projectY(from));
             if (!(Math.abs(bottom - top) > 0.01)) continue;
@@ -182,6 +198,25 @@ export function regionPath(geometry: RegionGeometry): string {
                 `M ${left},${top} L ${right},${top} L ${right},${bottom} L ${left},${bottom} Z`,
             );
         }
+        pending = null;
+    };
+    for (let column = 0; column < columns; column += 1) {
+        const x0 = xMin + ((xMax - xMin) * column) / columns;
+        const x1 = xMin + ((xMax - xMin) * (column + 1)) / columns;
+        const middle = (x0 + x1) / 2;
+        const left = projectX(x0);
+        const right = projectX(x1);
+        const intervals = regionIntervals(evaluate, less, middle, yMin, yMax, rows);
+        const key = intervals.map(([from, to]) => `${from},${to}`).join(";");
+        // Neighboring pixel columns almost always hold the same interval, so
+        // merge them into one wider rectangle instead of emitting per column.
+        if (pending && pending.key === key) {
+            pending.right = right;
+        } else {
+            flush();
+            pending = { key, left, right, intervals };
+        }
     }
+    flush();
     return parts.join(" ");
 }

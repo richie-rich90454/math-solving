@@ -9,6 +9,7 @@ import {
     TabList,
 } from "@fluentui/react-components";
 import { MoreHorizontalRegular } from "@fluentui/react-icons";
+import { useI18n } from "../../i18n/I18nProvider.js";
 import { splitRoutes, type AppRoute } from "../routes.js";
 
 export function BottomTabs({
@@ -20,19 +21,26 @@ export function BottomTabs({
     path: string;
     onNavigate: (path: string) => void;
 }): React.ReactElement {
+    const { t } = useI18n();
     const { primary, secondary } = splitRoutes(routes);
     const secondaryActive = secondary.some((route) => route.path === path);
+    const label = (route: AppRoute): string => (route.titleKey ? t(route.titleKey) : route.title);
 
     return (
-        <nav className="bottom-tabs" aria-label="Primary">
+        <nav className="bottom-tabs" aria-label={t("shell.nav.primary")}>
             <TabList
                 className="bottom-tabs__list"
                 selectedValue={path}
                 onTabSelect={(_, data) => onNavigate(String(data.value))}
             >
                 {primary.map((route) => (
-                    <Tab key={route.path} value={route.path} icon={route.icon}>
-                        {route.title}
+                    <Tab
+                        key={route.path}
+                        value={route.path}
+                        icon={route.icon}
+                        className="bottom-tabs__tab"
+                    >
+                        {label(route)}
                     </Tab>
                 ))}
             </TabList>
@@ -44,9 +52,9 @@ export function BottomTabs({
                             appearance={secondaryActive ? "primary" : "subtle"}
                             size="small"
                             icon={<MoreHorizontalRegular />}
-                            aria-label="More sections"
+                            aria-label={t("app.nav.more")}
                         >
-                            More
+                            {t("app.nav.more")}
                         </Button>
                     </MenuTrigger>
                     <MenuPopover>
@@ -57,7 +65,7 @@ export function BottomTabs({
                                     icon={route.icon}
                                     onClick={() => onNavigate(route.path)}
                                 >
-                                    {route.title}
+                                    {label(route)}
                                 </MenuItem>
                             ))}
                         </MenuList>

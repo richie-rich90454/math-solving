@@ -1,3 +1,5 @@
+import { BRAND_ACCENT, CANVAS_COLOR } from "./theme.js";
+
 export type ThemeMode = "light" | "dark";
 
 export class ThemeManager {
@@ -43,9 +45,9 @@ export class ThemeManager {
         }
         document.documentElement.dataset.theme = theme;
         if (!this.#provider) return;
-        this.#provider.setAttribute("fill-color", theme === "dark" ? "#1a1a1a" : "#ffffff");
+        this.#provider.setAttribute("fill-color", CANVAS_COLOR[theme]);
         this.#provider.setAttribute("base-layer-luminance", theme === "dark" ? "0.15" : "1");
-        this.#provider.setAttribute("accent-base-color", "#00A6A6");
+        this.#provider.setAttribute("accent-base-color", BRAND_ACCENT);
     }
 
     #systemPref(): ThemeMode {

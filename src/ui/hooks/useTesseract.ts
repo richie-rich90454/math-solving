@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScanCapture } from "../../input/ScanCapture.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
 
 export interface OcrState {
     busy: boolean;
@@ -10,6 +11,7 @@ export interface OcrState {
 }
 
 export function useTesseract(): OcrState {
+    const { t } = useI18n();
     const capture = useRef<ScanCapture | null>(null);
     const [busy, setBusy] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -42,14 +44,12 @@ export function useTesseract(): OcrState {
                 try {
                     const text = await task(await getCapture());
                     if (!text) {
-                        setError("No text was found in that image.");
+                        setError(t("solve.scanNoText"));
                         return null;
                     }
                     return text;
                 } catch {
-                    setError(
-                        "Could not read that image. Try a clearer photo or type the expression.",
-                    );
+                    setError(t("solve.scanReadError"));
                     return null;
                 } finally {
                     setBusy(false);
@@ -61,7 +61,7 @@ export function useTesseract(): OcrState {
             );
             return next;
         },
-        [getCapture],
+        [getCapture, t],
     );
 
     const recognizeFile = useCallback((file: File) => run((c) => c.recognizeFromFile(file)), [run]);

@@ -11,37 +11,54 @@ import {
 import { PageHeader } from "../components/PageHeader.js";
 import { useDocumentMeta } from "../lib/useDocumentMeta.js";
 import { breadcrumbListSchema, faqPageSchema, SITE_URL } from "../lib/structuredData.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
+import { localePath } from "../../i18n/path.js";
+import { LOCALES, htmlLang } from "../../i18n/types.js";
 import type { ContentPage as ContentPageData } from "../../content/types.js";
 import "../styles/content.css";
 
 export function ContentPage({ page }: { page: ContentPageData }): React.ReactElement {
+    const { locale, t } = useI18n();
+    const localized = page.locales?.[locale] ?? {};
+    const title = localized.title ?? page.title;
+    const description = localized.description ?? page.description;
+    const h1 = localized.h1 ?? page.h1;
+    const intro = localized.intro ?? page.intro;
+    const examples = localized.examples ?? page.examples;
+    const faq = localized.faq ?? page.faq;
+    const path = localePath(locale, `/${page.slug}/`);
+
     useDocumentMeta({
-        title: page.title,
-        description: page.description,
-        path: `${page.slug}/`,
+        title,
+        description,
+        path,
         type: "article",
+        alternates: LOCALES.map((item) => ({
+            hreflang: htmlLang(item),
+            path: localePath(item, `/${page.slug}/`),
+        })),
     });
 
-    const canonical = new URL(`${page.slug}/`, SITE_URL).href;
-    const faqJsonLd = faqPageSchema(page.faq);
+    const canonical = new URL(path.replace(/^\/+/, ""), SITE_URL).href;
+    const faqJsonLd = faqPageSchema(faq);
     const breadcrumbJsonLd = breadcrumbListSchema([
-        { name: "Home", url: SITE_URL },
-        { name: page.h1, url: canonical },
+        { name: t("content.breadcrumb.home"), url: SITE_URL },
+        { name: h1, url: canonical },
     ]);
 
     return (
-        <article className="page content-page">
-            <PageHeader title={page.h1} />
+        <article className="page content-page" lang={htmlLang(locale)}>
+            <PageHeader title={h1} />
             <Text as="p" className="content-page__intro">
-                {page.intro}
+                {intro}
             </Text>
 
             <section className="content-page__section" aria-labelledby="content-examples">
                 <Text as="h2" className="content-page__heading" id="content-examples">
-                    Worked examples
+                    {t("content.page.examples")}
                 </Text>
                 <div className="content-page__examples">
-                    {page.examples.map((example) => (
+                    {examples.map((example) => (
                         <Card appearance="outline" className="content-card" key={example.title}>
                             <Text as="h3" className="content-card__title">
                                 {example.title}
@@ -53,7 +70,9 @@ export function ContentPage({ page }: { page: ContentPageData }): React.ReactEle
                                 ))}
                             </List>
                             <Text as="p" className="content-card__answer">
-                                <span className="content-card__answer-label">Answer</span>
+                                <span className="content-card__answer-label">
+                                    {t("content.page.answer")}
+                                </span>
                                 <code>{example.answer}</code>
                             </Text>
                         </Card>
@@ -63,10 +82,10 @@ export function ContentPage({ page }: { page: ContentPageData }): React.ReactEle
 
             <section className="content-page__section" aria-labelledby="content-faq">
                 <Text as="h2" className="content-page__heading" id="content-faq">
-                    Frequently asked questions
+                    {t("content.page.faq")}
                 </Text>
                 <Accordion multiple collapsible className="content-page__faq">
-                    {page.faq.map((item) => (
+                    {faq.map((item) => (
                         <AccordionItem
                             className="content-faq"
                             value={item.question}
@@ -84,7 +103,7 @@ export function ContentPage({ page }: { page: ContentPageData }): React.ReactEle
             </section>
 
             <Text as="p" className="content-page__updated">
-                Last reviewed <time dateTime={page.updated}>{page.updated}</time>
+                {t("content.page.updated", { date: page.updated })}
             </Text>
 
             <script

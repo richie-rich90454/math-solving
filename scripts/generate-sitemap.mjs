@@ -41,6 +41,9 @@ const lastmod = pages
     .map((page) => page.updated)
     .sort()
     .at(-1);
+// Kept in sync with src/i18n/types.ts (this script cannot import TypeScript).
+const LOCALES = ["en", "zh-Hans", "zh-Hant", "de", "fr", "es"];
+const localePrefix = (locale) => (locale === "en" ? "" : `${locale}/`);
 const APP_ROUTES = [
     "solve",
     "graph",
@@ -54,9 +57,19 @@ const APP_ROUTES = [
     "about",
 ];
 const entries = [
-    { loc: BASE_URL, lastmod },
-    ...pages.map((page) => ({ loc: `${BASE_URL}${page.slug}/`, lastmod: page.updated })),
-    ...APP_ROUTES.map((route) => ({ loc: `${BASE_URL}${route}`, lastmod })),
+    ...LOCALES.map((locale) => ({ loc: `${BASE_URL}${localePrefix(locale)}`, lastmod })),
+    ...LOCALES.flatMap((locale) =>
+        pages.map((page) => ({
+            loc: `${BASE_URL}${localePrefix(locale)}${page.slug}/`,
+            lastmod: page.updated,
+        })),
+    ),
+    ...LOCALES.flatMap((locale) =>
+        APP_ROUTES.map((route) => ({
+            loc: `${BASE_URL}${localePrefix(locale)}${route}`,
+            lastmod,
+        })),
+    ),
 ];
 
 const urls = entries

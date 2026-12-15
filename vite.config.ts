@@ -12,6 +12,9 @@ export default defineConfig({
             workbox: {
                 maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
                 globPatterns: ["**/*.{js,css,html,woff2,svg,png,ico,wasm,gz}"],
+                // OCR assets are ~24 MB and unused until the user opens Scan, so
+                // they are cached on first use instead of on first visit.
+                globIgnores: ["tesseract/**"],
                 runtimeCaching: [
                     {
                         urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
@@ -19,6 +22,14 @@ export default defineConfig({
                         options: {
                             cacheName: "cdn-cache",
                             expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                        },
+                    },
+                    {
+                        urlPattern: /\/tesseract\/.*/i,
+                        handler: "CacheFirst",
+                        options: {
+                            cacheName: "tesseract-cache",
+                            expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
                         },
                     },
                 ],
@@ -64,7 +75,6 @@ export default defineConfig({
             output: {
                 manualChunks(id) {
                     if (id.includes("tesseract.js")) return "tesseract";
-                    if (id.includes("@fluentui")) return "fluent";
                 },
             },
         },
