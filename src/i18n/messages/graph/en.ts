@@ -42,6 +42,7 @@ export default {
     "empty.title": "Nothing to plot",
     "empty.detail": "Enter a function like x^2 or sin(x).",
     plotHint: "Hover the plot to trace a curve. Drag to pan, scroll to zoom.",
+    window: "View window",
     "features.title": "Detected features",
     "features.aria": "Detected features",
     "features.intercepts": "Intercepts",

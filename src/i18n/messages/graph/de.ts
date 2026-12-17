@@ -43,6 +43,7 @@ export default {
     "empty.detail": "Eine Funktion wie x^2 oder sin(x) eingeben.",
     plotHint:
         "Über das Diagramm fahren, um eine Kurve abzulesen. Ziehen verschiebt, Scrollen zoomt.",
+    window: "Ansichtsfenster",
     "features.title": "Erkannte Merkmale",
     "features.aria": "Erkannte Merkmale",
     "features.intercepts": "Achsenabschnitte",

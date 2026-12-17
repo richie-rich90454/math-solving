@@ -1,12 +1,20 @@
 .graph-controls {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
+    gap: 12px;
+    min-width: 0;
+}
+
+.graph-controls__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.graph-controls__title {
+    margin: 0;
 }
 
 /* Controls beside the plot on wide screens; the panels keep the full width. */
@@ -37,8 +45,16 @@
 
 .graph-ranges {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
     gap: 12px;
+}
+
+.graph-ranges .fui-Input {
+    min-width: 0;
+}
+
+.graph-controls > * {
+    min-width: 0;
 }
 
 .graph-plot {

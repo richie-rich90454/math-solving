@@ -133,6 +133,17 @@ body {
     border-radius: var(--app-radius-sm);
 }
 
+.sidebar__tab:hover {
+    background: var(--colorNeutralBackground2);
+}
+
+.sidebar__tab[aria-current="page"] {
+    background: var(--colorNeutralBackground2);
+    color: var(--colorNeutralForeground1);
+    font-weight: var(--fontWeightSemibold);
+    box-shadow: inset 3px 0 0 var(--colorBrandBackground);
+}
+
 .sidebar__footer {
     border-top: 1px solid var(--colorNeutralStroke2);
     padding-top: var(--spacingVerticalM);
@@ -183,6 +194,19 @@ body {
 .bottom-tabs__tab {
     flex: 1 1 0;
     min-width: max-content;
+    gap: var(--spacingHorizontalXS);
+    padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
+    border-radius: var(--app-radius-sm);
+}
+
+.bottom-tabs__tab:hover {
+    background: var(--colorNeutralBackground2);
+}
+
+.bottom-tabs__tab[aria-current="page"] {
+    color: var(--colorNeutralForeground1);
+    font-weight: var(--fontWeightSemibold);
+    box-shadow: inset 0 3px 0 var(--colorBrandBackground);
 }
 
 .offline-indicator {

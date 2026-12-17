@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
     Button,
+    Card,
     Checkbox,
     Dialog,
     DialogBody,
     DialogContent,
     DialogSurface,
     DialogTitle,
+    Divider,
     Dropdown,
     Field,
     Input,
@@ -15,6 +17,7 @@ import {
     ListItem,
     Option,
     Slider,
+    Subtitle2,
     Table,
     TableBody,
     TableCell,
@@ -909,11 +912,16 @@ export function GraphPage(): React.ReactElement {
         <div className="page graph-page">
             <PageHeader title={t("graph.title")} subtitle={t("graph.subtitle")} />
 
-            <section className="graph-controls" aria-label={t("graph.controls.aria")}>
-                <div className="graph-controls__row">
+            <Card className="graph-controls" role="region" aria-label={t("graph.controls.aria")}>
+                <div className="graph-controls__head">
+                    <Subtitle2 as="h2" className="graph-controls__title">
+                        {t("graph.functions")}
+                    </Subtitle2>
                     <Button appearance="primary" onClick={applyExpressions}>
                         {t("graph.plot")}
                     </Button>
+                </div>
+                <div className="graph-controls__row">
                     <Button icon={<AddRegular />} onClick={addExpression}>
                         {t("graph.addExpression")}
                     </Button>
@@ -1046,6 +1054,10 @@ export function GraphPage(): React.ReactElement {
                     </div>
                 ) : null}
 
+                <Divider />
+                <Subtitle2 as="h2" className="graph-controls__title">
+                    {t("graph.window")}
+                </Subtitle2>
                 <div className="graph-ranges">
                     {rangeFields.map((field) => (
                         <Field key={field.key} label={field.label}>
@@ -1065,7 +1077,7 @@ export function GraphPage(): React.ReactElement {
                         detail={t(rangeMessage)}
                     />
                 ) : null}
-            </section>
+            </Card>
 
             {present ? null : (
                 <PlotSection

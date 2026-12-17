@@ -43,6 +43,7 @@ export default {
     "empty.detail": "Introduce una función como x^2 o sin(x).",
     plotHint:
         "Pasa el cursor por el gráfico para seguir una curva. Arrastra para desplazar, desplázate para hacer zoom.",
+    window: "Ventana de visualización",
     "features.title": "Características detectadas",
     "features.aria": "Características detectadas",
     "features.intercepts": "Intersecciones con los ejes",

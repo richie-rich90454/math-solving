@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
 import { I18nProvider } from "../src/i18n/I18nProvider.js";
+import { loadOverlays, overlayFor } from "../src/formulas/overlays/index.js";
 import { getWorkspace, resetWorkspace } from "../src/session/workspace.js";
 import { DATA_CLEARED_EVENT } from "../src/ui/components/SettingsContent.js";
 import {
@@ -377,6 +378,19 @@ describe("Formulas page", () => {
                 { timeout: 15000 },
             ),
         ).toBeInTheDocument();
+    }, 30000);
+
+    it("drops a translation overlay that arrives after unmount", async () => {
+        const { unmount } = render(
+            <I18nProvider initialLocale="de">
+                <FormulasPage />
+            </I18nProvider>,
+        );
+        unmount();
+        await act(async () => {
+            await loadOverlays("de");
+        });
+        expect(overlayFor("de")).toBeDefined();
     }, 30000);
 
     it("falls back to defaults when preferences cannot be read", () => {

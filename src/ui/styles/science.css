@@ -47,10 +47,10 @@
 
 .science-table {
     display: grid;
-    grid-template-columns: repeat(18, minmax(60px, 1fr));
+    grid-template-columns: repeat(18, minmax(0, 1fr));
     grid-template-rows: repeat(9, auto);
     gap: 6px 4px;
-    min-width: 1160px;
+    min-width: 0;
 }
 
 .science-table .element-tile {
@@ -386,13 +386,40 @@
     }
 }
 
+@media (max-width: 900px) {
+    .science-table .element-tile__name {
+        display: none;
+    }
+
+    .science-table .element-tile {
+        min-height: 44px;
+    }
+}
+
 @media (max-width: 600px) {
     .science-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .science-table {
-        min-width: 1000px;
+        gap: 2px;
+    }
+
+    .science-table .element-tile {
+        min-height: 34px;
+        padding: 1px;
+    }
+
+    .science-table .element-tile__symbol {
+        font-size: 11px;
+    }
+
+    .science-table .element-tile__number {
+        font-size: 8px;
+    }
+
+    .science-table .element-tile--placeholder {
+        font-size: 6px;
     }
 
     .element-detail__symbol {

@@ -42,6 +42,7 @@ export default {
     "empty.title": "没有可绘制的内容",
     "empty.detail": "输入类似 x^2 或 sin(x) 的函数。",
     plotHint: "将鼠标移到图上以追踪曲线。拖动平移，滚轮缩放。",
+    window: "视图窗口",
     "features.title": "检测到的特征",
     "features.aria": "检测到的特征",
     "features.intercepts": "截距",

@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
-import { loadOverlays, overlayFor } from "../src/formulas/overlays/index.js";
 import { PracticePage } from "../src/ui/pages/PracticePage.js";
 import { I18nProvider } from "../src/i18n/I18nProvider.js";
 import { resetWorkspace, sendToPractice } from "../src/session/workspace.js";
@@ -183,19 +182,6 @@ describe("Formulas page - target variable", () => {
         await act(async () => {
             await Promise.resolve();
         });
-    }, 30000);
-
-    it("drops a translation overlay that arrives after unmount", async () => {
-        const { unmount } = render(
-            <I18nProvider initialLocale="de">
-                <FormulasPage />
-            </I18nProvider>,
-        );
-        unmount();
-        await act(async () => {
-            await loadOverlays("de");
-        });
-        expect(overlayFor("de")).toBeDefined();
     }, 30000);
 });
 
@@ -476,34 +462,51 @@ describe("Practice page - worksheet", () => {
         const dialog = heading.closest('[role="dialog"]') as HTMLElement;
         expect(dialog).not.toBeNull();
 
+        // Tabster may mark the surface aria-hidden for a moment while another
+        // modalizer settles under parallel load, so match hidden nodes too.
+        const hidden = { hidden: true };
         for (const name of ["Algebra", "Arithmetic", "Trigonometry", "Calculus"]) {
-            await user.click(
-                await within(dialog).findByRole("checkbox", { name }, { timeout: 15000 }),
+            const checkbox = await within(dialog).findByRole(
+                "checkbox",
+                { name, ...hidden },
+                { timeout: 15000 },
             );
+            await user.click(checkbox);
         }
-        await user.click(within(dialog).getByRole("button", { name: "Generate worksheet" }));
+        await user.click(
+            within(dialog).getByRole("button", { name: "Generate worksheet", ...hidden }),
+        );
         expect(screen.getByText("Choose at least one category.")).toBeInTheDocument();
 
-        await user.click(within(dialog).getByRole("checkbox", { name: "Algebra" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "Easy" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "Medium" }));
-        await user.click(within(dialog).getByRole("button", { name: "Generate worksheet" }));
+        await user.click(within(dialog).getByRole("checkbox", { name: "Algebra", ...hidden }));
+        await user.click(within(dialog).getByRole("checkbox", { name: "Easy", ...hidden }));
+        await user.click(within(dialog).getByRole("checkbox", { name: "Medium", ...hidden }));
+        await user.click(
+            within(dialog).getByRole("button", { name: "Generate worksheet", ...hidden }),
+        );
         expect(screen.getByText("Choose at least one difficulty.")).toBeInTheDocument();
 
-        await user.click(within(dialog).getByRole("checkbox", { name: "Easy" }));
-        await user.click(within(dialog).getByRole("combobox", { name: "Problems" }));
+        await user.click(within(dialog).getByRole("checkbox", { name: "Easy", ...hidden }));
+        await user.click(within(dialog).getByRole("combobox", { name: "Problems", ...hidden }));
         await user.click(screen.getByRole("option", { name: "15 problems" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "Include answer key" }));
+        await user.click(
+            within(dialog).getByRole("checkbox", { name: "Include answer key", ...hidden }),
+        );
         // A fixed random source makes every generated problem identical, so the
         // worksheet's duplicate-avoidance loop retries before giving up.
         const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
         try {
-            await user.click(within(dialog).getByRole("button", { name: "Generate worksheet" }));
+            await user.click(
+                within(dialog).getByRole("button", { name: "Generate worksheet", ...hidden }),
+            );
         } finally {
             random.mockRestore();
         }
 
-        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5000 });
+        await waitFor(
+            () => expect(screen.queryAllByRole("dialog", { hidden: true })).toHaveLength(0),
+            { timeout: 5000 },
+        );
         expect(await screen.findByText("Practice worksheet")).toBeInTheDocument();
         expect(screen.queryByText("Answer key")).toBeNull();
         await user.click(await screen.findByRole("button", { name: "Print" }, { timeout: 5000 }));

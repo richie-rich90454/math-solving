@@ -43,6 +43,7 @@ export default {
     "empty.detail": "Saisissez une fonction comme x^2 ou sin(x).",
     plotHint:
         "Survolez le graphique pour suivre une courbe. Faites glisser pour déplacer, faites défiler pour zoomer.",
+    window: "Fenêtre d'affichage",
     "features.title": "Caractéristiques détectées",
     "features.aria": "Caractéristiques détectées",
     "features.intercepts": "Intersections avec les axes",

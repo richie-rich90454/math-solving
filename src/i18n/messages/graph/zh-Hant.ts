@@ -42,6 +42,7 @@ export default {
     "empty.title": "沒有可繪製的內容",
     "empty.detail": "輸入類似 x^2 或 sin(x) 的函數。",
     plotHint: "將指標移到圖上以追蹤曲線。拖曳平移，滾輪縮放。",
+    window: "檢視視窗",
     "features.title": "偵測到的特徵",
     "features.aria": "偵測到的特徵",
     "features.intercepts": "截距",
