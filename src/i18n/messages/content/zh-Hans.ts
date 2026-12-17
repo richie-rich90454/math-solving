@@ -1,0 +1,26 @@
+export default {
+    "page.examples": "示例讲解",
+    "page.faq": "常见问题",
+    "page.answer": "答案",
+    "page.updated": "最后审核于 {date}",
+    "breadcrumb.home": "首页",
+    "about.title": "关于",
+    "about.subtitle": "一款完全在浏览器中运行的离线优先数学求解器。",
+    "about.version": "版本 {version}",
+    "about.description":
+        "Kalveriel 可以求解方程、绘制函数图像，并通过分步讲解完成练习题。所有计算都在本地运行，因此即使没有网络连接也能继续使用。",
+    "about.privacy.title": "隐私",
+    "about.privacy.body":
+        "一切都留在你的设备上。没有账户、没有跟踪、没有上传：你的表达式、历史记录和练习结果永远不会离开你的浏览器。保存的数据存放在此设备的本地存储中，你可以随时从设置中导出或清除。",
+    "about.license.title": "许可证与作者",
+    "about.facts.aria": "许可证与作者",
+    "about.facts.author": "作者",
+    "about.facts.authorName": "Richard Jiang",
+    "about.facts.license": "许可证",
+    "about.facts.licenseValue": "MIT 许可证",
+    "about.links.title": "链接",
+    "about.links.site": "在线站点",
+    "about.links.repository": "源代码仓库",
+    "about.builtWith.title": "技术栈",
+    "about.builtWith.body": "{list}。",
+} as const;

@@ -1,18 +1,18 @@
 .command-palette__list {
     list-style: none;
-    margin: 12px 0 0;
+    margin: var(--spacingVerticalM) 0 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--spacingVerticalXXS);
 }
 
 .command-palette__item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 6px;
+    gap: var(--spacingHorizontalS);
+    padding: var(--spacingVerticalS) var(--spacingHorizontalMNudge);
+    border-radius: var(--borderRadiusMedium);
     cursor: pointer;
     color: var(--colorNeutralForeground1);
     min-width: 0;
@@ -24,9 +24,16 @@
     flex: none;
 }
 
-.command-palette__item > span {
+.command-palette__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacingVerticalXXS);
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.command-palette__detail {
+    color: var(--colorNeutralForeground3);
 }
 
 .command-palette__item--active {
@@ -34,7 +41,7 @@
 }
 
 .command-palette__empty {
-    margin: 12px 2px 0;
+    margin: var(--spacingVerticalM) var(--spacingHorizontalXS) 0;
     color: var(--colorNeutralForeground3);
     overflow-wrap: anywhere;
 }

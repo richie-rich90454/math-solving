@@ -50,7 +50,7 @@ test.describe("app shell", () => {
     test("keeps the bottom tabs usable on a narrow phone", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto("/solve");
-        const tabs = page.getByRole("tab");
+        const tabs = page.locator(".bottom-tabs").getByRole("link");
         await expect(tabs.first()).toBeVisible();
         const count = await tabs.count();
         expect(count).toBeGreaterThan(1);
@@ -59,7 +59,7 @@ test.describe("app shell", () => {
             await tabs.nth(index).scrollIntoViewIfNeeded();
             await expect(tabs.nth(index)).toBeVisible();
         }
-        await page.getByRole("tab", { name: "Tools" }).click();
+        await page.locator(".bottom-tabs").getByRole("link", { name: "Tools" }).click();
         await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
     });
 
@@ -69,7 +69,7 @@ test.describe("app shell", () => {
         const main = page.locator(".app-main");
         await main.evaluate((element) => element.scrollTo(0, 600));
         expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-        await page.getByRole("tab", { name: "Tools" }).click();
+        await page.locator(".sidebar").getByRole("link", { name: "Tools" }).click();
         await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(0);
     });
 
@@ -81,6 +81,19 @@ test.describe("app shell", () => {
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(/\/formulas$/);
         await expect(page.getByRole("heading", { name: "Formulas", exact: true })).toBeVisible();
+    });
+
+    test("evaluates arithmetic and unit conversions in the command palette", async ({ page }) => {
+        await page.goto("/solve");
+        await page.getByLabel("Math expression").waitFor();
+        await page.keyboard.press("Control+k");
+        const input = page.getByPlaceholder("Jump to a page");
+
+        await input.fill("2 + 3 * 4");
+        await expect(page.getByRole("option", { name: /2 \+ 3 \* 4 = 14/ })).toBeVisible();
+
+        await input.fill("1 km in m");
+        await expect(page.getByRole("option", { name: /1 km in m = 1,?000 m/ })).toBeVisible();
     });
 
     test("changes the text size", async ({ page }) => {
@@ -123,8 +136,11 @@ test.describe("app shell", () => {
             buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
         });
 
+        const recognized = page.getByRole("textbox", { name: "Recognized text" });
+        await expect(recognized).not.toHaveValue("", { timeout: 90_000 });
+        await page.getByRole("button", { name: "Insert", exact: true }).click();
         await expect
-            .poll(() => page.getByLabel("Math expression").inputValue(), { timeout: 90_000 })
+            .poll(() => page.getByLabel("Math expression").inputValue(), { timeout: 30_000 })
             .not.toBe("");
     });
 });

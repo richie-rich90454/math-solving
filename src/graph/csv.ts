@@ -16,16 +16,18 @@ function splitRows(text: string): string[][] {
     let cell = "";
     let quoted = false;
     const endCell = (): void => {
-        if (cell !== "") row.push(cell);
+        // Empty cells are kept so columns never shift: in "1,,3" the 3 stays
+        // in the third column.
+        row.push(cell);
         cell = "";
     };
     const endRow = (): void => {
         endCell();
-        if (row.length) rows.push(row);
+        rows.push(row);
         row = [];
     };
     for (let index = 0; index < text.length; index += 1) {
-        const char = text[index] ?? "";
+        const char = text.charAt(index);
         if (quoted) {
             if (char === '"') {
                 if (text[index + 1] === '"') {
@@ -61,14 +63,16 @@ function splitRows(text: string): string[][] {
 export function parseCsv(text: string): CsvResult {
     const points: DataPoint[] = [];
     for (const row of splitRows(text)) {
-        const first = row[0] ?? "";
+        const first = row[0]!.trim();
         if (!first || first.startsWith("#")) continue;
-        if (row.length < 2) continue;
-        const x = Number(row[0]);
-        const y = Number(row[1]);
+        const second = row[1]?.trim() ?? "";
+        // Number("") is 0, so an empty cell must be rejected before converting.
+        if (second === "") continue;
+        const x = Number(first);
+        const y = Number(second);
         if (Number.isFinite(x) && Number.isFinite(y)) points.push({ x, y });
     }
-    return points.length ? { points, error: "" } : { points, error: "No numeric x,y rows found." };
+    return points.length ? { points, error: "" } : { points, error: "graph.csv.empty" };
 }
 
 const escapeCell = (value: string | number): string => {

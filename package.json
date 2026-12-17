@@ -34,6 +34,8 @@
         "@fluentui/react-components": "^9.75.3",
         "@fluentui/react-icons": "^2.0.348",
         "@fontsource/noto-sans": "^5.3.1",
+        "@fontsource/noto-sans-sc": "^5.3.2",
+        "@fontsource/noto-sans-tc": "^5.3.2",
         "algebrite": "^1.4.0",
         "chart.js": "^4.6.3",
         "function-plot": "^1.26.1",
@@ -80,7 +82,17 @@
         {
             "name": "main bundle",
             "path": "dist/assets/index-*.js",
-            "limit": "1400 kB"
+            "limit": "150 kB"
+        },
+        {
+            "name": "React runtime",
+            "path": "dist/assets/react-*.js",
+            "limit": "90 kB"
+        },
+        {
+            "name": "Fluent UI",
+            "path": "dist/assets/fluent-*.js",
+            "limit": "200 kB"
         },
         {
             "name": "solver worker",
@@ -94,7 +106,7 @@
         },
         {
             "name": "MathLive (lazy)",
-            "path": "dist/assets/mathlive.min-*.js",
+            "path": "dist/assets/mathlive-*.js",
             "limit": "820 kB"
         }
     ],

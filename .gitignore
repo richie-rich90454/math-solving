@@ -148,3 +148,9 @@ blob-report/
 # Lighthouse CI
 .lighthouseci/
 
+
+# Coverage output written by ad-hoc runs
+coverage-*/
+
+# Local screenshot scratch space
+tmp-shots/

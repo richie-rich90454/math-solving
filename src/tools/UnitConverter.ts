@@ -61,7 +61,7 @@ const gcd = (a: number, b: number): number => {
         x = y;
         y = t;
     }
-    return x || 1;
+    return x;
 };
 
 export function rat(num: number, den: number): Rational {
@@ -69,22 +69,6 @@ export function rat(num: number, den: number): Rational {
     const sign = den < 0 ? -1 : 1;
     const g = gcd(num, den);
     return { num: (sign * num) / g, den: Math.abs(den) / g };
-}
-
-function exactFromNumber(value: number): Rational | undefined {
-    if (!Number.isFinite(value)) return undefined;
-    const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(value));
-    if (!match) return undefined;
-    const sign = match[1] === "-" ? -1 : 1;
-    const intPart = match[2] ?? "0";
-    const frac = match[3] ?? "";
-    const exp = Number(match[4] ?? "0");
-    let n = sign * Number(intPart + frac);
-    let d = 10 ** frac.length;
-    if (exp >= 0) n *= 10 ** exp;
-    else d *= 10 ** -exp;
-    if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d)) return undefined;
-    return rat(n, d);
 }
 
 function u(
@@ -98,7 +82,7 @@ function u(
     aliases: string[] = [],
     offset?: number,
 ): Unit {
-    const exact = typeof factor === "number" ? exactFromNumber(factor) : factor;
+    const exact = typeof factor === "number" ? undefined : factor;
     const unit: Unit = {
         id,
         name,
@@ -398,7 +382,7 @@ const MASS = category("mass", "Mass", [
         "British",
         "Apothecaries",
         "exotic",
-        rat(3887932, 1_000_000_000),
+        rat(38879346, 10_000_000_000),
         ["dram"],
     ),
     u(
@@ -408,7 +392,7 @@ const MASS = category("mass", "Mass", [
         "British",
         "Apothecaries",
         "exotic",
-        rat(1295980, 1_000_000_000),
+        rat(12959782, 10_000_000_000),
     ),
 
     // Russian
@@ -419,7 +403,7 @@ const MASS = category("mass", "Mass", [
         "Russian",
         "Russian Empire",
         "exotic",
-        rat(444349, 10_000_000_000),
+        rat(444375, 10_000_000_000),
     ),
     u(
         "ru-zolotnik",
@@ -559,7 +543,7 @@ const MASS = category("mass", "Mass", [
         "Scandinavian",
         "Sweden",
         "exotic",
-        rat(6801224, 1_000_000),
+        rat(6801216, 1_000_000),
     ),
 
     // Indian
@@ -593,7 +577,7 @@ const AREA = category("area", "Area", [
     ]),
     u("sqin", "Square inch", "in²", "Imperial", "1300", "archaic", rat(64516, 100_000_000)),
     u("sqyd", "Square yard", "yd²", "Imperial", "1300", "archaic", rat(83612736, 100_000_000)),
-    u("sqmi", "Square mile", "mi²", "Imperial", "1593", "archaic", rat(258998811, 100)),
+    u("sqmi", "Square mile", "mi²", "Imperial", "1593", "archaic", rat(2589988110336, 1_000_000)),
     u("rood", "Rood", "rood", "British", "Medieval", "exotic", rat(10117141056, 10_000_000)),
 
     // Russian
@@ -923,7 +907,7 @@ const SPEED = category("speed", "Speed", [
         "British",
         "Medieval",
         "exotic",
-        rat(1, 6012),
+        rat(1397, 8_400_000),
     ),
 ]);
 
@@ -1013,7 +997,7 @@ const ENERGY = category("energy", "Energy", [
         "British",
         "1850",
         "archaic",
-        rat(105505585262, 100_000),
+        rat(105505585262, 100_000_000),
     ),
     u("therm", "Therm", "therm", "US", "1900", "exotic", rat(105505585262, 1000)),
     u("erg", "Erg", "erg", "SI", "1873", "archaic", rat(1, 10_000_000)),
@@ -1147,11 +1131,44 @@ export const UNIT_SYSTEMS: UnitSystem[] = [
     "Egyptian",
 ];
 
+interface CategoryIndex {
+    byId: Map<string, Unit>;
+    bySymbol: Map<string, Unit>;
+    byLookup: Map<string, Unit>;
+    searchText: Map<string, string>;
+}
+
+// Built once per category object: unit tables never change at runtime, so the
+// linear scans in findUnit/matchesUnitQuery collapse to map lookups.
+const categoryIndexes = new WeakMap<UnitCategory, CategoryIndex>();
+
+function indexOf(category: UnitCategory): CategoryIndex {
+    let index = categoryIndexes.get(category);
+    if (index) return index;
+    const byId = new Map<string, Unit>();
+    const bySymbol = new Map<string, Unit>();
+    const byLookup = new Map<string, Unit>();
+    const searchText = new Map<string, string>();
+    for (const unit of category.units) {
+        byId.set(unit.id, unit);
+        if (!bySymbol.has(unit.symbol)) bySymbol.set(unit.symbol, unit);
+        for (const key of [unit.id, unit.symbol, unit.name, ...unit.aliases]) {
+            const normalized = key.toLowerCase();
+            if (!byLookup.has(normalized)) byLookup.set(normalized, unit);
+        }
+        searchText.set(
+            unit.id,
+            [unit.name, unit.symbol, unit.id, ...unit.aliases].join(" ").toLowerCase(),
+        );
+    }
+    index = { byId, bySymbol, byLookup, searchText };
+    categoryIndexes.set(category, index);
+    return index;
+}
+
 export function findUnit(category: UnitCategory, idOrSymbol: string): Unit | undefined {
-    return (
-        category.units.find((unit) => unit.id === idOrSymbol) ??
-        category.units.find((unit) => unit.symbol === idOrSymbol)
-    );
+    const index = indexOf(category);
+    return index.byId.get(idOrSymbol) ?? index.bySymbol.get(idOrSymbol);
 }
 
 export function toBase(unit: Unit, value: number): number {
@@ -1198,12 +1215,93 @@ export function convertMany(
 export function matchesUnitQuery(unit: Unit, query: string): boolean {
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    return (
-        unit.name.toLowerCase().includes(q) ||
-        unit.symbol.toLowerCase().includes(q) ||
-        unit.id.toLowerCase().includes(q) ||
-        unit.aliases.some((alias) => alias.toLowerCase().includes(q))
+    const category = UNIT_CATEGORIES.find((candidate) =>
+        candidate.units.some((candidateUnit) => candidateUnit.id === unit.id),
     );
+    const text = category ? indexOf(category).searchText.get(unit.id) : undefined;
+    const haystack =
+        text ?? [unit.name, unit.symbol, unit.id, ...unit.aliases].join(" ").toLowerCase();
+    return haystack.includes(q);
+}
+
+export interface UnitArithmeticResult {
+    value: number;
+    category: UnitCategory;
+    target: Unit;
+    /** One line per input term explaining the conversion that was summed. */
+    steps: string[];
+}
+
+function findUnitAnywhere(token: string): { category: UnitCategory; unit: Unit } | undefined {
+    const normalized = token.trim().toLowerCase();
+    const firstMatch = (
+        predicate: (unit: Unit) => boolean,
+    ): { category: UnitCategory; unit: Unit } | undefined => {
+        for (const category of UNIT_CATEGORIES) {
+            const unit = category.units.find(predicate);
+            if (unit) return { category, unit };
+        }
+        return undefined;
+    };
+    // Exact ids win over symbols, and both win over names and aliases: "mil"
+    // is the NATO angle unit, not the Scandinavian length unit or thou.
+    const byId = firstMatch((unit) => unit.id.toLowerCase() === normalized);
+    if (byId) return byId;
+    const bySymbol = firstMatch((unit) => unit.symbol.toLowerCase() === normalized);
+    if (bySymbol) return bySymbol;
+    for (const category of UNIT_CATEGORIES) {
+        const unit = indexOf(category).byLookup.get(normalized);
+        if (unit) return { category, unit };
+    }
+    return undefined;
+}
+
+/**
+ * Evaluates a unit expression such as "5 km + 300 m in miles".
+ *
+ * Every term is converted into the target unit and summed. All units must
+ * belong to one category; mixing them is an error rather than a silent guess.
+ */
+export function evaluateUnitExpression(expression: string): UnitArithmeticResult {
+    const text = expression.trim();
+    const split = /^(.*\S)\s+in\s+(\S+)$/i.exec(text);
+    if (!split) throw new Error('Write an expression like "5 km + 300 m in miles".');
+    const [, body, targetToken] = split as unknown as [string, string, string];
+
+    const target = findUnitAnywhere(targetToken);
+    if (!target) throw new Error(`Unknown unit "${targetToken}".`);
+
+    // The exponent's sign stays inside its number ("1e-3 km" is one term).
+    const tokens = body.match(/[+-]?\s*(?:\d*\.?\d+(?:[eE][-+]?\d+)?)?\s*[^+-]+/g);
+    if (!tokens || tokens.length === 0) throw new Error("Enter at least one quantity.");
+
+    const steps: string[] = [];
+    let total = 0;
+    let category = target.category;
+    for (const raw of tokens) {
+        const term = raw.trim();
+        const match = /^([+-]?)\s*(\d*\.?\d+(?:[eE][-+]?\d+)?)?\s*(.+)$/.exec(term)!;
+        const sign = match[1] === "-" ? -1 : 1;
+        const amount = match[2] === undefined ? 1 : Number(match[2]);
+        const unitToken = match[3]!.trim();
+        if (!Number.isFinite(amount)) throw new Error(`Could not read the number in "${term}".`);
+
+        const found = findUnitAnywhere(unitToken);
+        if (!found) throw new Error(`Unknown unit "${unitToken}".`);
+        if (found.category.id !== target.category.id) {
+            throw new Error(
+                `Cannot mix ${found.category.name} and ${target.category.name}. Use units of one category.`,
+            );
+        }
+        category = found.category;
+        const converted = convertValue(category, found.unit.id, target.unit.id, amount) * sign;
+        total += converted;
+        steps.push(
+            `${sign < 0 ? "-" : "+"}${amount} ${found.unit.symbol} = ${converted} ${target.unit.symbol}`,
+        );
+    }
+    steps.push(`Total = ${total} ${target.unit.symbol}`);
+    return { value: total, category, target: target.unit, steps };
 }
 
 export class UnitConverter {

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { localePath, splitLocalePath } from "../../i18n/path.js";
+import type { Locale } from "../../i18n/types.js";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -14,25 +16,49 @@ export function normalizePath(pathname: string, base: string = BASE): string {
     return path === "/" ? "/solve" : path;
 }
 
+/**
+ * Resolves the current location into the app path (without locale prefix),
+ * the active locale and the href builder used for navigation.
+ */
+export function resolveLocation(
+    pathname: string,
+    base: string = BASE,
+): {
+    path: string;
+    locale: Locale;
+    appPath: string;
+} {
+    const normalized = normalizePath(pathname, base);
+    const { locale, path } = splitLocalePath(normalized);
+    return { path, locale, appPath: normalized };
+}
+
 function toHref(path: string): string {
     return `${BASE.replace(/\/$/, "")}${path}`;
 }
 
-export function usePathRoute(): { path: string; navigate: (path: string) => void } {
-    const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+export function usePathRoute(): {
+    path: string;
+    locale: Locale;
+    navigate: (path: string) => void;
+} {
+    const [state, setState] = useState(() => resolveLocation(window.location.pathname));
 
     useEffect(() => {
-        const onChange = () => setPath(normalizePath(window.location.pathname));
+        const onChange = () => setState(resolveLocation(window.location.pathname));
         window.addEventListener("popstate", onChange);
         return () => window.removeEventListener("popstate", onChange);
     }, []);
 
     const navigate = useCallback((next: string) => {
-        const href = toHref(next);
+        // Keep whatever locale prefix the current URL has.
+        const current = resolveLocation(window.location.pathname);
+        const target = localePath(current.locale, next);
+        const href = toHref(target);
         if (`${window.location.pathname}${window.location.search}` === href) return;
         window.history.pushState(null, "", href);
-        setPath(normalizePath(next));
+        setState(resolveLocation(target));
     }, []);
 
-    return { path, navigate };
+    return { path: state.path, locale: state.locale, navigate };
 }

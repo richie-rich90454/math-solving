@@ -1,23 +1,28 @@
 import { useRef, useState } from "react";
 import {
     Button,
-    Card,
+    Dialog,
+    DialogActions,
+    DialogBody,
+    DialogContent,
+    DialogSurface,
+    DialogTitle,
+    Dropdown,
     MessageBar,
     MessageBarBody,
+    Option,
     Radio,
     RadioGroup,
     Switch,
     Text,
 } from "@fluentui/react-components";
-import { APP_DB_STORES, getAppDb } from "../../storage/appDb.js";
+import { getAppDb } from "../../storage/appDb.js";
 import type { StorageBackend } from "../../storage/IndexedDBManager.js";
-import {
-    exportSnapshot,
-    importSnapshot,
-    parseSnapshot,
-    serializeSnapshot,
-} from "../../storage/snapshot.js";
-import type { FontSize } from "../hooks/usePreferences.js";
+import { APP_STORAGE_KEYS, eraseAllData } from "../../storage/erase.js";
+import { exportSnapshot, importSnapshot, parseSnapshot } from "../../storage/snapshot.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
+import { DEFAULT_LOCALE, isLocale, LOCALES, LOCALE_LABELS, type Locale } from "../../i18n/types.js";
+import { isFontSize, resetPreferences, type FontSize } from "../hooks/usePreferences.js";
 import type { ThemeMode } from "../ThemeManager.js";
 import "../styles/settings.css";
 
@@ -27,10 +32,14 @@ export const FONT_SIZES: { value: FontSize; label: string }[] = [
     { value: 18, label: "Large" },
 ];
 
-const DEFAULT_FONT_SIZE: FontSize = 16;
+const SIZE_KEYS: Record<FontSize, string> = {
+    14: "small",
+    16: "medium",
+    18: "large",
+};
 
 /**
- * Dispatched on `window` after "Clear local data" has emptied the local
+ * Dispatched on `window` after "Erase all local data" has emptied the local
  * database. Consumers that keep history or preferences in memory should
  * listen for it and reload their state from storage:
  *
@@ -43,10 +52,6 @@ interface Status {
     message: string;
 }
 
-function isFontSize(value: number): value is FontSize {
-    return value === 14 || value === 16 || value === 18;
-}
-
 function downloadJson(filename: string, json: string): void {
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
     const anchor = document.createElement("a");
@@ -57,6 +62,37 @@ function downloadJson(filename: string, json: string): void {
     anchor.remove();
     // Revoking synchronously cancels the download in some browsers.
     setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function readLocalStorage(): [string, string][] {
+    try {
+        return Object.entries(localStorage);
+    } catch {
+        return [];
+    }
+}
+
+/** Restores only keys the app owns and reports which ones were applied. */
+function restoreLocalStorage(value: unknown): Map<string, string> {
+    const restored = new Map<string, string>();
+    if (!Array.isArray(value)) return restored;
+    try {
+        for (const entry of value) {
+            if (
+                Array.isArray(entry) &&
+                entry.length === 2 &&
+                typeof entry[0] === "string" &&
+                typeof entry[1] === "string" &&
+                (APP_STORAGE_KEYS as readonly string[]).includes(entry[0])
+            ) {
+                localStorage.setItem(entry[0], entry[1]);
+                restored.set(entry[0], entry[1]);
+            }
+        }
+    } catch {
+        // Storage can be unavailable; the imported database records still apply.
+    }
+    return restored;
 }
 
 export interface SettingsContentProps {
@@ -74,6 +110,7 @@ export function SettingsContent({
     onFontSize,
     db,
 }: SettingsContentProps): React.ReactElement {
+    const { locale, setLocale, t } = useI18n();
     const fileInput = useRef<HTMLInputElement>(null);
     const [confirmClear, setConfirmClear] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -88,18 +125,33 @@ export function SettingsContent({
         } catch (error) {
             setStatus({
                 intent: "error",
-                message: error instanceof Error ? error.message : "Something went wrong.",
+                message: error instanceof Error ? error.message : t("shell.settings.failed"),
             });
         } finally {
             setBusy(false);
         }
     };
 
+    // Restored keys only matter to the live app through the state they feed.
+    const applyRestored = (restored: Map<string, string>): void => {
+        const savedTheme = restored.get("kalveriel-theme") ?? restored.get("openmathsolver-theme");
+        if ((savedTheme === "light" || savedTheme === "dark") && savedTheme !== theme) {
+            onToggleTheme();
+        }
+        const savedFont = Number(
+            restored.get("kalveriel-font-size") ?? restored.get("openmathsolver-font-size"),
+        );
+        if (isFontSize(savedFont) && savedFont !== fontSize) onFontSize(savedFont);
+        const savedLocale = restored.get("kalveriel-locale");
+        if (isLocale(savedLocale) && savedLocale !== locale) setLocale(savedLocale);
+    };
+
     const handleExport = (): void => {
         void run(async () => {
-            const json = serializeSnapshot(await exportSnapshot(backend()));
-            downloadJson("kalveriel-snapshot.json", json);
-            return { intent: "success", message: "Snapshot exported." };
+            const snapshot = await exportSnapshot(backend());
+            const backup = { ...snapshot, localStorage: readLocalStorage() };
+            downloadJson("kalveriel-snapshot.json", JSON.stringify(backup, null, 2));
+            return { intent: "success", message: t("shell.settings.exported") };
         });
     };
 
@@ -111,74 +163,104 @@ export function SettingsContent({
             if (!parsed.ok) return { intent: "error", message: parsed.errors.join(" ") };
             const result = await importSnapshot(backend(), text);
             if (!result.ok) return { intent: "error", message: result.errors.join(" ") };
+            const raw: { localStorage?: unknown } = JSON.parse(text);
+            applyRestored(restoreLocalStorage(raw.localStorage));
             const { history, sessions, preferences } = result.stats;
             const added = history.added + sessions.added + preferences.added;
             const updated = history.updated + sessions.updated + preferences.updated;
+            const imported = t("shell.settings.imported", { added, updated });
             return {
                 intent: "success",
-                message: `Imported ${added} new and ${updated} updated records.`,
+                message: result.warnings.length
+                    ? `${imported} ${result.warnings.join(" ")}`
+                    : imported,
             };
         });
     };
 
-    const handleClear = (): void => {
+    const handleErase = (): void => {
         setConfirmClear(false);
         void run(async () => {
-            const target = backend();
-            await Promise.all(APP_DB_STORES.map((store) => target.clear(store)));
-            // In-memory copies are stale now: reset the preferences this view
-            // owns and let the rest of the app refresh from the event.
-            onFontSize(DEFAULT_FONT_SIZE);
-            if (theme !== "light") onToggleTheme();
+            await eraseAllData({ db: backend() });
+            // In-memory copies are stale now: reset them without writing the
+            // cleared values back to storage, then let consumers refresh.
+            resetPreferences();
+            setLocale(DEFAULT_LOCALE);
             window.dispatchEvent(new CustomEvent(DATA_CLEARED_EVENT));
-            return { intent: "success", message: "Local data cleared." };
+            return { intent: "success", message: t("shell.settings.erased") };
         });
     };
 
     return (
         <>
-            <section className="settings__section" aria-label="Appearance">
+            <section className="settings__section" aria-label={t("shell.settings.languageAria")}>
                 <Text as="h3" className="settings__heading">
-                    Appearance
+                    {t("shell.settings.language")}
                 </Text>
-                <Switch label="Dark theme" checked={theme === "dark"} onChange={onToggleTheme} />
+                <Dropdown
+                    aria-label={t("shell.settings.language")}
+                    value={LOCALE_LABELS[locale]}
+                    selectedOptions={[locale]}
+                    onOptionSelect={(_, data) => {
+                        setLocale(data.optionValue as Locale);
+                    }}
+                >
+                    {LOCALES.map((item) => (
+                        <Option key={item} value={item}>
+                            {LOCALE_LABELS[item]}
+                        </Option>
+                    ))}
+                </Dropdown>
+            </section>
+            <section className="settings__section" aria-label={t("shell.settings.appearance")}>
+                <Text as="h3" className="settings__heading">
+                    {t("shell.settings.appearance")}
+                </Text>
+                <Switch
+                    label={t("shell.settings.darkTheme")}
+                    checked={theme === "dark"}
+                    onChange={onToggleTheme}
+                />
                 <RadioGroup
-                    aria-label="Text size"
+                    aria-label={t("shell.settings.textSize")}
                     value={String(fontSize)}
                     onChange={(_, data) => {
-                        const next = Number(data.value);
-                        if (isFontSize(next)) onFontSize(next);
+                        onFontSize(Number(data.value) as FontSize);
                     }}
                 >
                     {FONT_SIZES.map((size) => (
-                        <Radio key={size.value} value={String(size.value)} label={size.label} />
+                        <Radio
+                            key={size.value}
+                            value={String(size.value)}
+                            label={t(`shell.theme.size.${SIZE_KEYS[size.value]}`)}
+                        />
                     ))}
                 </RadioGroup>
             </section>
-            <section className="settings__section" aria-label="Data">
+            <section className="settings__section" aria-label={t("shell.settings.data")}>
                 <Text as="h3" className="settings__heading">
-                    Data
+                    {t("shell.settings.data")}
                 </Text>
                 <div className="settings__actions">
                     <Button onClick={handleExport} disabled={busy}>
-                        Export snapshot
+                        {t("shell.settings.export")}
                     </Button>
                     <Button onClick={() => fileInput.current?.click()} disabled={busy}>
-                        Import snapshot
+                        {t("shell.settings.import")}
                     </Button>
                     <Button
                         appearance="subtle"
                         onClick={() => setConfirmClear(true)}
                         disabled={busy}
                     >
-                        Clear local data
+                        {t("shell.settings.clear")}
                     </Button>
                 </div>
                 <input
                     ref={fileInput}
                     type="file"
                     accept="application/json,.json"
-                    aria-label="Snapshot file"
+                    aria-label={t("shell.settings.snapshotFile")}
                     className="settings__file"
                     onChange={(event) => {
                         handleImport(event.target.files?.[0]);
@@ -193,27 +275,24 @@ export function SettingsContent({
                         <MessageBarBody>{status.message}</MessageBarBody>
                     </MessageBar>
                 ) : null}
-                {confirmClear ? (
-                    <Card
-                        appearance="filled-alternative"
-                        role="alertdialog"
-                        aria-label="Clear local data?"
-                        style={{ gap: 8 }}
-                    >
-                        <Text weight="semibold">Clear local data?</Text>
-                        <Text>
-                            This deletes saved history, practice sessions and preferences from this
-                            device. It cannot be undone.
-                        </Text>
-                        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                            <Button onClick={() => setConfirmClear(false)}>Cancel</Button>
-                            <Button appearance="primary" onClick={handleClear}>
-                                Clear data
-                            </Button>
-                        </div>
-                    </Card>
-                ) : null}
             </section>
+
+            <Dialog open={confirmClear} onOpenChange={(_, data) => setConfirmClear(data.open)}>
+                <DialogSurface aria-label={t("shell.settings.erase.aria")}>
+                    <DialogBody>
+                        <DialogTitle>{t("shell.settings.erase.title")}</DialogTitle>
+                        <DialogContent>{t("shell.settings.erase.body")}</DialogContent>
+                        <DialogActions>
+                            <Button appearance="secondary" onClick={() => setConfirmClear(false)}>
+                                {t("shell.settings.erase.cancel")}
+                            </Button>
+                            <Button appearance="primary" onClick={handleErase}>
+                                {t("shell.settings.erase.confirm")}
+                            </Button>
+                        </DialogActions>
+                    </DialogBody>
+                </DialogSurface>
+            </Dialog>
         </>
     );
 }

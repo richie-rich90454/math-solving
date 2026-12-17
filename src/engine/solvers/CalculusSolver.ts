@@ -3,6 +3,11 @@ import { toLatex } from "../latex.js";
 import type { SolverResult, SolutionStep } from "../../types/index.js";
 
 export class CalculusSolver {
+    // The CAS is the expensive tail of every unsupported derivative/integral,
+    // and the same subexpression is often differentiated more than once
+    // (e.g. inside a sum), so memoize its answers.
+    #casCache = new Map<string, { expr: string; latex: string } | null>();
+
     solve(expression: string): SolverResult {
         const steps: SolutionStep[] = [];
         const e = expression.toLowerCase().replace(/\s+/g, "");
@@ -27,8 +32,8 @@ export class CalculusSolver {
                 .replace(/integral(\s*of)?|integrate|\u222b/gi, "")
                 .replace(/\s+/g, "");
             const r = this.#integrateWithFallback(fn);
-            result = `${r.expr} + C`;
-            resultLatex = `${r.latex} + C`;
+            result = r.expr ? `${r.expr} + C` : "C";
+            resultLatex = r.latex ? `${r.latex} + C` : "C";
             steps.push({
                 index: 0,
                 description: `Integrate ${fn}`,
@@ -36,13 +41,13 @@ export class CalculusSolver {
                 latex: resultLatex,
             });
         } else {
-            resultLatex = "\\text{Use d/dx, integral, or limit}";
+            resultLatex = "\\text{Use d/dx or integral}";
         }
 
         return {
             expression,
             latex: toLatex(expression),
-            resultLatex: resultLatex || toLatex(expression),
+            resultLatex,
             steps,
             raw: result,
         };
@@ -58,6 +63,7 @@ export class CalculusSolver {
             const exp = parseInt(powMatch[2]!);
             const nc = coeff * exp,
                 ne = exp - 1;
+            if (nc === 0) return { expr: "0", latex: "0" };
             if (ne === 0) return { expr: String(nc), latex: String(nc) };
             if (ne === 1) return { expr: `${nc}x`, latex: `${nc}x` };
             return { expr: `${nc}x^${ne}`, latex: `${nc}x^{${ne}}` };
@@ -65,7 +71,7 @@ export class CalculusSolver {
 
         const linMatch = fn.match(/^(\d*\.?\d*)x$/i);
         if (linMatch) {
-            const c = parseFloat(linMatch[1] || "1") || 1;
+            const c = parseFloat(linMatch[1]!) || 1;
             return { expr: String(c), latex: String(c) };
         }
 
@@ -92,21 +98,12 @@ export class CalculusSolver {
             const innerNum = parseFloat(inner.expr);
             if (!isNaN(innerNum))
                 return { expr: String(c * innerNum), latex: String(c * innerNum) };
-            const m = inner.expr.match(/^(\d+)\*?x\^?(\d*)$/);
-            if (m) {
-                const ic = parseFloat(m[1]!);
-                const ie = m[2] ? parseInt(m[2]) : 1;
-                const nc = c * ic;
-                if (ie === 1) return { expr: `${nc}x`, latex: `${nc}x` };
-                return { expr: `${nc}x^${ie}`, latex: `${nc}x^{${ie}}` };
-            }
             const negative = inner.expr.startsWith("-");
             const rest = negative ? inner.expr.slice(1) : inner.expr;
             const restLatex = negative ? inner.latex.replace(/^-/, "") : inner.latex;
-            const separator = /^\d/.test(restLatex) ? " \\cdot " : "";
             return {
                 expr: `${negative ? "-" : ""}${c}*${rest}`,
-                latex: `${negative ? "-" : ""}${c}${separator}${restLatex}`,
+                latex: `${negative ? "-" : ""}${c}${restLatex}`,
             };
         }
 
@@ -114,6 +111,7 @@ export class CalculusSolver {
     }
 
     #integrate(fn: string): { expr: string; latex: string } {
+        if (fn === "0") return { expr: "", latex: "" };
         if (/^\d+(\.\d+)?$/.test(fn)) return { expr: `${fn}x`, latex: `${fn}x` };
         if (fn === "x") return { expr: "x^2/2", latex: "\\frac{x^{2}}{2}" };
 
@@ -128,7 +126,7 @@ export class CalculusSolver {
 
         const lm = fn.match(/^(\d*\.?\d*)x$/i);
         if (lm) {
-            const c = parseFloat(lm[1] || "1") || 1;
+            const c = parseFloat(lm[1]!) || 1;
             return { expr: `${c / 2}x^2`, latex: `\\frac{${c}}{2}x^{2}` };
         }
 
@@ -250,14 +248,21 @@ export class CalculusSolver {
     }
 
     #cas(kind: "d" | "integral", fn: string): { expr: string; latex: string } | null {
+        const key = `${kind}:${fn}`;
+        const cached = this.#casCache.get(key);
+        if (cached !== undefined) return cached;
+        let result: { expr: string; latex: string } | null = null;
         try {
             const cmd = kind === "d" ? `d(${fn},x)` : `integral(${fn},x)`;
             const raw = String(Algebrite.run(cmd));
-            if (!raw || raw.startsWith("Stop") || raw === "nil") return null;
-            const expr = raw.replace(/\s+/g, "").replace(/\*/g, "");
-            return { expr, latex: toLatex(expr) };
+            if (raw && !raw.startsWith("Stop") && raw !== "nil") {
+                const expr = raw.replace(/\s+/g, "").replace(/\*/g, "");
+                result = { expr, latex: toLatex(expr) };
+            }
         } catch {
-            return null;
+            result = null;
         }
+        if (this.#casCache.size < 512) this.#casCache.set(key, result);
+        return result;
     }
 }

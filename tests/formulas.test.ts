@@ -4,12 +4,17 @@ import {
     FORMULAS,
     FORMULA_CATEGORIES,
     formulaSubcategories,
+    formulasByCategory,
     getFormula,
     latexToPlainText,
+    matchesFormulaQuery,
     migrateFormulaId,
+    relatedFormulas,
     searchFormulas,
     splitCondition,
 } from "../src/formulas/index.js";
+import type { FormulaCategory } from "../src/formulas/index.js";
+import { buildFormulaIndex, memoize } from "../src/formulas/search.js";
 
 const GREEK_LATEX: Record<string, string[]> = {
     α: ["\\alpha"],
@@ -283,6 +288,68 @@ describe("formula helpers", () => {
         expect(damping.length).toBeGreaterThan(0);
         for (const entry of damping) expect(entry.unit, entry.id).toBe("N·s/m");
     });
+
+    it("returns no formulas for a category outside the catalog", () => {
+        expect(formulasByCategory("Nope" as FormulaCategory)).toEqual([]);
+        expect(formulaSubcategories("Nope" as FormulaCategory)).toEqual([]);
+    });
+
+    it("finds no related formulas for a subcategory outside the catalog", () => {
+        const foreign = { ...FORMULAS[0]!, id: "foreign.formula", subcategory: "No such group" };
+        expect(relatedFormulas(foreign)).toEqual([]);
+    });
+
+    it("limits related formulas and never repeats the formula itself", () => {
+        const quadratic = getFormula("math.algebra.quadratic")!;
+        const related = relatedFormulas(quadratic, 1);
+        expect(related).toHaveLength(1);
+        expect(related[0]!.id).not.toBe(quadratic.id);
+        expect(related[0]!.category).toBe(quadratic.category);
+    });
+
+    it("skips a formula from another category that shares a subcategory", () => {
+        const bySubcategory = new Map<string, (typeof FORMULAS)[number]>();
+        let crossCategory: (typeof FORMULAS)[number] | undefined;
+        for (const formula of FORMULAS) {
+            const previous = bySubcategory.get(formula.subcategory);
+            if (previous && previous.category !== formula.category) {
+                crossCategory = formula;
+                break;
+            }
+            if (!previous) bySubcategory.set(formula.subcategory, formula);
+        }
+        expect(crossCategory).toBeDefined();
+        const related = relatedFormulas(crossCategory!);
+        expect(related.length).toBeGreaterThan(0);
+        expect(related.every((item) => item.category === crossCategory!.category)).toBe(true);
+    });
+
+    it("matches a single formula through the shared index", () => {
+        const quadratic = getFormula("math.algebra.quadratic")!;
+        expect(matchesFormulaQuery(quadratic, "QUADRATIC")).toBe(true);
+        expect(matchesFormulaQuery(quadratic, "zzzz")).toBe(false);
+        expect(matchesFormulaQuery(quadratic, "  ")).toBe(true);
+    });
+
+    it("indexes search documents and falls back for formulas outside the index", () => {
+        const indexed = buildFormulaIndex([FORMULAS[0]!]);
+        const foreign = { ...FORMULAS[0]!, id: "foreign.formula", name: "Zebra formula" };
+        expect(indexed.matches(foreign, "zebra")).toBe(true);
+        expect(indexed.search("   ")).toHaveLength(1);
+    });
+
+    it("memoizes with a bounded cache", () => {
+        const calls: string[] = [];
+        const compute = memoize((input: string) => {
+            calls.push(input);
+            return input.length;
+        }, 1);
+        expect(compute("a")).toBe(1);
+        expect(compute("a")).toBe(1);
+        expect(compute("bb")).toBe(2);
+        expect(compute("a")).toBe(1);
+        expect(calls).toEqual(["a", "bb", "a"]);
+    });
 });
 
 describe("splitCondition", () => {
@@ -320,5 +387,77 @@ describe("splitCondition", () => {
         expect(splitCondition("Second-order underdamped system")).toEqual([
             { text: "Second-order underdamped system", math: false },
         ]);
+    });
+
+    it("returns no segments for an empty condition", () => {
+        expect(splitCondition("")).toEqual([]);
+    });
+
+    it("grows a math run to the end of the condition", () => {
+        expect(splitCondition("\\alpha x")).toEqual([{ text: "\\alpha x", math: true }]);
+    });
+
+    it("grows a math run back to the start of the condition", () => {
+        expect(splitCondition("x \\alpha")).toEqual([{ text: "x \\alpha", math: true }]);
+    });
+
+    it("merges adjacent math tokens without re-checking them", () => {
+        expect(splitCondition("\\alpha \\beta")).toEqual([
+            { text: "\\alpha", math: true },
+            { text: " ", math: false },
+            { text: "\\beta", math: true },
+        ]);
+    });
+
+    it("stops a math run at a prose word", () => {
+        expect(splitCondition("\\alpha foo")).toEqual([
+            { text: "\\alpha", math: true },
+            { text: " foo", math: false },
+        ]);
+    });
+});
+
+describe("latexToPlainText edge cases", () => {
+    it("drops stray braces and spacing commands", () => {
+        expect(latexToPlainText("a}b&c~d")).toBe("ab c d");
+    });
+
+    it("reads a wrapper command whose argument is not braced", () => {
+        expect(latexToPlainText("\\mathrm x")).toBe("x");
+        expect(latexToPlainText("\\mathrm")).toBe("");
+    });
+
+    it("skips spaces before a fraction argument", () => {
+        expect(latexToPlainText("\\frac {1} {2}")).toBe("1/2");
+    });
+
+    it("reads a wrapper command used as a fraction argument", () => {
+        expect(latexToPlainText("\\frac{\\mathrm{x}}{2}")).toBe("x/2");
+        expect(latexToPlainText("\\frac{\\mathrm}{2}")).toBe("/2");
+        expect(latexToPlainText("\\frac\\mathrm{x}2")).toBe("x/2");
+        expect(latexToPlainText("\\frac\\mathrm 2")).toBe("/2");
+    });
+
+    it("handles a command argument at the end of the input", () => {
+        expect(latexToPlainText("\\frac\\{")).toBe("{/");
+    });
+
+    it("handles a trailing backslash and punctuation escapes", () => {
+        expect(latexToPlainText("\\")).toBe("");
+        expect(latexToPlainText("a\\!b")).toBe("ab");
+        expect(latexToPlainText("a\\,b")).toBe("a b");
+    });
+
+    it("hides an empty superscript", () => {
+        expect(latexToPlainText("x^{}")).toBe("x");
+    });
+
+    it("converts xrightarrow with and without a label", () => {
+        expect(latexToPlainText("\\xrightarrow{go}")).toBe("→[go]");
+        expect(latexToPlainText("\\xrightarrow{}")).toBe("→");
+    });
+
+    it("hides the dot after right", () => {
+        expect(latexToPlainText("\\right. x")).toBe("x");
     });
 });

@@ -34,10 +34,10 @@ export class StatisticsSolver {
         const op = match[1]!.toLowerCase() as Operation;
         if (!OPERATIONS.includes(op)) return fail(`Unknown statistic: ${match[1]}`);
 
-        const values = match[2]!
-            .split(/[,\s]+/)
-            .map((s) => parseFloat(s))
-            .filter((n) => Number.isFinite(n));
+        const tokens = match[2]!.split(/[,\s]+/).filter((token) => token !== "");
+        const values = tokens.map((token) => Number(token));
+        const invalid = tokens.find((token, index) => !Number.isFinite(values[index]));
+        if (invalid !== undefined) return fail(`Invalid number: ${invalid}`);
         if (values.length === 0) return fail("Enter at least one number.");
 
         const sorted = [...values].sort((a, b) => a - b);

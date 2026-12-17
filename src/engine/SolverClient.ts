@@ -57,8 +57,8 @@ export class SolverClient {
         const promise = this.#solve(expression, category, timeoutMs);
         this.#cache.set(key, promise);
         if (this.#cache.size > CACHE_LIMIT) {
-            const oldest = this.#cache.keys().next().value;
-            if (oldest !== undefined) this.#cache.delete(oldest);
+            // A non-empty map always yields a key here.
+            this.#cache.delete(this.#cache.keys().next().value!);
         }
         promise.catch(() => {
             if (this.#cache.get(key) === promise) this.#cache.delete(key);

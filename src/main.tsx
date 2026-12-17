@@ -7,12 +7,21 @@ import "./ui/styles/tokens.css";
 import "./ui/styles/app.css";
 import { App } from "./ui/app/App.js";
 import { readSharedText } from "./ui/lib/useServiceWorkerUpdate.js";
+import { localePath, localePrefix } from "./i18n/path.js";
 
 const shared = readSharedText();
 const sharedProblem = shared ? shared.text || shared.url || shared.title : "";
 if (sharedProblem) {
     const params = new URLSearchParams({ q: sharedProblem });
-    window.history.replaceState(null, "", `${import.meta.env.BASE_URL}solve?${params.toString()}`);
+    // The raw pathname includes the deployment base; strip it before looking
+    // for a locale segment, and keep the locale the user was reading.
+    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const pathname =
+        base && window.location.pathname.startsWith(`${base}/`)
+            ? window.location.pathname.slice(base.length)
+            : window.location.pathname;
+    const target = localePath(localePrefix(pathname) ?? "en", "/solve");
+    window.history.replaceState(null, "", `${base}${target}?${params.toString()}`);
 }
 
 createRoot(document.getElementById("app")!).render(

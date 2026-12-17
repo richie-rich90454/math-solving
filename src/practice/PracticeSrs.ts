@@ -166,12 +166,53 @@ export function dueProblems(now = Date.now()): PracticeProblem[] {
         .map((card) => card.problem);
 }
 
+/** Due cards from an already-loaded state, so the page does not re-read storage. */
+export function dueCards(state: SrsState, now = Date.now()): SrsCard[] {
+    return Object.values(state.cards)
+        .filter((card) => card.dueAt <= now)
+        .sort((a, b) => a.dueAt - b.dueAt);
+}
+
+/** Every card in next-due order, for the study queue. */
+export function reviewQueue(state: SrsState): SrsCard[] {
+    return Object.values(state.cards).sort((a, b) => a.dueAt - b.dueAt);
+}
+
+/**
+ * Queues a problem for review without counting it as an attempt. Used when the
+ * user adds a mistake to their study cards.
+ */
+export function addToStudyCards(problem: PracticeProblem, now = Date.now()): SrsState {
+    const state = loadSrs();
+    const id = cardId(problem);
+    const existing = state.cards[id];
+    state.cards[id] = {
+        id,
+        problem,
+        ease: Math.max(1.3, (existing?.ease ?? 2.5) - 0.2),
+        intervalDays: 0,
+        dueAt: now,
+        lapses: (existing?.lapses ?? 0) + 1,
+        reviews: existing?.reviews ?? 0,
+    };
+    saveSrs(state);
+    return state;
+}
+
 export function dueCount(now = Date.now()): number {
     return Object.values(loadSrs().cards).filter((card) => card.dueAt <= now).length;
 }
 
 export function suggestedDifficulty(categories: SolverCategory[], current: Difficulty): Difficulty {
-    const stats = loadSrs().stats;
+    return suggestedDifficultyFromStats(loadSrs().stats, categories, current);
+}
+
+/** Pure form of {@link suggestedDifficulty} for callers that already hold the SRS state. */
+export function suggestedDifficultyFromStats(
+    stats: SrsState["stats"],
+    categories: SolverCategory[],
+    current: Difficulty,
+): Difficulty {
     let attempts = 0;
     let correct = 0;
     for (const category of categories) {

@@ -14,14 +14,14 @@ function splitRoots(inner: string): string[] {
         if (ch === "(" || ch === "[" || ch === "{") depth++;
         if (ch === ")" || ch === "]" || ch === "}") depth--;
         if (ch === "," && depth === 0) {
-            if (current.trim()) out.push(current.trim());
+            out.push(current);
             current = "";
         } else {
             current += ch;
         }
     }
-    if (current.trim()) out.push(current.trim());
-    return out;
+    out.push(current);
+    return out.map((root) => root.trim()).filter(Boolean);
 }
 
 export class EquationRearranger {
@@ -68,7 +68,7 @@ export class EquationRearranger {
             steps.push(`Result: ${result}`);
             return { result, steps };
         } catch (err) {
-            return fail(err instanceof Error ? err.message : "Could not rearrange the equation.");
+            return fail((err as Error).message);
         }
     }
 }

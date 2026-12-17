@@ -47,10 +47,17 @@
 
 .science-table {
     display: grid;
-    grid-template-columns: repeat(18, minmax(44px, 1fr));
+    grid-template-columns: repeat(18, minmax(0, 1fr));
     grid-template-rows: repeat(9, auto);
     gap: 6px 4px;
-    min-width: 880px;
+    min-width: 0;
+}
+
+.science-table .element-tile {
+    min-width: 0;
+    min-height: 62px;
+    padding: 4px 2px;
+    white-space: normal;
 }
 
 .element-tile {
@@ -97,10 +104,11 @@
 }
 
 .element-tile__name {
-    max-width: 100%;
+    width: 100%;
     font-size: 9px;
-    line-height: 1.1;
+    line-height: 1.15;
     overflow-wrap: anywhere;
+    text-align: center;
 }
 
 .element-tile--placeholder {
@@ -112,44 +120,58 @@
     cursor: default;
 }
 
+/* Element-category accents, declared once and reused by the tiles. */
+:root {
+    --element-accent-alkali-metal: #e45756;
+    --element-accent-alkaline-earth-metal: #f2a541;
+    --element-accent-transition-metal: #b388eb;
+    --element-accent-post-transition-metal: #4c9be8;
+    --element-accent-metalloid: #3fb98a;
+    --element-accent-nonmetal: #7bc96f;
+    --element-accent-halogen: #f2d43c;
+    --element-accent-noble-gas: #d16bd1;
+    --element-accent-lanthanide: #f28cb1;
+    --element-accent-actinide: #b07aa1;
+}
+
 .element-tile--alkali-metal {
-    --element-accent: #e45756;
+    --element-accent: var(--element-accent-alkali-metal);
 }
 
 .element-tile--alkaline-earth-metal {
-    --element-accent: #f2a541;
+    --element-accent: var(--element-accent-alkaline-earth-metal);
 }
 
 .element-tile--transition-metal {
-    --element-accent: #b388eb;
+    --element-accent: var(--element-accent-transition-metal);
 }
 
 .element-tile--post-transition-metal {
-    --element-accent: #4c9be8;
+    --element-accent: var(--element-accent-post-transition-metal);
 }
 
 .element-tile--metalloid {
-    --element-accent: #3fb98a;
+    --element-accent: var(--element-accent-metalloid);
 }
 
 .element-tile--nonmetal {
-    --element-accent: #7bc96f;
+    --element-accent: var(--element-accent-nonmetal);
 }
 
 .element-tile--halogen {
-    --element-accent: #f2d43c;
+    --element-accent: var(--element-accent-halogen);
 }
 
 .element-tile--noble-gas {
-    --element-accent: #d16bd1;
+    --element-accent: var(--element-accent-noble-gas);
 }
 
 .element-tile--lanthanide {
-    --element-accent: #f28cb1;
+    --element-accent: var(--element-accent-lanthanide);
 }
 
 .element-tile--actinide {
-    --element-accent: #b07aa1;
+    --element-accent: var(--element-accent-actinide);
 }
 
 .element-detail {
@@ -311,13 +333,93 @@
     overflow-wrap: anywhere;
 }
 
+/* Periodic trends */
+
+.science-trends {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.science-trend-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.science-trend-row:hover {
+    border-color: var(--colorNeutralStroke2);
+    background: var(--colorNeutralBackground1Hover);
+}
+
+.science-trend-row:focus-visible {
+    outline: 2px solid var(--colorBrandStroke1);
+    outline-offset: 1px;
+}
+
+.science-trend-row[aria-pressed="true"] {
+    border-color: var(--colorBrandStroke1);
+}
+
+.science-trend-row__symbol {
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .science-trend-row {
+        grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    }
+
+    .science-trend-row > :nth-child(n + 4) {
+        display: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .science-table .element-tile__name {
+        display: none;
+    }
+
+    .science-table .element-tile {
+        min-height: 44px;
+    }
+}
+
 @media (max-width: 600px) {
     .science-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .science-table {
-        min-width: 720px;
+        gap: 2px;
+    }
+
+    .science-table .element-tile {
+        min-height: 34px;
+        padding: 1px;
+    }
+
+    .science-table .element-tile__symbol {
+        font-size: 11px;
+    }
+
+    .science-table .element-tile__number {
+        font-size: 8px;
+    }
+
+    .science-table .element-tile--placeholder {
+        font-size: 6px;
     }
 
     .element-detail__symbol {

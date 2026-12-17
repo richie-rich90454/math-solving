@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import "katex/dist/katex.min.css";
 
 type Katex = typeof import("katex").default;
 
@@ -7,8 +6,12 @@ let katex: Katex | null = null;
 let katexPromise: Promise<Katex> | null = null;
 
 function loadKatex(): Promise<Katex> {
-    return (katexPromise ??= import("katex").then(
-        (m) => {
+    return (katexPromise ??= Promise.all([
+        import("katex"),
+        // The stylesheet ships with the renderer, not with the entry CSS.
+        import("katex/dist/katex.min.css"),
+    ]).then(
+        ([m]) => {
             katex = m.default;
             return katex;
         },

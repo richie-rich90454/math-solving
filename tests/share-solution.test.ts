@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { checkWork, decodeShare, encodeShare, shareUrl } from "../src/ui/lib/shareSolution.js";
+import type { SolverEngine } from "../src/engine/SolverEngine.js";
+import {
+    checkWork,
+    decodeShare,
+    decodeSolution,
+    decodeSolutionToken,
+    encodeShare,
+    encodeSolutionToken,
+    shareUrl,
+    solutionShareUrl,
+    type SharedSolution,
+} from "../src/ui/lib/shareSolution.js";
 
 describe("share links", () => {
     it("round-trips an expression and category", () => {
@@ -48,6 +59,45 @@ describe("share links", () => {
     });
 });
 
+describe("solution exchange", () => {
+    const payload: SharedSolution = {
+        q: "x^2 = 4",
+        c: "algebra",
+        r: "x = 2 \\quad x = -2",
+        raw: "2, -2",
+        s: [{ d: "Factor", e: "(x-2)(x+2)=0", l: "(x-2)(x+2)=0" }],
+    };
+
+    it("round-trips a solution token", async () => {
+        const token = await encodeSolutionToken(payload);
+        expect(token.startsWith("c") || token.startsWith("j")).toBe(true);
+        expect(await decodeSolutionToken(token)).toEqual(payload);
+    });
+
+    it("round-trips unicode and long text", async () => {
+        const unicode: SharedSolution = {
+            ...payload,
+            q: "∫₀¹ x² dx − √π",
+            s: [{ d: "Intégrer", e: "x³/3", l: "\\frac{x^{3}}{3}" }],
+        };
+        expect(await decodeSolutionToken(await encodeSolutionToken(unicode))).toEqual(unicode);
+    });
+
+    it("reads the token from a url and rejects malformed ones", async () => {
+        const token = await encodeSolutionToken(payload);
+        expect(await decodeSolution(`?s=${token}`)).toEqual(payload);
+        expect(await decodeSolution("")).toBeNull();
+        expect(await decodeSolutionToken("nope")).toBeNull();
+        expect(await decodeSolutionToken("j!!!!")).toBeNull();
+        expect(await decodeSolutionToken("j" + btoa("{}"))).toBeNull();
+    });
+
+    it("builds a stateless url under the app base path", async () => {
+        const url = await solutionShareUrl(payload, "https://example.com/app/");
+        expect(url.startsWith("https://example.com/app/solve?s=")).toBe(true);
+    });
+});
+
 describe("checkWork", () => {
     it("accepts a correct chain and flags the first wrong line", () => {
         const result = checkWork("2x + 3 = 7", ["2x = 4", "x = 2", "x = 3"]);
@@ -86,5 +136,37 @@ describe("checkWork", () => {
 
     it("accepts every real root of an equation", () => {
         expect(checkWork("x^2 = 4", ["x = 2", "x = -2"]).valid).toBe(true);
+    });
+
+    it("accepts equal expressions that normalize to the same text", () => {
+        const engine = {
+            solve: (expression: string) =>
+                expression === "(2x) - (2*x)"
+                    ? { expression, raw: "", steps: [], error: "cannot" }
+                    : expression === "2x"
+                      ? { expression, raw: "2x", steps: [] }
+                      : { expression, raw: "2X", steps: [] },
+        } as unknown as SolverEngine;
+        expect(checkWork("2*x", ["2x"], engine).checks[0]?.ok).toBe(true);
+    });
+
+    it("exposes reason keys and localizes them with a translator", () => {
+        const translate = (key: string, params?: Record<string, string>): string =>
+            params?.line ? `${key}:${params.line}` : key;
+        const result = checkWork("2x + 3 = 7", ["(x = 2", "x = 5"], undefined, translate);
+        expect(result.checks[0]).toMatchObject({
+            reasonKey: "shell.work.unbalanced",
+            reason: "shell.work.unbalanced",
+        });
+        expect(result.checks[1]).toMatchObject({
+            reasonKey: "shell.work.notSolution",
+            reasonParams: { line: "x = 5" },
+            reason: "shell.work.notSolution:x = 5",
+        });
+        // An engine error has no static key, so it is shown as-is.
+        const engine = {
+            solve: () => ({ raw: "", steps: [], error: "bad syntax" }),
+        } as unknown as SolverEngine;
+        expect(checkWork("2", ["x"], engine, translate).checks[0]?.reason).toBe("bad syntax");
     });
 });

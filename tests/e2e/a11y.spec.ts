@@ -1,7 +1,18 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-for (const path of ["/solve", "/graph", "/practice", "/formulas", "/tools"]) {
+for (const path of [
+    "/solve",
+    "/graph",
+    "/practice",
+    "/formulas",
+    "/tools",
+    "/guide",
+    "/about",
+    "/notebook",
+    "/quadratic-solver",
+    "/de/solve",
+]) {
     test(`${path} has no accessibility violations`, async ({ page }) => {
         // The formulas catalog is large and axe can take a while under load.
         test.setTimeout(90_000);

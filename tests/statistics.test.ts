@@ -75,6 +75,11 @@ describe("Distributions", () => {
         expect(Number.isFinite(poissonPmf(171, 100))).toBe(true);
     });
 
+    it("keeps the poisson pmf finite past lambda = 745", () => {
+        expect(poissonPmf(1000, 1000)).toBeCloseTo(0.0126, 3);
+        expect(poissonPmf(1000, 800)).toBeGreaterThan(0);
+    });
+
     it("poisson cdf sums to one over its support", () => {
         expect(poissonCdf(30, 3)).toBeCloseTo(1, 6);
     });
@@ -84,5 +89,42 @@ describe("Distributions", () => {
         expect(() => binomialPmf(1, 4, 1.5)).toThrow(/Probability/);
         expect(() => binomialPmf(-1, 4, 0.5)).toThrow(/non-negative/);
         expect(() => poissonPmf(1, 0)).toThrow(/Lambda/);
+    });
+
+    it("erf matches high-accuracy reference values", () => {
+        expect(erf(0.5)).toBeCloseTo(0.5204998778130465, 12);
+        expect(erf(2)).toBeCloseTo(0.9953222650189527, 12);
+        expect(erf(-3)).toBeCloseTo(-0.9999779095030014, 10);
+    });
+
+    it("normal cdf matches the z-table", () => {
+        expect(normalCdf(-1)).toBeCloseTo(0.15865525393145707, 10);
+        expect(normalCdf(1)).toBeCloseTo(0.8413447460685429, 10);
+        expect(normalCdf(2.5)).toBeCloseTo(0.9937903346742238, 10);
+    });
+
+    it("binomial cdf matches direct summation", () => {
+        for (const [k, n, p] of [
+            [3, 10, 0.3],
+            [7, 20, 0.5],
+            [0, 5, 0.9],
+            [18, 25, 0.4],
+        ] as const) {
+            let sum = 0;
+            for (let i = 0; i <= k; i++) sum += binomialPmf(i, n, p);
+            expect(binomialCdf(k, n, p)).toBeCloseTo(sum, 10);
+        }
+    });
+
+    it("poisson cdf matches direct summation", () => {
+        for (const [k, lambda] of [
+            [4, 2.5],
+            [10, 7],
+            [0, 0.5],
+        ] as const) {
+            let sum = 0;
+            for (let i = 0; i <= k; i++) sum += poissonPmf(i, lambda);
+            expect(poissonCdf(k, lambda)).toBeCloseTo(sum, 10);
+        }
     });
 });

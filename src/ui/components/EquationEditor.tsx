@@ -4,6 +4,7 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { MathfieldElement } from "mathlive";
 import "mathlive/fonts.css";
 import "../styles/equation-editor.css";
+import { useI18n } from "../../i18n/I18nProvider.js";
 
 declare module "react" {
     // eslint-disable-next-line @typescript-eslint/no-namespace -- JSX augmentation requires the namespace
@@ -123,32 +124,31 @@ function readArgument(latex: string, index: number): { content: string; end: num
         const match = /^\\([a-zA-Z]+|.)/.exec(latex.slice(index));
         if (match) return { content: match[0], end: index + match[0].length };
     }
-    return { content: latex[index] ?? "", end: index + 1 };
+    return { content: latex[index]!, end: index + 1 };
 }
 
 function readDelimiter(latex: string, index: number): { text: string; end: number } {
     if (index >= latex.length) return { text: "", end: index };
     if (latex[index] === "\\") {
         const match = /^\\([a-zA-Z]+|.)/.exec(latex.slice(index));
-        if (match) {
-            const name = match[1] ?? "";
-            const end = index + match[0].length;
-            if (name === "{") return { text: "{", end };
-            if (name === "}") return { text: "}", end };
-            if (name === "langle") return { text: "<", end };
-            if (name === "rangle") return { text: ">", end };
-            if (name === "vert" || name === "lvert" || name === "rvert" || name === "|") {
-                return { text: "|", end };
-            }
-            if (name === "lfloor") return { text: "floor(", end };
-            if (name === "rfloor") return { text: ")", end };
-            if (name === "lceil") return { text: "ceil(", end };
-            if (name === "rceil") return { text: ")", end };
-            if (name === ".") return { text: "", end };
-            return { text: name, end };
+        if (!match) return { text: "\\", end: index + 1 };
+        const name = match[1]!;
+        const end = index + match[0].length;
+        if (name === "{") return { text: "{", end };
+        if (name === "}") return { text: "}", end };
+        if (name === "langle") return { text: "<", end };
+        if (name === "rangle") return { text: ">", end };
+        if (name === "vert" || name === "lvert" || name === "rvert" || name === "|") {
+            return { text: "|", end };
         }
+        if (name === "lfloor") return { text: "floor(", end };
+        if (name === "rfloor") return { text: ")", end };
+        if (name === "lceil") return { text: "ceil(", end };
+        if (name === "rceil") return { text: ")", end };
+        if (name === ".") return { text: "", end };
+        return { text: name, end };
     }
-    const char = latex[index] ?? "";
+    const char = latex[index]!;
     return { text: char === "." ? "" : char, end: index + 1 };
 }
 
@@ -268,14 +268,14 @@ function convert(latex: string): string {
     let out = "";
     let i = 0;
     while (i < latex.length) {
-        const char = latex[i] ?? "";
+        const char = latex[i]!;
         if (char === "\\") {
             const match = /^\\([a-zA-Z]+|.)/.exec(latex.slice(i));
             if (!match) {
                 i++;
                 continue;
             }
-            const name = match[1] ?? "";
+            const name = match[1]!;
             i += match[0].length;
             const result = commandToPlain(name, latex, i);
             out += result.text;
@@ -322,17 +322,34 @@ export function EquationEditor({
     onChange,
     onSolve,
     onClose,
+    initialLatex,
 }: {
     onChange: (plain: string) => void;
     onSolve: () => void;
     onClose: () => void;
+    /** Pasted LaTeX to load into the editor on mount. */
+    initialLatex?: string | undefined;
 }): React.ReactElement {
+    const { t } = useI18n();
     const fieldRef = useRef<MathfieldElement | null>(null);
-    const callbacks = useRef({ onChange, onSolve });
+    const loadedRef = useRef(false);
+    const callbacks = useRef({ onChange, onSolve, initialLatex });
+
+    const applySeed = (latex: string): void => {
+        const field = fieldRef.current!;
+        field.value = latex;
+        callbacks.current.onChange(latexToPlain(field.value));
+    };
 
     useEffect(() => {
-        callbacks.current = { onChange, onSolve };
-    }, [onChange, onSolve]);
+        callbacks.current = { onChange, onSolve, initialLatex };
+    }, [onChange, onSolve, initialLatex]);
+
+    // The seed can also arrive while the editor is already open (another paste).
+    useEffect(() => {
+        if (initialLatex === undefined || !loadedRef.current) return;
+        applySeed(initialLatex);
+    }, [initialLatex]);
 
     useEffect(() => {
         let field: MathfieldElement | null = null;
@@ -343,11 +360,15 @@ export function EquationEditor({
         void import("mathlive")
             .then(() => {
                 if (disposed) return;
-                field = fieldRef.current;
-                if (!field) return;
+                loadedRef.current = true;
+                const element = fieldRef.current!;
+                field = element;
                 handleInput = () => {
-                    callbacks.current.onChange(latexToPlain(field?.value ?? ""));
+                    callbacks.current.onChange(latexToPlain(element.value));
                 };
+                if (callbacks.current.initialLatex) {
+                    applySeed(callbacks.current.initialLatex);
+                }
                 handleKeyDown = (event) => {
                     if (event.key === "Enter" && !event.shiftKey) {
                         event.preventDefault();
@@ -371,18 +392,16 @@ export function EquationEditor({
             <math-field
                 ref={fieldRef}
                 className="equation-editor__field"
-                aria-label="Visual equation editor"
+                aria-label={t("solve.editorLabel")}
             />
             <div className="equation-editor__actions">
-                <span className="equation-editor__hint">
-                    Fractions, roots, powers and integrals convert to plain text.
-                </span>
+                <span className="equation-editor__hint">{t("solve.editorHint")}</span>
                 <div className="equation-editor__buttons">
                     <Button appearance="subtle" size="small" onClick={onClose}>
-                        Close
+                        {t("solve.editorClose")}
                     </Button>
                     <Button appearance="primary" size="small" onClick={onSolve}>
-                        Solve
+                        {t("solve.editorSolve")}
                     </Button>
                 </div>
             </div>

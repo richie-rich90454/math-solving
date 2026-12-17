@@ -1,9 +1,17 @@
-import Algebrite from "algebrite";
 import type { PracticeProblem, PracticeSession } from "../types/index.js";
 import { PracticeStore } from "../storage/PracticeStore.js";
 import { ArithmeticSolver } from "../engine/solvers/ArithmeticSolver.js";
 
 const arithmetic = new ArithmeticSolver();
+
+type Algebrite = typeof import("algebrite").default;
+
+let algebritePromise: Promise<Algebrite> | null = null;
+
+/** The CAS is heavy, so it loads only when a symbolic comparison actually needs it. */
+function loadAlgebrite(): Promise<Algebrite> {
+    return (algebritePromise ??= import("algebrite").then((module) => module.default));
+}
 
 const NO_SOLUTION = /no (real )?solutions?|does not exist|undefined|impossible/;
 
@@ -17,22 +25,22 @@ function clean(s: string): string {
         .replace(/\+c$/, "");
 }
 
+function numericResult(result: { raw: string; error?: string }): number | null {
+    if (result.error) return null;
+    return parseFloat(result.raw);
+}
+
 function evaluate(expr: string): number | null {
     let e = clean(expr);
     if (!e) return null;
     e = e.replace(/√\s*(\d+(?:\.\d+)?)/g, "sqrt($1)");
     for (let i = 0; i < 8 && /sqrt\(/i.test(e); i++) {
-        const next = e.replace(/sqrt\(([^()]*)\)/gi, (_, inner: string) => {
+        e = e.replace(/sqrt\(([^()]*)\)/gi, (_, inner: string) => {
             const v = evaluate(inner);
             return v === null ? "NaN" : String(Math.sqrt(v));
         });
-        if (next === e) break;
-        e = next;
     }
-    const r = arithmetic.solve(e);
-    if (r.error) return null;
-    const n = parseFloat(r.raw);
-    return Number.isFinite(n) ? n : null;
+    return numericResult(arithmetic.solve(e));
 }
 
 function splitAnswers(s: string): string[] {
@@ -146,10 +154,10 @@ export class PracticeSessionManager {
         return this.#currentIndex >= this.#problems.length;
     }
 
-    submitAnswer(answer: string): boolean {
+    async submitAnswer(answer: string): Promise<boolean> {
         const problem = this.#problems[this.#currentIndex];
         if (!problem) return false;
-        const correct = this.#equivalent(answer, problem.answer);
+        const correct = await this.#equivalent(answer, problem.answer);
         this.#answers.push({
             problemId: problem.id,
             correct,
@@ -170,16 +178,22 @@ export class PracticeSessionManager {
     getMistakes(): { problem: PracticeProblem; index: number; answer: string }[] {
         return this.#answers.flatMap((answer) => {
             if (answer.correct) return [];
-            const problem = this.#problems[answer.index];
-            return problem ? [{ problem, index: answer.index + 1, answer: answer.answer }] : [];
+            return [
+                {
+                    problem: this.#problems[answer.index]!,
+                    index: answer.index + 1,
+                    answer: answer.answer,
+                },
+            ];
         });
     }
 
     getResults(): { problem: PracticeProblem; correct: boolean; answer: string }[] {
-        return this.#answers.flatMap((entry) => {
-            const problem = this.#problems[entry.index];
-            return problem ? [{ problem, correct: entry.correct, answer: entry.answer }] : [];
-        });
+        return this.#answers.map((entry) => ({
+            problem: this.#problems[entry.index]!,
+            correct: entry.correct,
+            answer: entry.answer,
+        }));
     }
 
     async finish(): Promise<PracticeSession> {
@@ -197,7 +211,7 @@ export class PracticeSessionManager {
         return session;
     }
 
-    #equivalent(user: string, answer: string): boolean {
+    async #equivalent(user: string, answer: string): Promise<boolean> {
         if (!user.trim()) return false;
         if (NO_SOLUTION.test(user.toLowerCase()) && NO_SOLUTION.test(answer.toLowerCase())) {
             return true;
@@ -212,7 +226,7 @@ export class PracticeSessionManager {
             let matched = false;
             for (let i = 0; i < aParts.length; i++) {
                 if (used.has(i)) continue;
-                if (this.#partMatches(up, aParts[i]!)) {
+                if (await this.#partMatches(up, aParts[i]!)) {
                     used.add(i);
                     matched = true;
                     break;
@@ -223,7 +237,8 @@ export class PracticeSessionManager {
         return true;
     }
 
-    #partMatches(user: string, answer: string): boolean {
+    async #partMatches(user: string, answer: string): Promise<boolean> {
+        // Fast paths first: exact text and plain numbers never touch the CAS.
         if (clean(user) === clean(answer)) return true;
         const un = evaluate(user);
         const an = evaluate(answer);
@@ -233,9 +248,9 @@ export class PracticeSessionManager {
         return this.#symbolicEqual(user, answer);
     }
 
-    #symbolicEqual(user: string, answer: string): boolean {
-        if (!user || !answer) return false;
+    async #symbolicEqual(user: string, answer: string): Promise<boolean> {
         try {
+            const Algebrite = await loadAlgebrite();
             const diff = String(Algebrite.run(`simplify((${user}) - (${answer}))`));
             return diff === "0";
         } catch {

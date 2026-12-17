@@ -4,21 +4,41 @@ const MAJOR_TICKS = [0, 90, 180, 270];
 export function BrandMark(): React.ReactElement {
     return (
         <div className="brand">
-            <svg className="brand__mark" viewBox="0 0 64 64" role="img" aria-label="Kalveriel">
+            <svg className="brand__mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
                 <defs>
                     <linearGradient id="brand-bg" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#18cfcf" />
-                        <stop offset="0.55" stopColor="#00a6a6" />
-                        <stop offset="1" stopColor="#007878" />
+                        <stop offset="0" stopColor="var(--colorBrandBackgroundHover)" />
+                        <stop offset="0.55" stopColor="var(--colorBrandBackground)" />
+                        <stop offset="1" stopColor="var(--colorBrandBackgroundPressed)" />
                     </linearGradient>
                     <radialGradient id="brand-glow" cx="0.5" cy="0.22" r="0.8">
-                        <stop offset="0" stopColor="#ffffff" stopOpacity="0.26" />
-                        <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+                        <stop
+                            offset="0"
+                            stopColor="var(--colorNeutralForegroundOnBrand)"
+                            stopOpacity="0.26"
+                        />
+                        <stop
+                            offset="1"
+                            stopColor="var(--colorNeutralForegroundOnBrand)"
+                            stopOpacity="0"
+                        />
                     </radialGradient>
                     <linearGradient id="brand-rim" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#ffffff" stopOpacity="0.5" />
-                        <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.1" />
-                        <stop offset="1" stopColor="#ffffff" stopOpacity="0.28" />
+                        <stop
+                            offset="0"
+                            stopColor="var(--colorNeutralForegroundOnBrand)"
+                            stopOpacity="0.5"
+                        />
+                        <stop
+                            offset="0.5"
+                            stopColor="var(--colorNeutralForegroundOnBrand)"
+                            stopOpacity="0.1"
+                        />
+                        <stop
+                            offset="1"
+                            stopColor="var(--colorNeutralForegroundOnBrand)"
+                            stopOpacity="0.28"
+                        />
                     </linearGradient>
                 </defs>
 
@@ -30,7 +50,7 @@ export function BrandMark(): React.ReactElement {
                     cy="32"
                     r="23"
                     fill="none"
-                    stroke="#ffffff"
+                    stroke="var(--colorNeutralForegroundOnBrand)"
                     strokeOpacity="0.18"
                     strokeWidth="1"
                 />
@@ -39,12 +59,12 @@ export function BrandMark(): React.ReactElement {
                     cy="32"
                     r="18.5"
                     fill="none"
-                    stroke="#ffffff"
+                    stroke="var(--colorNeutralForegroundOnBrand)"
                     strokeOpacity="0.1"
                     strokeWidth="1"
                 />
 
-                <g stroke="#ffffff" strokeLinecap="round">
+                <g stroke="var(--colorNeutralForegroundOnBrand)" strokeLinecap="round">
                     <g strokeOpacity="0.32" strokeWidth="1">
                         {TICKS.map((angle) => (
                             <line
@@ -73,7 +93,7 @@ export function BrandMark(): React.ReactElement {
 
                 <g
                     fill="none"
-                    stroke="#ffffff"
+                    stroke="var(--colorNeutralForegroundOnBrand)"
                     strokeWidth="5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -83,9 +103,9 @@ export function BrandMark(): React.ReactElement {
                     <path d="M23 32l14 13" />
                 </g>
 
-                <circle cx="40" cy="16.5" r="3.2" fill="#ffffff" />
-                <circle cx="40" cy="47.5" r="3.2" fill="#ffffff" />
-                <circle cx="23" cy="32" r="2" fill="#ffffff" />
+                <circle cx="40" cy="16.5" r="3.2" fill="var(--colorNeutralForegroundOnBrand)" />
+                <circle cx="40" cy="47.5" r="3.2" fill="var(--colorNeutralForegroundOnBrand)" />
+                <circle cx="23" cy="32" r="2" fill="var(--colorNeutralForegroundOnBrand)" />
 
                 <rect
                     x="1"

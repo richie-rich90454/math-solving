@@ -114,6 +114,47 @@
     gap: 4px;
 }
 
+.formula-card__target {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.formula-card__target .fui-Dropdown {
+    min-width: 0;
+    width: 100%;
+}
+
+/* Long variable meanings must wrap inside the dropdown, never be clipped. */
+.formula-card__target .fui-Dropdown__buttonText {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.formula-card__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.formula-card__glossary-title,
+.formula-card__related-title {
+    margin: 0;
+    color: var(--colorNeutralForeground2);
+}
+
+.formula-card__related {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.formula-card__related-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
 .formula-card__plain {
     margin: 0;
     font-family: var(--fontFamilyMonospace);
@@ -220,7 +261,10 @@
     .formulas-toolbar,
     .formula-view-bar,
     .formulas-count,
-    .formula-card__actions {
+    .formula-card__actions,
+    .formula-card__links,
+    .formula-card__target,
+    .formula-card__related {
         display: none !important;
     }
 

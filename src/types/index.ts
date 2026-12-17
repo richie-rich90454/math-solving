@@ -26,9 +26,22 @@ export interface SolutionStep {
     expression: string;
     latex: string;
     rule?: string;
+    /** Longer plain-language reason, shown when a step is expanded. */
+    why?: string;
 }
 
 export type SolverCategory = "algebra" | "calculus" | "arithmetic" | "trigonometry" | "statistics";
+
+/** One complete way to solve a problem, e.g. "Factoring" or "Quadratic formula". */
+export interface SolveMethod {
+    id: string;
+    /** Message key for the method label; the English label is the fallback. */
+    labelKey?: string;
+    label: string;
+    resultLatex: string;
+    raw: string;
+    steps: SolutionStep[];
+}
 
 export interface SolverResult {
     expression: string;
@@ -43,6 +56,16 @@ export interface SolverResult {
         raw: string;
         steps: SolutionStep[];
     };
+    /** Alternate solution paths; the primary path is `steps`/`resultLatex`. */
+    methods?: SolveMethod[];
+    /** Independent check of the answer, e.g. substitution or numeric residual. */
+    verification?: {
+        ok: boolean;
+        detail: string;
+        detailKey?: string;
+    };
+    /** Domain restrictions or extraneous roots the user must know about. */
+    warnings?: string[];
 }
 
 export interface PracticeProblem {

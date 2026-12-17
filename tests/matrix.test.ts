@@ -221,6 +221,29 @@ describe("MatrixCalculator", () => {
         ).toEqual([1, 1, 1]);
     });
 
+    it("returns a triple root for a non-symmetric 3x3", () => {
+        expect(
+            mc.eigenvalues([
+                [1, 1, 0],
+                [0, 1, 0],
+                [0, 0, 1],
+            ]),
+        ).toEqual([1, 1, 1]);
+    });
+
+    it("returns all three roots of a nearly degenerate cubic", () => {
+        const delta = 5e-6;
+        const values = mc.eigenvalues([
+            [1, 0, 0],
+            [0, 1 + delta, 0],
+            [0, 0, 1 - delta],
+        ]);
+        expect(values).toHaveLength(3);
+        expect(values[0]!).toBeCloseTo(1 - delta, 9);
+        expect(values[1]!).toBeCloseTo(1, 9);
+        expect(values[2]!).toBeCloseTo(1 + delta, 9);
+    });
+
     it("computes 4x4 symmetric eigenvalues with Jacobi", () => {
         const values = mc.eigenvalues([
             [2, 1, 0, 0],

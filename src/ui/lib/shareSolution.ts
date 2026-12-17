@@ -47,11 +47,149 @@ export function shareUrl(
     return url.toString();
 }
 
+/* ------------------------------------------------------------------ */
+/* Stateless solution exchange                                         */
+/* ------------------------------------------------------------------ */
+
+export interface SharedStep {
+    /** Description. */
+    d: string;
+    /** Expression. */
+    e: string;
+    /** LaTeX. */
+    l: string;
+}
+
+export interface SharedSolution {
+    /** The problem. */
+    q: string;
+    c: ShareCategory;
+    /** Result LaTeX. */
+    r: string;
+    /** Result plain text. */
+    raw: string;
+    /** Steps. */
+    s: SharedStep[];
+}
+
+const SOLUTION_PARAM = "s";
+const COMPRESSED_PREFIX = "c";
+const JSON_PREFIX = "j";
+
+function bytesToBase64(bytes: Uint8Array): string {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64ToBytes(text: string): Uint8Array {
+    const padded = text.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+}
+
+async function deflateRaw(text: string): Promise<Uint8Array | null> {
+    if (typeof CompressionStream !== "function") return null;
+    try {
+        const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch {
+        return null;
+    }
+}
+
+async function inflateRaw(bytes: Uint8Array): Promise<string | null> {
+    if (typeof DecompressionStream !== "function") return null;
+    try {
+        const stream = new Blob([bytes as BlobPart])
+            .stream()
+            .pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(stream).text();
+    } catch {
+        return null;
+    }
+}
+
+/** Encodes a solution into a short URL-safe token, compressed when the browser allows it. */
+export async function encodeSolutionToken(solution: SharedSolution): Promise<string> {
+    const json = JSON.stringify(solution);
+    const compressed = await deflateRaw(json);
+    if (compressed) return COMPRESSED_PREFIX + bytesToBase64(compressed);
+    return JSON_PREFIX + bytesToBase64(new TextEncoder().encode(json));
+}
+
+function isSharedStep(value: unknown): value is SharedStep {
+    if (!value || typeof value !== "object") return false;
+    const step = value as Partial<SharedStep>;
+    return typeof step.d === "string" && typeof step.e === "string" && typeof step.l === "string";
+}
+
+function isSharedSolution(value: unknown): value is SharedSolution {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as Partial<SharedSolution>;
+    return (
+        typeof candidate.q === "string" &&
+        typeof candidate.c === "string" &&
+        isCategory(candidate.c) &&
+        typeof candidate.r === "string" &&
+        typeof candidate.raw === "string" &&
+        Array.isArray(candidate.s) &&
+        candidate.s.every(isSharedStep)
+    );
+}
+
+/** Decodes a solution token produced by `encodeSolutionToken`. */
+export async function decodeSolutionToken(token: string): Promise<SharedSolution | null> {
+    try {
+        if (token.startsWith(COMPRESSED_PREFIX)) {
+            const bytes = base64ToBytes(token.slice(1));
+            const json = await inflateRaw(bytes);
+            if (!json) return null;
+            const parsed: unknown = JSON.parse(json);
+            return isSharedSolution(parsed) ? parsed : null;
+        }
+        if (token.startsWith(JSON_PREFIX)) {
+            const json = new TextDecoder().decode(base64ToBytes(token.slice(1)));
+            const parsed: unknown = JSON.parse(json);
+            return isSharedSolution(parsed) ? parsed : null;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+/** Reads a shared solution from a location search string. */
+export async function decodeSolution(search: string): Promise<SharedSolution | null> {
+    const token = new URLSearchParams(search).get(SOLUTION_PARAM);
+    return token ? decodeSolutionToken(token) : null;
+}
+
+/** Builds a stateless share URL carrying the problem and the solution. */
+export async function solutionShareUrl(solution: SharedSolution, base?: string): Promise<string> {
+    const root = base ?? `${window.location.origin}${import.meta.env.BASE_URL}`;
+    const url = new URL("solve", root.endsWith("/") ? root : `${root}/`);
+    url.searchParams.set(SOLUTION_PARAM, await encodeSolutionToken(solution));
+    return url.toString();
+}
+
 export interface LineCheck {
     line: string;
     ok: boolean;
+    /** Human-readable reason, translated when checkWork receives a translator. */
     reason: string;
+    /** Message key for a static reason, so callers can localize it themselves. */
+    reasonKey?: string | undefined;
+    reasonParams?: Record<string, string> | undefined;
 }
+
+/** Maps a shell message key (and placeholders) to the active locale. */
+export type CheckTranslator = (key: string, params?: Record<string, string>) => string;
 
 export interface CheckResult {
     checks: LineCheck[];
@@ -66,20 +204,9 @@ function normalize(raw: string): string {
     return raw.replace(/\s+/g, "").toLowerCase();
 }
 
-function numbersIn(raw: string): number[] {
-    const found = raw.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) ?? [];
-    const values = found.map(Number).filter((value) => Number.isFinite(value));
-    return [...new Set(values)].sort((a, b) => a - b);
-}
-
-function sameNumbers(a: number[], b: number[]): boolean {
-    if (a.length === 0 || a.length !== b.length) return false;
-    return a.every((value, i) => Math.abs(value - b[i]!) < EPS);
-}
-
 function residual(equation: string): string {
-    const [left, right] = equation.split("=");
-    return `(${left ?? "0"}) - (${right ?? "0"})`;
+    const parts = equation.split("=");
+    return `(${parts[0]!}) - (${parts[1] ?? "0"})`;
 }
 
 function isZero(raw: string): boolean {
@@ -95,7 +222,14 @@ function equivalent(left: string, right: string, engine: SolverEngine): boolean 
     const a = engine.solve(left);
     const b = engine.solve(right);
     if (a.error || b.error) return false;
-    return normalize(a.raw) === normalize(b.raw) || sameNumbers(numbersIn(a.raw), numbersIn(b.raw));
+    if (normalize(a.raw) === normalize(b.raw)) return true;
+    // Only equal single finite numbers are interchangeable. Comparing the
+    // digits alone accepted "x * 2" for "x + 2": both contain only a 2.
+    const numberA = Number(normalize(a.raw));
+    const numberB = Number(normalize(b.raw));
+    return (
+        Number.isFinite(numberA) && Number.isFinite(numberB) && Math.abs(numberA - numberB) < EPS
+    );
 }
 
 function balanced(text: string): boolean {
@@ -133,23 +267,40 @@ function checkAssignment(line: string, reference: string, engine: SolverEngine):
     return isZero(check.raw);
 }
 
-function validateLine(
-    line: string,
-    reference: string,
-    engine: SolverEngine,
-): { ok: boolean; reason: string } {
-    if (!balanced(line)) return { ok: false, reason: "Unbalanced parentheses." };
+interface Verdict {
+    ok: boolean;
+    reason: string;
+    reasonKey?: string;
+    reasonParams?: Record<string, string>;
+}
+
+function validateLine(line: string, reference: string, engine: SolverEngine): Verdict {
+    if (!balanced(line)) {
+        return {
+            ok: false,
+            reason: "Unbalanced parentheses.",
+            reasonKey: "shell.work.unbalanced",
+        };
+    }
     if (!line.includes("=")) {
         const check = engine.solve(line);
         if (check.error) return { ok: false, reason: check.error };
         return equivalent(line, reference, engine)
             ? { ok: true, reason: "" }
-            : { ok: false, reason: "This does not match the simplified form of the problem." };
+            : {
+                  ok: false,
+                  reason: "This does not match the simplified form of the problem.",
+                  reasonKey: "shell.work.mismatch",
+              };
     }
 
     const [lhs, rhs] = line.split("=");
     if (!lhs?.trim() || !rhs?.trim()) {
-        return { ok: false, reason: "Both sides of the equation need a value." };
+        return {
+            ok: false,
+            reason: "Both sides of the equation need a value.",
+            reasonKey: "shell.work.needsValue",
+        };
     }
     const solved = engine.solve(line);
     if (solved.error) return { ok: false, reason: solved.error };
@@ -162,26 +313,39 @@ function validateLine(
                 : {
                       ok: false,
                       reason: `${line.trim()} is not a solution of the original problem.`,
+                      reasonKey: "shell.work.notSolution",
+                      reasonParams: { line: line.trim() },
                   };
         }
     }
 
     return equivalent(residual(line), residual(reference), engine)
         ? { ok: true, reason: "" }
-        : { ok: false, reason: "This line is not equivalent to the problem." };
+        : {
+              ok: false,
+              reason: "This line is not equivalent to the problem.",
+              reasonKey: "shell.work.notEquivalent",
+          };
 }
 
 export function checkWork(
     expression: string,
     lines: string[],
     engine: SolverEngine = new SolverEngine(),
+    translate?: CheckTranslator,
 ): CheckResult {
     const reference = expression.trim();
     const checks: LineCheck[] = [];
     for (const line of lines) {
         if (!line.trim()) continue;
-        const verdict = validateLine(line, reference, engine);
-        checks.push({ line: line.trim(), ...verdict });
+        const { ok, reason, reasonKey, reasonParams } = validateLine(line, reference, engine);
+        checks.push({
+            line: line.trim(),
+            ok,
+            reason: reasonKey && translate ? translate(reasonKey, reasonParams) : reason,
+            reasonKey,
+            reasonParams,
+        });
     }
     const firstWrong = checks.findIndex((check) => !check.ok);
     return { checks, firstWrong, valid: checks.length > 0 && firstWrong === -1 };

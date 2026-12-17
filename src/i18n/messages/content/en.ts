@@ -1,0 +1,26 @@
+export default {
+    "page.examples": "Worked examples",
+    "page.faq": "Frequently asked questions",
+    "page.answer": "Answer",
+    "page.updated": "Last reviewed {date}",
+    "breadcrumb.home": "Home",
+    "about.title": "About",
+    "about.subtitle": "An offline-first math solver that runs entirely in your browser.",
+    "about.version": "Version {version}",
+    "about.description":
+        "Kalveriel solves equations, graphs functions, and works through practice problems with step-by-step explanations. Every calculation runs locally, so it keeps working without a connection.",
+    "about.privacy.title": "Privacy",
+    "about.privacy.body":
+        "Everything stays on your device. There are no accounts, no tracking, and no uploads: your expressions, history, and practice results never leave your browser. Saved data lives in local storage on this device and can be exported or cleared from Settings at any time.",
+    "about.license.title": "License and author",
+    "about.facts.aria": "License and author",
+    "about.facts.author": "Author",
+    "about.facts.authorName": "Richard Jiang",
+    "about.facts.license": "License",
+    "about.facts.licenseValue": "MIT License",
+    "about.links.title": "Links",
+    "about.links.site": "Live site",
+    "about.links.repository": "Source repository",
+    "about.builtWith.title": "Built with",
+    "about.builtWith.body": "{list}.",
+} as const;

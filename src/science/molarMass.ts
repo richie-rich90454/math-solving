@@ -60,9 +60,6 @@ export function computeMolarMass(formula: string): MolarMassResult {
             if (char === "(") {
                 index++;
                 const inner = parseGroup(depth + 1);
-                if (text[index] !== ")") {
-                    throw new MolarMassError(`Unbalanced parentheses in ${text}.`);
-                }
                 index++;
                 const count = parseCount();
                 for (const [symbol, amount] of inner) {

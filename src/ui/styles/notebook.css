@@ -12,21 +12,6 @@
     border-bottom: 1px solid var(--colorNeutralStroke2);
 }
 
-.notebook__tab {
-    display: flex;
-    align-items: center;
-    max-width: 100%;
-    min-width: 0;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-sm);
-    background: var(--colorNeutralBackground1);
-}
-
-.notebook__tab.is-active {
-    border-color: var(--colorBrandStroke1);
-    background: var(--colorNeutralBackground2);
-}
-
 .notebook__tab-select {
     flex: 1 1 auto;
     min-width: 0;
@@ -35,15 +20,25 @@
     overflow-wrap: anywhere;
 }
 
-.notebook__tab-close {
-    flex: none;
-}
-
 .notebook__editor {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 16px;
+}
+
+.notebook__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.notebook__meta > * {
+    min-width: 0;
+}
+
+.notebook__meta > :first-child {
+    flex: 1 1 220px;
 }
 
 .notebook__editor textarea {
@@ -89,4 +84,32 @@
     margin: 0;
     color: var(--colorNeutralForeground3);
     font-size: 12px;
+}
+
+.notebook__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.notebook__notice {
+    color: var(--colorNeutralForeground2);
+    font-size: 13px;
+}
+
+.notebook__plot {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--app-radius-sm);
+    background: var(--colorNeutralBackground1);
+    color: var(--colorBrandForeground1);
+}
+
+.notebook__plot-empty {
+    margin: 0;
+    color: var(--colorNeutralForeground3);
+    font-size: 13px;
 }

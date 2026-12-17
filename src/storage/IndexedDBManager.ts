@@ -21,6 +21,8 @@ export interface StorageBackend {
     getAll<T>(store: string): Promise<T[]>;
     getPage<T>(store: string, options: PageOptions): Promise<T[]>;
     delete(store: string, id: string): Promise<void>;
+    /** Deletes every id in one transaction when the backend supports it. */
+    deleteMany?(store: string, ids: string[]): Promise<void>;
     clear(store: string): Promise<void>;
     /** Writes every entry in one transaction when the backend supports it. */
     putAll?(entries: StorageEntry[]): Promise<void>;
@@ -215,6 +217,20 @@ export class IndexedDBManager implements StorageBackend {
         return new Promise((resolve, reject) => {
             const tx = db.transaction(store, "readwrite");
             tx.objectStore(store).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error ?? new Error("Delete failed."));
+            tx.onabort = () => reject(tx.error ?? new Error("Delete aborted."));
+        });
+    }
+
+    /** Deletes every id in a single transaction: a failure deletes nothing. */
+    async deleteMany(store: string, ids: string[]): Promise<void> {
+        if (ids.length === 0) return;
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, "readwrite");
+            const objectStore = tx.objectStore(store);
+            for (const id of ids) objectStore.delete(id);
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error ?? new Error("Delete failed."));
             tx.onabort = () => reject(tx.error ?? new Error("Delete aborted."));

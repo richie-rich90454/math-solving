@@ -47,6 +47,8 @@ const AboutPage = lazy(() =>
 export interface AppRoute {
     path: string;
     title: string;
+    /** Message key for the localized title; the English title is the fallback. */
+    titleKey?: string;
     icon: ReactElement;
     Component: ComponentType;
     /** Content pages are reachable but never listed in navigation. */
@@ -56,14 +58,45 @@ export interface AppRoute {
 }
 
 export const ROUTES: AppRoute[] = [
-    { path: "/solve", title: "Solve", icon: <CalculatorRegular />, Component: SolvePage },
-    { path: "/graph", title: "Graph", icon: <GridRegular />, Component: GraphPage },
-    { path: "/practice", title: "Practice", icon: <BookRegular />, Component: PracticePage },
-    { path: "/formulas", title: "Formulas", icon: <BookRegular />, Component: FormulasPage },
-    { path: "/tools", title: "Tools", icon: <WrenchRegular />, Component: ToolsPage },
+    {
+        path: "/solve",
+        title: "Solve",
+        titleKey: "app.nav.solve",
+        icon: <CalculatorRegular />,
+        Component: SolvePage,
+    },
+    {
+        path: "/graph",
+        title: "Graph",
+        titleKey: "app.nav.graph",
+        icon: <GridRegular />,
+        Component: GraphPage,
+    },
+    {
+        path: "/practice",
+        title: "Practice",
+        titleKey: "app.nav.practice",
+        icon: <BookRegular />,
+        Component: PracticePage,
+    },
+    {
+        path: "/formulas",
+        title: "Formulas",
+        titleKey: "app.nav.formulas",
+        icon: <BookRegular />,
+        Component: FormulasPage,
+    },
+    {
+        path: "/tools",
+        title: "Tools",
+        titleKey: "app.nav.tools",
+        icon: <WrenchRegular />,
+        Component: ToolsPage,
+    },
     {
         path: "/science",
         title: "Science",
+        titleKey: "app.nav.science",
         icon: <BeakerRegular />,
         Component: SciencePage,
         group: "secondary",
@@ -71,6 +104,7 @@ export const ROUTES: AppRoute[] = [
     {
         path: "/notebook",
         title: "Notebook",
+        titleKey: "app.nav.notebook",
         icon: <NotebookRegular />,
         Component: NotebookPage,
         group: "secondary",
@@ -78,6 +112,7 @@ export const ROUTES: AppRoute[] = [
     {
         path: "/guide",
         title: "Guide",
+        titleKey: "app.nav.guide",
         icon: <BookRegular />,
         Component: GuidePage,
         group: "secondary",
@@ -85,6 +120,7 @@ export const ROUTES: AppRoute[] = [
     {
         path: "/settings",
         title: "Settings",
+        titleKey: "app.nav.settings",
         icon: <SettingsRegular />,
         Component: SettingsPage,
         group: "secondary",
@@ -92,6 +128,7 @@ export const ROUTES: AppRoute[] = [
     {
         path: "/about",
         title: "About",
+        titleKey: "app.nav.about",
         icon: <InfoRegular />,
         Component: AboutPage,
         group: "secondary",

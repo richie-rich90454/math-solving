@@ -1,4 +1,5 @@
 import type { Formula, FormulaCategory } from "./types.js";
+import { buildFormulaIndex, memoize } from "./search.js";
 import { MATH_FORMULAS } from "./math.js";
 import { PHYSICS_FORMULAS } from "./physics.js";
 import { CHEMISTRY_FORMULAS } from "./chemistry.js";
@@ -8,6 +9,7 @@ import { ENGINEERING_FORMULAS } from "./engineering.js";
 import { ASTRONOMY_FORMULAS } from "./astronomy.js";
 
 export type { Formula, FormulaCategory, FormulaVariable, FormulaVariant } from "./types.js";
+export type { FormulaIndex, SearchDocument } from "./search.js";
 
 export const FORMULAS: Formula[] = [
     ...MATH_FORMULAS,
@@ -18,6 +20,8 @@ export const FORMULAS: Formula[] = [
     ...ENGINEERING_FORMULAS,
     ...ASTRONOMY_FORMULAS,
 ];
+
+const FORMULA_INDEX = buildFormulaIndex(FORMULAS);
 
 export const FORMULA_CATEGORIES: FormulaCategory[] = [
     "Mathematics",
@@ -30,38 +34,39 @@ export const FORMULA_CATEGORIES: FormulaCategory[] = [
 ];
 
 export function formulasByCategory(category: FormulaCategory): Formula[] {
-    return FORMULAS.filter((formula) => formula.category === category);
+    return [...(FORMULA_INDEX.byCategory.get(category) ?? [])];
 }
 
 export function formulaSubcategories(category: FormulaCategory): string[] {
     const seen = new Set<string>();
-    for (const formula of formulasByCategory(category)) seen.add(formula.subcategory);
+    for (const formula of FORMULA_INDEX.byCategory.get(category) ?? []) {
+        seen.add(formula.subcategory);
+    }
     return [...seen];
 }
 
 export function matchesFormulaQuery(formula: Formula, query: string): boolean {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-        formula.name.toLowerCase().includes(q) ||
-        formula.description.toLowerCase().includes(q) ||
-        formula.subcategory.toLowerCase().includes(q) ||
-        formula.category.toLowerCase().includes(q) ||
-        formula.latex.toLowerCase().includes(q) ||
-        formula.variables.some(
-            (variable) =>
-                variable.symbol.toLowerCase().includes(q) ||
-                variable.meaning.toLowerCase().includes(q),
-        )
-    );
+    return FORMULA_INDEX.matches(formula, query);
 }
 
 export function searchFormulas(query: string): Formula[] {
-    return FORMULAS.filter((formula) => matchesFormulaQuery(formula, query));
+    return FORMULA_INDEX.search(query);
 }
 
 export function getFormula(id: string): Formula | undefined {
-    return FORMULAS.find((formula) => formula.id === id);
+    return FORMULA_INDEX.byId.get(id);
+}
+
+/** Other formulas in the same category and subcategory, in catalog order. */
+export function relatedFormulas(formula: Formula, limit = 5): Formula[] {
+    const group = FORMULA_INDEX.bySubcategory.get(formula.subcategory) ?? [];
+    const related: Formula[] = [];
+    for (const item of group) {
+        if (item.id === formula.id || item.category !== formula.category) continue;
+        related.push(item);
+        if (related.length >= limit) break;
+    }
+    return related;
 }
 
 /**
@@ -87,7 +92,6 @@ const SINGLE_LETTER = /^\p{L}$/u;
 const OPERATOR_RUN = /^[+\-−=<>≤≥≠±·×÷/().,|'′″°%²³⁴⁵⁶⁷⁸⁹⁰¹⁻⁺√]+$/u;
 
 function isMathToken(token: string): boolean {
-    if (MATH_MARKER.test(token)) return true;
     if (SINGLE_LETTER.test(token)) return true;
     if (/\d/.test(token)) return true;
     return OPERATOR_RUN.test(token);
@@ -100,6 +104,13 @@ function isMathToken(token: string): boolean {
  * "Non-relativistic" never counts as math.
  */
 export function splitCondition(condition: string): ConditionSegment[] {
+    return cachedSplitCondition(condition);
+}
+
+const SPLIT_CONDITION_CACHE_LIMIT = 512;
+const cachedSplitCondition = memoize(splitConditionUncached, SPLIT_CONDITION_CACHE_LIMIT);
+
+function splitConditionUncached(condition: string): ConditionSegment[] {
     const tokens = condition.match(/\s+|\S+/g) ?? [];
     const math = tokens.map((token) => !WHITESPACE.test(token) && MATH_MARKER.test(token));
 
@@ -433,7 +444,7 @@ function convertLatex(src: string): string {
     let out = "";
     let i = 0;
     while (i < src.length) {
-        const ch = src[i] ?? "";
+        const ch = src[i]!;
         if (ch === "\\") {
             const command = /^\\([a-zA-Z]+)/.exec(src.slice(i));
             if (!command) {
@@ -522,5 +533,12 @@ function convertLatex(src: string): string {
 
 /** Plain-text standard notation for a LaTeX formula, e.g. "Δ = b² − 4ac". */
 export function latexToPlainText(latex: string): string {
+    return cachedLatexToPlainText(latex);
+}
+
+const LATEX_TEXT_CACHE_LIMIT = 512;
+const cachedLatexToPlainText = memoize(latexToPlainTextUncached, LATEX_TEXT_CACHE_LIMIT);
+
+function latexToPlainTextUncached(latex: string): string {
     return convertLatex(latex).replace(/\s+/g, " ").replace(/-/g, "−").trim();
 }

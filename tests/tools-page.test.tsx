@@ -2,6 +2,15 @@ import { beforeAll, describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToolsPage } from "../src/ui/pages/ToolsPage.js";
+import { SciencePage } from "../src/ui/pages/SciencePage.js";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
+
+const renderPage = () =>
+    render(
+        <I18nProvider>
+            <ToolsPage />
+        </I18nProvider>,
+    );
 
 beforeAll(() => {
     if (!("ResizeObserver" in globalThis)) {
@@ -19,7 +28,7 @@ beforeAll(() => {
 describe("Tools page", () => {
     it("renders every tool section inside its group", async () => {
         const user = userEvent.setup();
-        render(<ToolsPage />);
+        renderPage();
         const groups: [string, string[]][] = [
             ["Units", ["Unit converter"]],
             [
@@ -48,16 +57,41 @@ describe("Tools page", () => {
 
     it("converts units live", async () => {
         const user = userEvent.setup();
-        render(<ToolsPage />);
+        renderPage();
         const value = screen.getAllByLabelText("Value")[0]!;
         await user.clear(value);
         await user.type(value, "2");
         expect(screen.getByText("2 m = 0.002 km")).toBeInTheDocument();
     });
 
+    it("evaluates unit arithmetic with an explanation", async () => {
+        const user = userEvent.setup();
+        renderPage();
+        const expression = screen.getByLabelText("Unit arithmetic");
+        await user.type(expression, "5 km + 300 m in miles");
+        expect(screen.getByText(/mi$/)).toBeInTheDocument();
+        await user.clear(expression);
+        await user.type(expression, "1 km + 1 kg in m");
+        expect(screen.getByText(/Cannot mix/)).toBeInTheDocument();
+    }, 30000);
+
+    it("renders the new science calculators and trends explorer", async () => {
+        const user = userEvent.setup();
+        render(
+            <I18nProvider>
+                <SciencePage />
+            </I18nProvider>,
+        );
+        await user.click(screen.getByRole("tab", { name: "Chemistry" }));
+        expect(screen.getByRole("heading", { name: "Equation balancer" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Formula mass" })).toBeInTheDocument();
+        await user.click(screen.getByRole("tab", { name: "Periodic trends" }));
+        expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
+    }, 30000);
+
     it("computes a geometry result", async () => {
         const user = userEvent.setup();
-        render(<ToolsPage />);
+        renderPage();
         await user.click(screen.getByRole("tab", { name: "Geometry" }));
         const card = screen
             .getByRole("heading", { name: "Geometry calculator" })
@@ -68,7 +102,7 @@ describe("Tools page", () => {
 
     it("shows a validation message for bad geometry input", async () => {
         const user = userEvent.setup();
-        render(<ToolsPage />);
+        renderPage();
         await user.click(screen.getByRole("tab", { name: "Geometry" }));
         const card = screen
             .getByRole("heading", { name: "Geometry calculator" })
@@ -82,7 +116,7 @@ describe("Tools page", () => {
 
     it("runs a number-theory operation", async () => {
         const user = userEvent.setup();
-        render(<ToolsPage />);
+        renderPage();
         await user.click(screen.getByRole("tab", { name: "Number theory" }));
         const card = screen.getByRole("heading", { name: "Number theory" }).closest(".tool-card")!;
         await user.click(within(card).getByRole("button", { name: "Calculate" }));
@@ -91,7 +125,7 @@ describe("Tools page", () => {
 
     it("clears a triangle result after the input changes", async () => {
         const user = userEvent.setup();
-        render(<ToolsPage />);
+        renderPage();
         await user.click(screen.getByRole("tab", { name: "Algebra tools" }));
         const card = screen
             .getByRole("heading", { name: "Triangle solver" })

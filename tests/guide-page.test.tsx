@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { GuidePage } from "../src/ui/pages/GuidePage.js";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
+
+const renderGuide = () =>
+    render(
+        <I18nProvider>
+            <GuidePage />
+        </I18nProvider>,
+    );
 
 const SECTIONS: { id: string; title: string }[] = [
     { id: "getting-started", title: "Getting started" },
@@ -21,7 +29,7 @@ const SECTIONS: { id: string; title: string }[] = [
 
 describe("Guide page", () => {
     it("links the table of contents to every section", () => {
-        render(<GuidePage />);
+        renderGuide();
         for (const section of SECTIONS) {
             const link = screen.getByRole("link", { name: section.title });
             expect(link).toHaveAttribute("href", `#${section.id}`);
@@ -30,7 +38,7 @@ describe("Guide page", () => {
     });
 
     it("renders a heading for every section", () => {
-        render(<GuidePage />);
+        renderGuide();
         for (const section of SECTIONS) {
             expect(
                 screen.getByRole("heading", { name: section.title, level: 2 }),
@@ -39,13 +47,13 @@ describe("Guide page", () => {
     });
 
     it("documents the command palette shortcut", () => {
-        render(<GuidePage />);
+        renderGuide();
         expect(screen.getByText("Cmd")).toBeInTheDocument();
         expect(screen.getAllByText("K")).toHaveLength(2);
     });
 
     it("renders the changelog from the repository", () => {
-        render(<GuidePage />);
+        renderGuide();
         const changelog = document.querySelector(".guide__changelog");
         expect(changelog).not.toBeNull();
         expect(changelog).toHaveTextContent("# Changelog");

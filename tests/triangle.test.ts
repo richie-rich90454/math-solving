@@ -1,7 +1,53 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { TriangleSolver } from "../src/tools/TriangleSolver.js";
+import type { TriangleInput, TriangleSolution } from "../src/types/index.js";
 
 const ts = new TriangleSolver();
+
+const relative = (actual: number, expected: number): void => {
+    if (expected === 0) {
+        expect(actual).toBe(0);
+        return;
+    }
+    expect(Math.abs(actual - expected) / Math.abs(expected)).toBeLessThan(1e-9);
+};
+
+const compare = (actual: TriangleSolution, expected: TriangleSolution, label: string): void => {
+    expect(actual.steps, `${label} steps`).toEqual(expected.steps);
+    expect(actual.error, `${label} error`).toBe(expected.error);
+    relative(actual.sideA, expected.sideA);
+    relative(actual.sideB, expected.sideB);
+    relative(actual.sideC, expected.sideC);
+    relative(actual.angleA, expected.angleA);
+    relative(actual.angleB, expected.angleB);
+    relative(actual.angleC, expected.angleC);
+    relative(actual.area, expected.area);
+    expect(actual.alternate === undefined).toBe(expected.alternate === undefined);
+    if (actual.alternate && expected.alternate) {
+        compare(
+            actual.alternate as TriangleSolution,
+            expected.alternate as TriangleSolution,
+            `${label} alternate`,
+        );
+    }
+};
+
+describe("TriangleSolver - parity corpus", () => {
+    const corpus = JSON.parse(
+        readFileSync("tests/fixtures/triangle-corpus.json", "utf8"),
+    ) as Array<{ input: TriangleInput; output: TriangleSolution }>;
+
+    it("records the pre-rewrite behavior for every case", () => {
+        expect(corpus.length).toBeGreaterThan(15);
+    });
+
+    corpus.forEach((entry, index) => {
+        it(`case ${index + 1}: ${JSON.stringify(entry.input)}`, () => {
+            compare(ts.solve(entry.input), entry.output, `case ${index + 1}`);
+        });
+    });
+});
 
 describe("TriangleSolver - SSS", () => {
     it("3-4-5 right triangle", () => {
@@ -35,6 +81,34 @@ describe("TriangleSolver - SAS", () => {
         expect(r.error).toBeUndefined();
         expect(r.sideC).toBeCloseTo(5, 6);
         expect(r.area).toBeCloseTo(6, 6);
+    });
+
+    const sasCorpus: TriangleInput[] = [
+        { sideA: 3, sideB: 4, angleC: 90 },
+        { sideA: 5, sideB: 7, angleC: 60 },
+        { sideA: 4, sideB: 5, angleC: 120 },
+        { sideA: 5, sideB: 3, angleC: 30 },
+        { sideA: 7, sideB: 2, angleC: 150 },
+    ];
+
+    sasCorpus.forEach((input) => {
+        it(`matches the SSS solution for ${JSON.stringify(input)}`, () => {
+            const sas = ts.solve(input);
+            expect(sas.error).toBeUndefined();
+            expect(sas.angleA + sas.angleB + sas.angleC).toBeCloseTo(180, 9);
+            const sss = ts.solve({ sideA: sas.sideA, sideB: sas.sideB, sideC: sas.sideC });
+            expect(sss.error).toBeUndefined();
+            expect(sas.angleA).toBeCloseTo(sss.angleA, 6);
+            expect(sas.angleB).toBeCloseTo(sss.angleB, 6);
+            expect(sas.angleC).toBeCloseTo(sss.angleC, 6);
+            expect(sas.area).toBeCloseTo(sss.area, 6);
+        });
+    });
+
+    it("keeps an obtuse angle next to a short given side", () => {
+        const r = ts.solve({ sideA: 5, sideB: 3, angleC: 30 });
+        expect(r.angleA).toBeCloseTo(118.0152, 3);
+        expect(r.angleB).toBeCloseTo(31.9848, 3);
     });
 });
 

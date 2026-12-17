@@ -1,5 +1,6 @@
 import type { PracticeProblem } from "../types/index.js";
 import { SolverEngine } from "../engine/SolverEngine.js";
+import { localizedProblem, type ProblemTranslator } from "./PracticeGenerator.js";
 
 const engine = new SolverEngine();
 
@@ -42,12 +43,18 @@ function extractExpression(problem: PracticeProblem): string | null {
     return null;
 }
 
-export function explainProblem(problem: PracticeProblem): Explanation {
-    const hints: ExplanationStep[] = problem.hints.map((hint) => ({
+export function explainProblem(problem: PracticeProblem, t?: ProblemTranslator): Explanation {
+    const hintTexts = t ? localizedProblem(problem, t).hints : problem.hints;
+    const hints: ExplanationStep[] = hintTexts.map((hint) => ({
         description: hint,
         latex: "",
     }));
-    hints.push({ description: `The correct answer is ${problem.answer}.`, latex: "" });
+    hints.push({
+        description: t
+            ? t("practice.explain.correctAnswer", { answer: problem.answer })
+            : `The correct answer is ${problem.answer}.`,
+        latex: "",
+    });
 
     const expression = extractExpression(problem);
     if (expression) {
@@ -57,7 +64,7 @@ export function explainProblem(problem: PracticeProblem): Explanation {
                 source: "solver",
                 steps: result.steps.map((step) => ({
                     description: step.description,
-                    latex: step.latex || step.expression,
+                    latex: step.latex,
                 })),
             };
         }

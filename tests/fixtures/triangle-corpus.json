@@ -1,0 +1,400 @@
+[
+    {
+        "input": { "sideA": 3, "sideB": 4, "sideC": 5 },
+        "output": {
+            "sideA": 3,
+            "sideB": 4,
+            "sideC": 5,
+            "angleA": 36.86989764584401,
+            "angleB": 53.13010235415598,
+            "angleC": 90,
+            "area": 6,
+            "steps": [
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 36.8699 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 53.1301 degrees",
+                "Angle C = arccos((a^2 + b^2 - c^2) / 2ab) = 90 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 6 = 6"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 2, "sideB": 2, "sideC": 2 },
+        "output": {
+            "sideA": 2,
+            "sideB": 2,
+            "sideC": 2,
+            "angleA": 60.00000000000001,
+            "angleB": 60.00000000000001,
+            "angleC": 60.00000000000001,
+            "area": 1.7320508075688772,
+            "steps": [
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 60 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 60 degrees",
+                "Angle C = arccos((a^2 + b^2 - c^2) / 2ab) = 60 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 3 = 1.7321"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 5, "sideB": 6, "sideC": 7 },
+        "output": {
+            "sideA": 5,
+            "sideB": 6,
+            "sideC": 7,
+            "angleA": 44.415308597192976,
+            "angleB": 57.12165043562252,
+            "angleC": 78.46304096718453,
+            "area": 14.696938456699069,
+            "steps": [
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 44.4153 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 57.1217 degrees",
+                "Angle C = arccos((a^2 + b^2 - c^2) / 2ab) = 78.463 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 9 = 14.6969"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 1e-12, "sideB": 1e-12, "sideC": 1e-12 },
+        "output": {
+            "sideA": 1e-12,
+            "sideB": 1e-12,
+            "sideC": 1e-12,
+            "angleA": 60.00000000000001,
+            "angleB": 60.00000000000001,
+            "angleC": 60.00000000000001,
+            "area": 4.330127018922194e-25,
+            "steps": [
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 60 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 60 degrees",
+                "Angle C = arccos((a^2 + b^2 - c^2) / 2ab) = 60 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 0 = 0"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 1, "sideB": 1, "sideC": 3 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 0 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 0 degrees",
+                "Angle C = arccos((a^2 + b^2 - c^2) / 2ab) = 180 degrees",
+                "Angle A = arcsin(a sin(C) / c) = 0 degrees",
+                "Angle B = arcsin(b sin(C) / c) = 0 degrees"
+            ],
+            "error": "These sides do not form a triangle."
+        }
+    },
+    {
+        "input": { "sideA": 3, "sideB": 4, "angleC": 90 },
+        "output": {
+            "sideA": 3,
+            "sideB": 4,
+            "sideC": 5,
+            "angleA": 36.86989764584402,
+            "angleB": 53.13010235415598,
+            "angleC": 90,
+            "area": 6,
+            "steps": [
+                "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 5",
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 36.8699 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 53.1301 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 6 = 6"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 5, "sideB": 7, "angleC": 60 },
+        "output": {
+            "sideA": 5,
+            "sideB": 7,
+            "sideC": 6.244997998398397,
+            "angleA": 43.89788624801398,
+            "angleB": 76.10211375198605,
+            "angleC": 60,
+            "area": 15.155444566227672,
+            "steps": [
+                "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 6.245",
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 43.8979 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 76.1021 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 9.1225 = 15.1554"
+            ]
+        }
+    },
+    {
+        "input": { "angleA": 60, "angleB": 60, "sideA": 10 },
+        "output": {
+            "sideA": 10,
+            "sideB": 10,
+            "sideC": 10,
+            "angleA": 60,
+            "angleB": 60,
+            "angleC": 60,
+            "area": 43.30127018922193,
+            "steps": [
+                "Angle C = 180 - A - B = 60 degrees",
+                "Side b = a sin(B) / sin(A) = 10",
+                "Side c = a sin(C) / sin(A) = 10",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 15 = 43.3013"
+            ]
+        }
+    },
+    {
+        "input": { "angleA": 50, "angleB": 60, "sideC": 7 },
+        "output": {
+            "sideA": 5.706452283671333,
+            "sideB": 6.451234895748135,
+            "sideC": 7,
+            "angleA": 50,
+            "angleB": 60,
+            "angleC": 70,
+            "area": 17.296764251000848,
+            "steps": [
+                "Angle C = 180 - A - B = 70 degrees",
+                "Side a = c sin(A) / sin(C) = 5.7065",
+                "Side b = c sin(B) / sin(C) = 6.4512",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 9.5788 = 17.2968"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 10, "sideB": 15, "angleA": 30 },
+        "output": {
+            "sideA": 10,
+            "sideB": 15,
+            "sideC": 19.604759334428056,
+            "angleA": 30,
+            "angleB": 48.59037789072913,
+            "angleC": 101.40962210927087,
+            "area": 73.51784750410516,
+            "steps": [
+                "Angle B = arcsin(b sin(A) / a) = 48.5904 degrees",
+                "Ambiguous case: a second triangle is possible with B = 131.4096 degrees, C = 18.5904 degrees, c = 6.376",
+                "Angle C = 180 - A - B = 101.4096 degrees",
+                "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 19.6048",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 22.3024 = 73.5178",
+                "Second solution: B = 131.4096 degrees, C = 18.5904 degrees"
+            ],
+            "alternate": {
+                "sideA": 10,
+                "sideB": 15,
+                "sideC": 6.3760027791051055,
+                "angleA": 30,
+                "angleB": 131.40962210927086,
+                "angleC": 18.590377890729144,
+                "area": 23.910010421644177,
+                "steps": [
+                    "The ambiguous case has a second triangle: angle B = 180 - 48.5904 = 131.4096 degrees.",
+                    "Then angle C = 180 - 30 - 131.4096 = 18.5904 degrees.",
+                    "Side c = 6.376 by the law of sines."
+                ]
+            }
+        }
+    },
+    {
+        "input": { "sideA": 2, "sideB": 10, "angleA": 30 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [],
+            "error": "No triangle: b sin(A) / a is greater than 1."
+        }
+    },
+    {
+        "input": { "sideA": 10, "sideB": 12, "angleA": 150 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": ["Angle B = arcsin(b sin(A) / a) = 36.8699 degrees"],
+            "error": "No triangle: angles A and B already sum to 180 degrees or more."
+        }
+    },
+    {
+        "input": { "sideA": 7, "sideB": 8, "angleA": 40 },
+        "output": {
+            "sideA": 7,
+            "sideB": 8,
+            "sideC": 10.877749367887734,
+            "angleA": 40,
+            "angleB": 47.274644380989514,
+            "angleC": 92.72535561901049,
+            "area": 27.968330059815283,
+            "steps": [
+                "Angle B = arcsin(b sin(A) / a) = 47.2746 degrees",
+                "Ambiguous case: a second triangle is possible with B = 132.7254 degrees, C = 7.2746 degrees, c = 1.379",
+                "Angle C = 180 - A - B = 92.7254 degrees",
+                "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 10.8777",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 12.9389 = 27.9683",
+                "Second solution: B = 132.7254 degrees, C = 7.2746 degrees"
+            ],
+            "alternate": {
+                "sideA": 7,
+                "sideB": 8,
+                "sideC": 1.3789617220159125,
+                "angleA": 40,
+                "angleB": 132.7253556190105,
+                "angleC": 7.274644380989514,
+                "area": 3.545518036575362,
+                "steps": [
+                    "The ambiguous case has a second triangle: angle B = 180 - 47.2746 = 132.7254 degrees.",
+                    "Then angle C = 180 - 40 - 132.7254 = 7.2746 degrees.",
+                    "Side c = 1.379 by the law of sines."
+                ]
+            }
+        }
+    },
+    {
+        "input": { "sideA": 5, "sideB": 7, "angleB": 40 },
+        "output": {
+            "sideA": 5,
+            "sideB": 7,
+            "sideC": 10.048791361374057,
+            "angleA": 27.33124065859082,
+            "angleB": 40,
+            "angleC": 112.66875934140919,
+            "area": 16.148096448540933,
+            "steps": [
+                "Angle A = arcsin(a sin(B) / b) = 27.3312 degrees",
+                "Angle C = 180 - A - B = 112.6688 degrees",
+                "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 10.0488",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 11.0244 = 16.1481"
+            ]
+        }
+    },
+    {
+        "input": { "sideA": 6, "sideB": 5, "angleB": 60 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [],
+            "error": "No triangle: a sin(B) / b is greater than 1."
+        }
+    },
+    {
+        "input": { "angleA": 50, "angleB": 60, "angleC": 70 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [],
+            "error": "Angles alone do not determine a triangle. Enter at least one side."
+        }
+    },
+    {
+        "input": { "sideA": 5 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [],
+            "error": "Not enough information. Enter at least three values, including one side."
+        }
+    },
+    {
+        "input": { "angleA": 200, "sideA": 1 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [],
+            "error": "Angle A must be between 0 and 180 degrees."
+        }
+    },
+    {
+        "input": { "angleA": 90, "angleB": 90, "angleC": 90, "sideA": 1 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": ["Side b = a sin(B) / sin(A) = 1", "Side c = a sin(C) / sin(A) = 1"],
+            "error": "Angles do not add up to 180 degrees."
+        }
+    },
+    {
+        "input": { "sideA": -1, "sideB": 2, "sideC": 2 },
+        "output": {
+            "sideA": 0,
+            "sideB": 0,
+            "sideC": 0,
+            "angleA": 0,
+            "angleB": 0,
+            "angleC": 0,
+            "area": 0,
+            "steps": [],
+            "error": "Side A must be positive."
+        }
+    },
+    {
+        "input": { "sideA": 4, "sideB": 5, "angleC": 120 },
+        "output": {
+            "sideA": 4,
+            "sideB": 5,
+            "sideC": 7.810249675906654,
+            "angleA": 26.329503491684896,
+            "angleB": 33.67049650831511,
+            "angleC": 120,
+            "area": 8.660254037844387,
+            "steps": [
+                "Side c = sqrt(a^2 + b^2 - 2ab cos(C)) = 7.8102",
+                "Angle A = arccos((b^2 + c^2 - a^2) / 2bc) = 26.3295 degrees",
+                "Angle B = arccos((a^2 + c^2 - b^2) / 2ac) = 33.6705 degrees",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 8.4051 = 8.6603"
+            ]
+        }
+    },
+    {
+        "input": { "angleA": 30, "sideB": 8, "angleC": 70 },
+        "output": {
+            "sideA": 4.06170644754298,
+            "sideB": 8,
+            "sideC": 7.633511153109369,
+            "angleA": 30,
+            "angleB": 80,
+            "angleC": 70,
+            "area": 15.267022306218736,
+            "steps": [
+                "Angle B = 180 - A - C = 80 degrees",
+                "Side a = b sin(A) / sin(B) = 4.0617",
+                "Side c = b sin(C) / sin(B) = 7.6335",
+                "Area = sqrt(s(s-a)(s-b)(s-c)) with s = 9.8476 = 15.267"
+            ]
+        }
+    }
+]
