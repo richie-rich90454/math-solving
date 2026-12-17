@@ -32,19 +32,20 @@ body {
 }
 
 .skip-link {
-    position: absolute;
-    top: calc(-1 * var(--spacingVerticalXXXL));
+    position: fixed;
+    top: 0;
     left: var(--spacingHorizontalS);
+    transform: translateY(-150%);
     z-index: 100;
     padding: var(--spacingVerticalS) var(--spacingHorizontalM);
     border-radius: var(--app-radius-sm);
     background: var(--colorBrandBackground);
     color: var(--colorNeutralForegroundOnBrand);
-    transition: top 120ms ease;
+    transition: transform 120ms ease;
 }
 
 .skip-link:focus {
-    top: var(--spacingVerticalS);
+    transform: translateY(var(--spacingVerticalS));
 }
 
 .app-shell {
@@ -116,18 +117,20 @@ body {
     min-height: 0;
 }
 
-.sidebar__brand {
-    padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
-}
-
 .sidebar__nav {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 2px;
     min-height: 0;
     overflow-y: auto;
 }
 
 .sidebar__tab {
     justify-content: flex-start;
+    gap: var(--spacingHorizontalS);
+    padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
+    border-radius: var(--app-radius-sm);
 }
 
 .sidebar__footer {
@@ -286,10 +289,12 @@ body {
 }
 
 .state-message__title {
+    display: block;
     margin: 0;
 }
 
 .state-message__detail {
+    display: block;
     margin: var(--spacingVerticalXS) 0 0;
     color: var(--colorNeutralForeground2);
     word-break: break-word;

@@ -452,7 +452,7 @@ describe("Graph page coverage", () => {
         renderGraph();
 
         await user.click(screen.getByRole("button", { name: "Present" }));
-        expect(screen.getByRole("button", { name: "Exit present" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Exit present" })).toBeInTheDocument();
 
         downloads.svg.mockReturnValue(true);
         downloads.png.mockResolvedValue(true);
@@ -483,6 +483,7 @@ describe("Graph page coverage", () => {
         const user = userEvent.setup();
         renderGraph();
         await user.click(screen.getByRole("button", { name: "Present" }));
+        await screen.findByRole("button", { name: "Exit present" });
         const surface = document.querySelector(".graph-present-surface");
         expect(surface).not.toBeNull();
         fireEvent.keyDown(surface!, { key: "Escape" });

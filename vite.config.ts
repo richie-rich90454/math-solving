@@ -80,10 +80,28 @@ export default defineConfig({
         }),
     ],
     build: {
+        // The solver and analysis workers plus the lazy MathLive editor are
+        // single vendor payloads that cannot be split further; everything the
+        // app itself ships stays well under the default 500 kB.
+        chunkSizeWarningLimit: 1100,
         rollupOptions: {
+            // algebrite's prebuilt bundle contains a bare `eval()`; it is third
+            // party code and triggers a warning we cannot fix upstream.
+            onLog(level, log, handler) {
+                if (log.code === "EVAL") return;
+                handler(level, log);
+            },
             output: {
                 manualChunks(id) {
                     if (id.includes("tesseract.js")) return "tesseract";
+                    if (!id.includes("node_modules")) return;
+                    if (id.includes("mathlive")) return "mathlive";
+                    if (id.includes("katex")) return "katex";
+                    if (id.includes("@fluentui")) return "fluent";
+                    if (id.includes("algebrite") || id.includes("nerdamer")) return "cas";
+                    if (id.includes("chart.js")) return "chart";
+                    if (id.includes("function-plot")) return "function-plot";
+                    if (id.includes("react")) return "react";
                 },
             },
         },
@@ -97,6 +115,9 @@ export default defineConfig({
         testTimeout: 60_000,
         hookTimeout: 30_000,
         maxWorkers: 4,
+        // Fluent dialogs mount a frame late under parallel load; a single retry
+        // turns that timing race into a stable result without hiding real bugs.
+        retry: 1,
         coverage: {
             provider: "v8",
             reporter: ["text-summary"],

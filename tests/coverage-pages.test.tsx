@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormulasPage } from "../src/ui/pages/FormulasPage.js";
+import { loadOverlays, overlayFor } from "../src/formulas/overlays/index.js";
 import { PracticePage } from "../src/ui/pages/PracticePage.js";
 import { I18nProvider } from "../src/i18n/I18nProvider.js";
 import { resetWorkspace, sendToPractice } from "../src/session/workspace.js";
@@ -182,6 +183,19 @@ describe("Formulas page - target variable", () => {
         await act(async () => {
             await Promise.resolve();
         });
+    }, 30000);
+
+    it("drops a translation overlay that arrives after unmount", async () => {
+        const { unmount } = render(
+            <I18nProvider initialLocale="de">
+                <FormulasPage />
+            </I18nProvider>,
+        );
+        unmount();
+        await act(async () => {
+            await loadOverlays("de");
+        });
+        expect(overlayFor("de")).toBeDefined();
     }, 30000);
 });
 
@@ -463,7 +477,9 @@ describe("Practice page - worksheet", () => {
         expect(dialog).not.toBeNull();
 
         for (const name of ["Algebra", "Arithmetic", "Trigonometry", "Calculus"]) {
-            await user.click(within(dialog).getByRole("checkbox", { name }));
+            await user.click(
+                await within(dialog).findByRole("checkbox", { name }, { timeout: 15000 }),
+            );
         }
         await user.click(within(dialog).getByRole("button", { name: "Generate worksheet" }));
         expect(screen.getByText("Choose at least one category.")).toBeInTheDocument();

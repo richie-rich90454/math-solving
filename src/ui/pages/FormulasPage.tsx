@@ -45,6 +45,7 @@ import {
 import type { Formula, FormulaCategory } from "../../formulas/index.js";
 import { localizeFormula } from "../../formulas/i18n.js";
 import type { LocalizedFormula } from "../../formulas/i18n.js";
+import { loadOverlays } from "../../formulas/overlays/index.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
 import type { Locale } from "../../i18n/types.js";
 import type { TranslateParams } from "../../i18n/translate.js";
@@ -456,6 +457,20 @@ export function FormulasPage(): React.ReactElement {
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [view, setView] = useState<View>(CARDS_VIEW);
     const [compact, setCompact] = useState(readCompact);
+    // Bumped once the active locale's translation overlays arrive, so every
+    // memoized formula name recomputes without reworking each dependency list.
+    const [overlayRevision, setOverlayRevision] = useState(0);
+
+    useEffect(() => {
+        if (locale === "en") return;
+        let active = true;
+        void loadOverlays(locale).then(() => {
+            if (active) setOverlayRevision((revision) => revision + 1);
+        });
+        return () => {
+            active = false;
+        };
+    }, [locale]);
 
     // Typing stays instant; the 1,580-row filter runs on the deferred value.
     const deferredQuery = useDeferredValue(query);
@@ -476,17 +491,9 @@ export function FormulasPage(): React.ReactElement {
         return list;
     }, [deferredQuery, category, subcategory, favoritesOnly, favorites]);
 
-    const sheetGroups = useMemo(
-        () =>
-            groupBySubcategory(results).map(
-                ([groupName, groupFormulas]) =>
-                    [
-                        groupName,
-                        groupFormulas.map((formula) => localizeFormula(formula, locale)),
-                    ] as const,
-            ),
-        [results, locale],
-    );
+    // Localization happens at render so a late-arriving overlay re-renders the
+    // sheet; grouping is the only expensive part worth memoizing.
+    const sheetGroups = useMemo(() => groupBySubcategory(results), [results]);
 
     const toggleFavorite = (id: string): void => {
         setFavorites((prev) => {
@@ -621,24 +628,29 @@ export function FormulasPage(): React.ReactElement {
                             </Subtitle2>
                             <Table size="small" className="formula-sheet__table">
                                 <TableBody>
-                                    {groupFormulas.map((formula) => (
-                                        <TableRow key={formula.id}>
-                                            <TableCell className="formula-sheet__name">
-                                                <Body1>{formula.name}</Body1>
-                                            </TableCell>
-                                            <TableCell className="formula-sheet__equation">
-                                                <Text
-                                                    font="monospace"
-                                                    className="formula-sheet__equation-text"
-                                                >
-                                                    {latexToPlainText(formula.latex)}
-                                                </Text>
-                                            </TableCell>
-                                            <TableCell className="formula-sheet__conditions">
-                                                <ConditionText condition={formula.conditions} />
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
+                                    {groupFormulas.map((formula) => {
+                                        const localized = localizeFormula(formula, locale);
+                                        return (
+                                            <TableRow key={formula.id}>
+                                                <TableCell className="formula-sheet__name">
+                                                    <Body1>{localized.name}</Body1>
+                                                </TableCell>
+                                                <TableCell className="formula-sheet__equation">
+                                                    <Text
+                                                        font="monospace"
+                                                        className="formula-sheet__equation-text"
+                                                    >
+                                                        {latexToPlainText(formula.latex)}
+                                                    </Text>
+                                                </TableCell>
+                                                <TableCell className="formula-sheet__conditions">
+                                                    <ConditionText
+                                                        condition={localized.conditions}
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
                                 </TableBody>
                             </Table>
                         </section>
@@ -646,7 +658,7 @@ export function FormulasPage(): React.ReactElement {
                 </div>
             ) : (
                 <FormulaCards
-                    key={`${query}|${category}|${subcategory}|${favoritesOnly}|${compact}|${locale}`}
+                    key={`${query}|${category}|${subcategory}|${favoritesOnly}|${compact}|${locale}|${overlayRevision}`}
                     formulas={results}
                     compact={compact}
                     favorites={favorites}

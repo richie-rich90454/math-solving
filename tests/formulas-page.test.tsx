@@ -364,14 +364,18 @@ describe("Formulas page", () => {
         ]);
     }, 30000);
 
-    it("localizes formula content for the active locale", () => {
+    it("localizes formula content for the active locale", async () => {
         render(
             <I18nProvider initialLocale="de">
                 <FormulasPage />
             </I18nProvider>,
         );
         expect(
-            screen.getByRole("heading", { name: "Quadratische Lösungsformel" }),
+            await screen.findByRole(
+                "heading",
+                { name: "Quadratische Lösungsformel" },
+                { timeout: 15000 },
+            ),
         ).toBeInTheDocument();
     }, 30000);
 

@@ -47,10 +47,17 @@
 
 .science-table {
     display: grid;
-    grid-template-columns: repeat(18, minmax(44px, 1fr));
+    grid-template-columns: repeat(18, minmax(60px, 1fr));
     grid-template-rows: repeat(9, auto);
     gap: 6px 4px;
-    min-width: 880px;
+    min-width: 1160px;
+}
+
+.science-table .element-tile {
+    min-width: 0;
+    min-height: 62px;
+    padding: 4px 2px;
+    white-space: normal;
 }
 
 .element-tile {
@@ -97,10 +104,11 @@
 }
 
 .element-tile__name {
-    max-width: 100%;
+    width: 100%;
     font-size: 9px;
-    line-height: 1.1;
+    line-height: 1.15;
     overflow-wrap: anywhere;
+    text-align: center;
 }
 
 .element-tile--placeholder {
@@ -384,7 +392,7 @@
     }
 
     .science-table {
-        min-width: 720px;
+        min-width: 1000px;
     }
 
     .element-detail__symbol {

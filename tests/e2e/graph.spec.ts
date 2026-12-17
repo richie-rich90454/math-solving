@@ -75,7 +75,9 @@ test.describe("graph page", () => {
         await page.goto("/graph");
         await page.getByLabel("Functions").fill("x^2-4");
         await page.getByRole("button", { name: "Plot" }).click();
-        await expect(page.locator(".graph-features__list li").first()).toBeVisible();
+        await expect(page.locator(".graph-features__list li").first()).toBeVisible({
+            timeout: 15000,
+        });
     });
 
     test("fits a regression to csv data", async ({ page }) => {

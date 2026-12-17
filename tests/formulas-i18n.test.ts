@@ -1,21 +1,36 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { FORMULAS, getFormula } from "../src/formulas/index.js";
 import { formulaTranslationCoverage, localizeFormula } from "../src/formulas/i18n.js";
-import { LOCALE_OVERLAYS, WORD_UNITS } from "../src/formulas/overlays/index.js";
-import type { Locale } from "../src/i18n/types.js";
+import {
+    loadOverlays,
+    overlayFor,
+    WORD_UNITS,
+    type LocaleOverlay,
+    type OverlayLocale,
+} from "../src/formulas/overlays/index.js";
 
-const LOCALES: Locale[] = ["zh-Hans", "zh-Hant", "de", "fr", "es"];
+const LOCALES: OverlayLocale[] = ["zh-Hans", "zh-Hant", "de", "fr", "es"];
 const FORMULA_IDS = new Set(FORMULAS.map((formula) => formula.id));
 const WORD_UNIT_SET = new Set<string>(WORD_UNITS);
+
+function overlay(locale: OverlayLocale): LocaleOverlay {
+    const loaded = overlayFor(locale);
+    if (!loaded) throw new Error(`Overlay for ${locale} was not loaded.`);
+    return loaded;
+}
+
+beforeAll(async () => {
+    await Promise.all(LOCALES.map((locale) => loadOverlays(locale)));
+});
 
 describe("formula content translations", () => {
     it("references only known formula ids and variable symbols", () => {
         for (const locale of LOCALES) {
-            for (const [id, overlay] of Object.entries(LOCALE_OVERLAYS[locale].formulas)) {
+            for (const [id, entry] of Object.entries(overlay(locale).formulas)) {
                 expect(FORMULA_IDS.has(id), `${locale}: unknown formula ${id}`).toBe(true);
                 const formula = getFormula(id);
                 const symbols = new Set(formula?.variables.map((variable) => variable.symbol));
-                for (const symbol of Object.keys(overlay.variables ?? {})) {
+                for (const symbol of Object.keys(entry.variables ?? {})) {
                     expect(symbols.has(symbol), `${locale}: ${id} has no variable ${symbol}`).toBe(
                         true,
                     );
@@ -26,8 +41,8 @@ describe("formula content translations", () => {
 
     it("never stores an empty translation", () => {
         for (const locale of LOCALES) {
-            const overlay = LOCALE_OVERLAYS[locale];
-            for (const [id, entry] of Object.entries(overlay.formulas)) {
+            const loaded = overlay(locale);
+            for (const [id, entry] of Object.entries(loaded.formulas)) {
                 for (const field of [entry.name, entry.description, entry.conditions]) {
                     if (field !== undefined)
                         expect(field.trim().length, `${locale}: ${id}`).toBeGreaterThan(0);
@@ -43,10 +58,10 @@ describe("formula content translations", () => {
                     }
                 }
             }
-            for (const [key, value] of Object.entries(overlay.meanings)) {
+            for (const [key, value] of Object.entries(loaded.meanings)) {
                 expect(value.trim().length, `${locale}: meaning ${key}`).toBeGreaterThan(0);
             }
-            for (const [key, value] of Object.entries(overlay.units)) {
+            for (const [key, value] of Object.entries(loaded.units)) {
                 expect(value.trim().length, `${locale}: unit ${key}`).toBeGreaterThan(0);
             }
         }
@@ -212,12 +227,24 @@ describe("formulaTranslationCoverage", () => {
 });
 
 describe("overlay assembly", () => {
+    it("loads each locale once and shares an in-flight load", async () => {
+        vi.resetModules();
+        const overlays = await import("../src/formulas/overlays/index.js");
+        const [first, second] = await Promise.all([
+            overlays.loadOverlays("de"),
+            overlays.loadOverlays("de"),
+        ]);
+        expect(second).toBe(first);
+        expect(await overlays.loadOverlays("de")).toBe(first);
+    });
+
     it("skips a data module without a payload", async () => {
         vi.resetModules();
         vi.doMock("../src/formulas/overlays/data/statistics-de.ts", () => ({ default: undefined }));
         try {
             const overlays = await import("../src/formulas/overlays/index.js");
-            expect(Object.keys(overlays.LOCALE_OVERLAYS.de.formulas).length).toBeGreaterThan(0);
+            const loaded = await overlays.loadOverlays("de");
+            expect(Object.keys(loaded.formulas).length).toBeGreaterThan(0);
         } finally {
             vi.doUnmock("../src/formulas/overlays/data/statistics-de.ts");
             vi.resetModules();
@@ -231,7 +258,8 @@ describe("overlay assembly", () => {
         }));
         try {
             const overlays = await import("../src/formulas/overlays/index.js");
-            expect(overlays.LOCALE_OVERLAYS.de.meanings["Arbitrary meaning"]).toBeUndefined();
+            const loaded = await overlays.loadOverlays("de");
+            expect(loaded.meanings["Arbitrary meaning"]).toBeUndefined();
         } finally {
             vi.doUnmock("../src/formulas/overlays/data/statistics-de.ts");
             vi.resetModules();

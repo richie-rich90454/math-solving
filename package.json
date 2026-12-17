@@ -82,7 +82,17 @@
         {
             "name": "main bundle",
             "path": "dist/assets/index-*.js",
-            "limit": "1400 kB"
+            "limit": "150 kB"
+        },
+        {
+            "name": "React runtime",
+            "path": "dist/assets/react-*.js",
+            "limit": "90 kB"
+        },
+        {
+            "name": "Fluent UI",
+            "path": "dist/assets/fluent-*.js",
+            "limit": "200 kB"
         },
         {
             "name": "solver worker",
@@ -96,7 +106,7 @@
         },
         {
             "name": "MathLive (lazy)",
-            "path": "dist/assets/mathlive.min-*.js",
+            "path": "dist/assets/mathlive-*.js",
             "limit": "820 kB"
         }
     ],

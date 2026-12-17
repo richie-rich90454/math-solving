@@ -2,7 +2,6 @@ import { Divider, Link } from "@fluentui/react-components";
 import { useI18n } from "../../i18n/I18nProvider.js";
 import { useLocalizedHref } from "../../i18n/useLocalizedHref.js";
 import { splitRoutes, type AppRoute } from "../routes.js";
-import { BrandMark } from "./Brand.js";
 import { ThemeControls } from "./ThemeControls.js";
 import type { FontSize } from "../hooks/usePreferences.js";
 import type { ThemeMode } from "../ThemeManager.js";
@@ -52,9 +51,6 @@ export function Sidebar({
 
     return (
         <aside className="sidebar">
-            <div className="sidebar__brand">
-                <BrandMark />
-            </div>
             {nav(primary, t("shell.nav.primary"))}
             {secondary.length ? (
                 <>
