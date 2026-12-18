@@ -1,7 +1,7 @@
 export default {
-    title: "Bloc-notes",
+    title: "Carnet de notes",
     subtitle:
-        "Un brouillon réactif : affectez une valeur dans une note et les notes suivantes se mettent à jour en direct.",
+        "Un brouillon réactif : affectez une valeur dans une carte et les cartes suivantes se mettent à jour en direct.",
     newNote: "Nouvelle note",
     clearAll: "Tout effacer",
     notes: "Notes",

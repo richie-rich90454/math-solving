@@ -87,10 +87,10 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "eng.elec.voltage-divider": {
-        name: "Divisor de tensión",
+        name: "Divisor de voltaje",
         description: "Salida de un divisor resistivo.",
         conditions: "Sin carga en la salida",
-        variables: { V: { meaning: "Tensión" }, R: { meaning: "Resistencia" } },
+        variables: { V: { meaning: "Voltaje" }, R: { meaning: "Resistencia" } },
     },
     "eng.elec.current-divider": {
         name: "Divisor de corriente",
@@ -101,7 +101,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.elec.resonance": {
         name: "Frecuencia de resonancia (LC)",
         description: "Resonancia de un circuito LC ideal.",
-        conditions: "Inductor y condensador ideales",
+        conditions: "Inductor y capacitor ideales",
         variables: {
             f: { meaning: "Frecuencia" },
             L: { meaning: "Inductancia" },
@@ -121,7 +121,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.elec.capacitive-reactance": {
         name: "Reactancia capacitiva",
-        description: "Oposición de un condensador a la corriente alterna.",
+        description: "Oposición de un capacitor a la corriente alterna.",
         conditions: "Régimen sinusoidal permanente",
         variables: {
             X: { meaning: "Reactancia" },
@@ -374,10 +374,10 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "eng.elec.kvl": {
-        name: "Ley de tensiones de Kirchhoff",
-        description: "Las caídas de tensión a lo largo de una malla suman cero.",
+        name: "Ley de voltajes de Kirchhoff",
+        description: "Las caídas de voltaje a lo largo de una malla suman cero.",
         conditions: "Circuito concentrado; malla cerrada",
-        variables: { V: { meaning: "Caída de tensión" }, k: { meaning: "Índice de elemento" } },
+        variables: { V: { meaning: "Caída de voltaje" }, k: { meaning: "Índice de elemento" } },
     },
     "eng.elec.kcl": {
         name: "Ley de corrientes de Kirchhoff",
@@ -398,13 +398,13 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: { R: { meaning: "Resistencia" }, i: { meaning: "Índice de elemento" } },
     },
     "eng.elec.capacitor-energy": {
-        name: "Energía del condensador",
-        description: "Energía almacenada en un condensador.",
-        conditions: "Condensador ideal",
+        name: "Energía del capacitor",
+        description: "Energía almacenada en un capacitor.",
+        conditions: "Capacitor ideal",
         variables: {
             W: { meaning: "Energía" },
             C: { meaning: "Capacitancia" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
         },
     },
     "eng.elec.inductor-energy": {
@@ -430,13 +430,13 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: { C: { meaning: "Capacitancia" }, i: { meaning: "Índice de elemento" } },
     },
     "eng.elec.charge": {
-        name: "Carga del condensador",
-        description: "Carga almacenada a una tensión dada.",
-        conditions: "Condensador lineal",
+        name: "Carga del capacitor",
+        description: "Carga almacenada a un voltaje dado.",
+        conditions: "Capacitor lineal",
         variables: {
             Q: { meaning: "Carga" },
             C: { meaning: "Capacitancia" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
         },
     },
     "eng.elec.bandwidth": {
@@ -453,7 +453,7 @@ const formulas: Record<string, FormulaOverlay> = {
         name: "Valor eficaz de una sinusoide",
         description: "Valor eficaz de una onda senoidal.",
         conditions: "Sinusoide pura",
-        variables: { V: { meaning: "Tensión" } },
+        variables: { V: { meaning: "Voltaje" } },
     },
     "eng.elec.ac-power": {
         name: "Potencia media en corriente alterna",
@@ -461,7 +461,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Régimen sinusoidal permanente",
         variables: {
             P: { meaning: "Potencia activa" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             I: { meaning: "Corriente" },
             φ: { meaning: "Ángulo de fase" },
         },
@@ -472,16 +472,16 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Carga trifásica equilibrada",
         variables: {
             P: { meaning: "Potencia activa" },
-            V: { meaning: "Tensión de línea" },
+            V: { meaning: "Voltaje de línea" },
             I: { meaning: "Corriente de línea" },
             φ: { meaning: "Ángulo de fase" },
         },
     },
     "eng.elec.transformer": {
         name: "Relación de transformación",
-        description: "Relación de tensiones de un transformador ideal.",
+        description: "Relación de voltajes de un transformador ideal.",
         conditions: "Transformador ideal; sin pérdidas",
-        variables: { V: { meaning: "Tensión" }, N: { meaning: "Número de espiras" } },
+        variables: { V: { meaning: "Voltaje" }, N: { meaning: "Número de espiras" } },
     },
     "eng.elec.motor-torque": {
         name: "Par motor",
@@ -496,10 +496,10 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.elec.battery-energy": {
         name: "Energía de la batería",
         description: "Energía disponible a partir de la carga almacenada.",
-        conditions: "Celda ideal; tensión constante",
+        conditions: "Celda ideal; voltaje constante",
         variables: {
             E: { meaning: "Energía" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             Q: { meaning: "Carga" },
         },
     },
@@ -928,7 +928,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.heat.biot": {
         name: "Número de Biot",
         description: "Resistencia interna respecto a la externa.",
-        conditions: "Análisis de capacidad concentrada",
+        conditions: "Análisis de capacitancia concentrada",
         variables: {
             Bi: { meaning: "Número de Biot" },
             h: { meaning: "Coeficiente de convección" },
@@ -1013,13 +1013,13 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.heat.ntu": {
         name: "Número de unidades de transferencia",
-        description: "Tamaño del intercambiador respecto al caudal de capacidad térmica.",
+        description: "Tamaño del intercambiador respecto a la capacidad térmica del flujo.",
         conditions: "C_min > 0",
         variables: {
             NTU: { meaning: "Unidades de transferencia" },
             U: { meaning: "Coeficiente global" },
             A: { meaning: "Área" },
-            C: { meaning: "Caudal de capacidad térmica" },
+            C: { meaning: "Capacidad térmica del flujo" },
         },
     },
     "eng.heat.overall-coefficient": {
@@ -1033,7 +1033,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.heat.fin-efficiency": {
         name: "Eficiencia de aleta",
-        description: "Transferencia térmica real respecto a la ideal de un aleta.",
+        description: "Transferencia térmica real respecto a la ideal de una aleta.",
         conditions: "Sección uniforme; punta adiabática",
         variables: {
             η: { meaning: "Eficiencia de aleta" },
@@ -1217,7 +1217,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.elec.vswr": {
         name: "Relación de onda estacionaria",
-        description: "Relación de tensión máximo a mínimo en una línea.",
+        description: "Relación de voltaje máximo a mínimo en una línea.",
         conditions: "|Γ| < 1",
         variables: {
             VSWR: { meaning: "Relación de onda estacionaria" },

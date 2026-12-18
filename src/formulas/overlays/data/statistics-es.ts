@@ -27,17 +27,17 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Estimación insesgada de la varianza.",
         conditions: "n ≥ 2",
         variables: {
-            s: { meaning: "Desviación típica" },
+            s: { meaning: "Desviación estándar" },
             x: { meaning: "Observación" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
     "stats.desc.std-sample": {
-        name: "Desviación típica muestral",
+        name: "Desviación estándar muestral",
         description: "Raíz cuadrada de la varianza muestral.",
         conditions: "n ≥ 2",
         variables: {
-            s: { meaning: "Desviación típica" },
+            s: { meaning: "Desviación estándar" },
         },
     },
     "stats.desc.variance-population": {
@@ -45,7 +45,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Varianza de una población completa.",
         conditions: "Población completa conocida",
         variables: {
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             N: { meaning: "Tamaño de la población" },
             x: { meaning: "Observación" },
             μ: { meaning: "Media poblacional" },
@@ -71,7 +71,7 @@ const formulas: Record<string, FormulaOverlay> = {
             r: { meaning: "Coeficiente de correlación" },
             X: { meaning: "Primera variable" },
             Y: { meaning: "Segunda variable" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
         },
     },
     "stats.desc.range": {
@@ -101,7 +101,7 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "Estadístico t" },
             x: { meaning: "Media muestral" },
             μ: { meaning: "Media hipotética" },
-            s: { meaning: "Desviación típica muestral" },
+            s: { meaning: "Desviación estándar muestral" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -120,7 +120,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Muestras normales independientes",
         variables: {
             F: { meaning: "Estadístico F" },
-            s: { meaning: "Desviación típica" },
+            s: { meaning: "Desviación estándar" },
         },
     },
     "stats.inf.margin-error": {
@@ -130,7 +130,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             E: { meaning: "Margen de error" },
             z: { meaning: "Valor crítico" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -141,7 +141,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             x: { meaning: "Media muestral" },
             z: { meaning: "Valor crítico" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -152,7 +152,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             n: { meaning: "Tamaño de la muestra" },
             z: { meaning: "Valor crítico" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             E: { meaning: "Margen de error" },
         },
     },
@@ -162,7 +162,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n ≥ 2",
         variables: {
             SE: { meaning: "Error estándar" },
-            s: { meaning: "Desviación típica muestral" },
+            s: { meaning: "Desviación estándar muestral" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -171,7 +171,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Varianza conjunta de dos muestras.",
         conditions: "Dos muestras normales independientes",
         variables: {
-            s: { meaning: "Desviación típica muestral" },
+            s: { meaning: "Desviación estándar muestral" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -182,18 +182,18 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             t: { meaning: "Estadístico t" },
             x: { meaning: "Media muestral" },
-            s: { meaning: "Desviación típica combinada" },
+            s: { meaning: "Desviación estándar combinada" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
     "stats.inf.chi-square": {
         name: "Prueba de bondad de ajuste chi-cuadrado",
-        description: "Compara recuentos observados y esperados.",
-        conditions: "Recuentos esperados ≥ 5",
+        description: "Compara conteos observados y esperados.",
+        conditions: "Conteos esperados ≥ 5",
         variables: {
             χ: { meaning: "Estadístico chi-cuadrado" },
-            O: { meaning: "Recuento observado" },
-            E: { meaning: "Recuento esperado" },
+            O: { meaning: "Conteo observado" },
+            E: { meaning: "Conteo esperado" },
         },
     },
     "stats.inf.regression-slope": {
@@ -276,7 +276,7 @@ const formulas: Record<string, FormulaOverlay> = {
             f: { meaning: "Densidad" },
             x: { meaning: "Valor" },
             μ: { meaning: "Media logarítmica" },
-            σ: { meaning: "Desviación típica logarítmica" },
+            σ: { meaning: "Desviación estándar logarítmica" },
         },
     },
     "stats.dist.weibull-density": {
@@ -324,12 +324,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.dist.multinomial": {
         name: "Función de masa multinomial",
-        description: "Recuentos conjuntos en k categorías.",
+        description: "Conteos conjuntos en k categorías.",
         conditions: "Σ x_i = n; Σ p_i = 1",
         variables: {
             P: { meaning: "Probabilidad" },
             n: { meaning: "Ensayos" },
-            x: { meaning: "Recuento de categoría" },
+            x: { meaning: "Conteo de categoría" },
             k: { meaning: "Categorías" },
             p: { meaning: "Probabilidad de categoría" },
         },
@@ -339,7 +339,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Ensayos esperados hasta el primer éxito.",
         conditions: "0 < p ≤ 1",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable geométrica" },
             p: { meaning: "Probabilidad de éxito" },
         },
@@ -352,7 +352,7 @@ const formulas: Record<string, FormulaOverlay> = {
             M: { meaning: "Función generadora de momentos" },
             t: { meaning: "Argumento" },
             μ: { meaning: "Media" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
         },
     },
     "stats.dist.exponential-mean": {
@@ -360,7 +360,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Tiempo de espera esperado.",
         conditions: "λ > 0",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Tiempo de espera" },
             λ: { meaning: "Parámetro de tasa" },
         },
@@ -370,7 +370,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Media de la distribución beta.",
         conditions: "α > 0; β > 0",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable beta" },
             α: { meaning: "Primer parámetro de forma" },
             β: { meaning: "Segundo parámetro de forma" },
@@ -381,7 +381,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Media de la distribución gamma.",
         conditions: "α > 0; β > 0",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable gamma" },
             α: { meaning: "Parámetro de forma" },
             β: { meaning: "Parámetro de tasa" },
@@ -392,7 +392,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Vida media de una variable de Weibull.",
         conditions: "k > 0; λ > 0",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Tiempo de vida" },
             λ: { meaning: "Parámetro de escala" },
             k: { meaning: "Parámetro de forma" },
@@ -400,10 +400,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.dist.chi-square-mean": {
         name: "Media del chi-cuadrado",
-        description: "La esperanza es igual a los grados de libertad.",
+        description: "El valor esperado es igual a los grados de libertad.",
         conditions: "k entero positivo",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable chi-cuadrado" },
             k: { meaning: "Grados de libertad" },
         },
@@ -416,7 +416,7 @@ const formulas: Record<string, FormulaOverlay> = {
             F: { meaning: "Probabilidad acumulada" },
             x: { meaning: "Valor" },
             μ: { meaning: "Media" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
         },
     },
     "stats.dist.bernoulli-pmf": {
@@ -435,7 +435,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "La media muestral es insesgada para la media poblacional.",
         conditions: "Muestra independiente e idénticamente distribuida",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Media muestral" },
             μ: { meaning: "Media poblacional" },
         },
@@ -445,9 +445,9 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "La varianza con n − 1 es insesgada.",
         conditions: "Muestra independiente e idénticamente distribuida",
         variables: {
-            E: { meaning: "Esperanza" },
-            s: { meaning: "Desviación típica muestral" },
-            σ: { meaning: "Desviación típica poblacional" },
+            E: { meaning: "Valor esperado" },
+            s: { meaning: "Desviación estándar muestral" },
+            σ: { meaning: "Desviación estándar poblacional" },
         },
     },
     "stats.est.mle-normal-mean": {
@@ -464,7 +464,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Varianza de máxima verosimilitud, sesgada.",
         conditions: "n ≥ 1; modelo normal",
         variables: {
-            σ: { meaning: "Desviación típica estimada" },
+            σ: { meaning: "Desviación estándar estimada" },
             n: { meaning: "Tamaño de la muestra" },
             x: { meaning: "Observación" },
         },
@@ -472,16 +472,16 @@ const formulas: Record<string, FormulaOverlay> = {
     "stats.est.bias": {
         name: "Sesgo de un estimador",
         description: "Error esperado de un estimador.",
-        conditions: "Esperanza finita",
+        conditions: "Valor esperado finito",
         variables: {
             θ: { meaning: "Parámetro" },
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
         },
     },
     "stats.est.mse": {
         name: "Error cuadrático medio",
         description: "Varianza más el cuadrado del sesgo.",
-        conditions: "Esperanza y varianza finitas",
+        conditions: "Valor esperado finito y varianza finita",
         variables: {
             θ: { meaning: "Parámetro" },
         },
@@ -502,7 +502,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             θ: { meaning: "Parámetro" },
             I: { meaning: "Información" },
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             L: { meaning: "Verosimilitud" },
         },
     },
@@ -532,10 +532,10 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Población normal",
         variables: {
             n: { meaning: "Tamaño de la muestra" },
-            s: { meaning: "Desviación típica muestral" },
+            s: { meaning: "Desviación estándar muestral" },
             χ: { meaning: "Cuantil chi-cuadrado" },
             α: { meaning: "Nivel de significación" },
-            σ: { meaning: "Desviación típica poblacional" },
+            σ: { meaning: "Desviación estándar poblacional" },
         },
     },
     "stats.est.mle-exponential": {
@@ -605,7 +605,7 @@ const formulas: Record<string, FormulaOverlay> = {
             z: { meaning: "Estadístico z" },
             x: { meaning: "Media muestral" },
             μ: { meaning: "Media hipotética" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -617,7 +617,7 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "Estadístico t" },
             x: { meaning: "Media muestral" },
             μ: { meaning: "Media hipotética" },
-            s: { meaning: "Desviación típica muestral" },
+            s: { meaning: "Desviación estándar muestral" },
             n: { meaning: "Tamaño de la muestra" },
         },
     },
@@ -648,18 +648,18 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             t: { meaning: "Estadístico t" },
             d: { meaning: "Diferencia media" },
-            s: { meaning: "Desviación típica de las diferencias" },
+            s: { meaning: "Desviación estándar de las diferencias" },
             n: { meaning: "Número de pares" },
         },
     },
     "stats.test.chi-square-homogeneity": {
         name: "Chi-cuadrado de homogeneidad",
-        description: "Compara recuentos por categoría entre grupos.",
-        conditions: "Observaciones independientes; recuentos esperados ≥ 5",
+        description: "Compara conteos por categoría entre grupos.",
+        conditions: "Observaciones independientes; conteos esperados ≥ 5",
         variables: {
             χ: { meaning: "Estadístico chi-cuadrado" },
-            O: { meaning: "Recuento observado" },
-            E: { meaning: "Recuento esperado" },
+            O: { meaning: "Conteo observado" },
+            E: { meaning: "Conteo esperado" },
             j: { meaning: "Índice de categoría" },
         },
     },
@@ -669,11 +669,11 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Marginales fijas; hipótesis nula hipergeométrica",
         variables: {
             p: { meaning: "Valor p" },
-            a: { meaning: "Recuento de celda" },
-            b: { meaning: "Recuento de celda" },
-            c: { meaning: "Recuento de celda" },
-            d: { meaning: "Recuento de celda" },
-            n: { meaning: "Recuento total" },
+            a: { meaning: "Conteo de celda" },
+            b: { meaning: "Conteo de celda" },
+            c: { meaning: "Conteo de celda" },
+            d: { meaning: "Conteo de celda" },
+            n: { meaning: "Conteo total" },
         },
     },
     "stats.test.sign-test": {
@@ -790,7 +790,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             d: { meaning: "Tamaño del efecto" },
             x: { meaning: "Media del grupo" },
-            s: { meaning: "Desviación típica combinada" },
+            s: { meaning: "Desviación estándar combinada" },
         },
     },
     "stats.test.odds-ratio": {
@@ -874,7 +874,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             SE: { meaning: "Error estándar" },
             b: { meaning: "Pendiente" },
-            s: { meaning: "Desviación típica residual" },
+            s: { meaning: "Desviación estándar residual" },
             x: { meaning: "Predictor" },
         },
     },
@@ -937,7 +937,7 @@ const formulas: Record<string, FormulaOverlay> = {
             y: { meaning: "Respuesta predicha" },
             t: { meaning: "Valor crítico" },
             α: { meaning: "Nivel de significación" },
-            s: { meaning: "Desviación típica residual" },
+            s: { meaning: "Desviación estándar residual" },
             n: { meaning: "Tamaño de la muestra" },
             x: { meaning: "Valor del predictor" },
             S: { meaning: "Suma de cuadrados de los predictores" },
@@ -965,10 +965,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.reg.poisson-link": {
         name: "Enlace logarítmico de Poisson",
-        description: "Regresión de recuentos con enlace logarítmico.",
-        conditions: "Recuentos de Poisson; observaciones independientes",
+        description: "Regresión de conteos con enlace logarítmico.",
+        conditions: "Conteos de Poisson; observaciones independientes",
         variables: {
-            λ: { meaning: "Recuento esperado" },
+            λ: { meaning: "Conteo esperado" },
             β: { meaning: "Coeficiente" },
             x: { meaning: "Predictor" },
         },
@@ -1004,7 +1004,7 @@ const formulas: Record<string, FormulaOverlay> = {
             D: { meaning: "Distancia de Cook" },
             e: { meaning: "Residuo" },
             p: { meaning: "Número de parámetros" },
-            s: { meaning: "Desviación típica residual" },
+            s: { meaning: "Desviación estándar residual" },
             h: { meaning: "Apalancamiento" },
         },
     },
@@ -1044,7 +1044,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Prior normal y verosimilitud normal",
         variables: {
             μ: { meaning: "Media" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             n: { meaning: "Tamaño de la muestra" },
             x: { meaning: "Media muestral" },
         },
@@ -1084,7 +1084,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Probabilidad de éxito tras k de n ensayos.",
         conditions: "Prior beta; verosimilitud binomial",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             θ: { meaning: "Probabilidad de éxito" },
             D: { meaning: "Datos" },
             α: { meaning: "Éxitos previos" },
@@ -1155,7 +1155,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             x: { meaning: "Media del estrato" },
             W: { meaning: "Peso del estrato" },
-            s: { meaning: "Desviación típica del estrato" },
+            s: { meaning: "Desviación estándar del estrato" },
             n: { meaning: "Tamaño de muestra del estrato" },
             h: { meaning: "Índice de estrato" },
             H: { meaning: "Estratos" },
@@ -1177,7 +1177,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Muestreo aleatorio simple; n < N",
         variables: {
             SE: { meaning: "Error estándar" },
-            s: { meaning: "Desviación típica muestral" },
+            s: { meaning: "Desviación estándar muestral" },
             n: { meaning: "Tamaño de la muestra" },
             N: { meaning: "Tamaño de la población" },
         },
@@ -1233,7 +1233,7 @@ const formulas: Record<string, FormulaOverlay> = {
             y: { meaning: "Media muestral" },
             n: { meaning: "Tamaño de la muestra" },
             N: { meaning: "Tamaño de la población" },
-            S: { meaning: "Desviación típica poblacional" },
+            S: { meaning: "Desviación estándar poblacional" },
         },
     },
     "stats.sample.cluster-mean": {
@@ -1456,7 +1456,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "|φ| < 1",
         variables: {
             y: { meaning: "Observación" },
-            σ: { meaning: "Desviación típica del ruido" },
+            σ: { meaning: "Desviación estándar del ruido" },
             φ: { meaning: "Coeficiente autorregresivo" },
         },
     },

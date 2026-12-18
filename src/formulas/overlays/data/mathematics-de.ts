@@ -311,7 +311,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.trig.law-of-sines": {
         name: "Sinussatz",
-        description: "Die Seiten eines Dreiecks sind proportional zu den Sinus der Gegenwinkel.",
+        description: "Die Seiten eines Dreiecks verhalten sich wie die Sinuswerte der Gegenwinkel.",
         conditions: "Beliebiges Dreieck",
         variables: {
             a: { meaning: "Seite gegenüber A" },
@@ -1275,7 +1275,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.ineq.markov": {
         name: "Markow-Ungleichung",
-        description: "Beschränkt den Tail einer nichtnegativen Zufallsvariablen.",
+        description:
+            "Beschränkt die Wahrscheinlichkeit großer Werte einer nichtnegativen Zufallsvariablen.",
         conditions: "X nichtnegativ; a > 0",
         variables: {
             P: { meaning: "Wahrscheinlichkeit" },
@@ -1943,7 +1944,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.trig.law-of-tangents": {
         name: "Tangenssatz",
-        description: "Verknüpft die Dreiecksseiten mit den Tangens der halben Winkel.",
+        description: "Verknüpft die Dreiecksseiten mit den Tangenswerten der halben Winkel.",
         conditions: "Beliebiges Dreieck",
         variables: {
             a: { meaning: "Seite a" },
@@ -2200,7 +2201,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.calculus.p-integral": {
         name: "Konvergentes p-Integral",
-        description: "Wert eines uneigentlichen Integrals an einem Tail.",
+        description: "Wert eines uneigentlichen Integrals im Unendlichen.",
         conditions: "p > 1",
         variables: {
             x: { meaning: "Variable" },
@@ -2664,7 +2665,7 @@ const formulas: Record<string, FormulaOverlay> = {
             X: { meaning: "Zufallsvariable" },
             k: { meaning: "Beobachtete Erfolge" },
             K: { meaning: "Erfolge in der Grundgesamtheit" },
-            N: { meaning: "Populationsgröße" },
+            N: { meaning: "Umfang der Grundgesamtheit" },
             n: { meaning: "Stichprobengröße" },
         },
     },
@@ -3777,7 +3778,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.diffeq.harmonic": {
         name: "Harmonischer Oszillator",
-        description: "Ungedämpfter Oszillator mit Kreisfrequenz omega.",
+        description: "Ungedämpfter Oszillator mit Kreisfrequenz ω.",
         conditions: "\\omega > 0",
         variables: {
             x: { meaning: "Auslenkung" },

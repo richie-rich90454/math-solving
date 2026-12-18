@@ -175,7 +175,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "b 与 h 互相垂直",
         variables: {
             A: { meaning: "面积" },
-            b: { meaning: "底数" },
+            b: { meaning: "底边" },
             h: { meaning: "高度" },
         },
     },
@@ -769,7 +769,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "0 \\leq k \\leq n，且为整数",
         variables: {
             n: { meaning: "元素总数" },
-            k: { meaning: "选取的元素" },
+            k: { meaning: "选取的元素个数" },
         },
     },
     "math.probability.permutations": {
@@ -779,7 +779,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "排列数" },
             n: { meaning: "元素总数" },
-            k: { meaning: "选取的元素" },
+            k: { meaning: "选取的元素个数" },
         },
     },
     "math.algebra.square-difference": {
@@ -1049,7 +1049,7 @@ const formulas: Record<string, FormulaOverlay> = {
             i: { meaning: "根的索引" },
             n: { meaning: "次数" },
             x_i: { meaning: "根" },
-            "a_{n-1}": { meaning: "次首项系数" },
+            "a_{n-1}": { meaning: "n-1 次项系数" },
             a_n: { meaning: "首项系数" },
         },
     },
@@ -1161,7 +1161,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.log.power-base": {
         name: "幂底数的对数",
-        description: "底数上的指数会把对数相除。",
+        description: "底数的指数在对数中变为除数。",
         conditions: "b > 0, b \\neq 1, x > 0, n \\neq 0",
         variables: {
             b: { meaning: "底数" },
@@ -1383,7 +1383,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "b 与 h 互相垂直",
         variables: {
             A: { meaning: "面积" },
-            b: { meaning: "底数" },
+            b: { meaning: "底边" },
             h: { meaning: "高度" },
         },
     },
@@ -2389,7 +2389,7 @@ const formulas: Record<string, FormulaOverlay> = {
             k: { meaning: "拆分索引" },
             m: { meaning: "第一个集合的大小" },
             n: { meaning: "第二个集合的大小" },
-            r: { meaning: "选取的元素" },
+            r: { meaning: "选取的元素个数" },
         },
     },
     "math.series.ln": {
@@ -2465,7 +2465,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.series.odd-reciprocal-squares": {
         name: "奇数倒数的平方和",
-        description: "奇数倒数平方之和等于八分之 pi 的平方。",
+        description: "奇数倒数平方之和等于 π²/8。",
         conditions: "绝对收敛",
         variables: {
             n: { meaning: "索引" },
@@ -2541,7 +2541,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.series.wallis": {
         name: "沃利斯乘积",
-        description: "收敛到二分之 pi 的无穷乘积。",
+        description: "收敛到 π/2 的无穷乘积。",
         conditions: "收敛",
         variables: {
             n: { meaning: "索引" },
@@ -2793,7 +2793,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "0 \\leq k \\leq n，且为整数",
         variables: {
             n: { meaning: "元素总数" },
-            k: { meaning: "选取的元素" },
+            k: { meaning: "选取的元素个数" },
         },
     },
     "math.combinatorics.pascal": {
@@ -2916,7 +2916,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "1 \\leq k \\leq n，且为整数",
         variables: {
             n: { meaning: "元素总数" },
-            k: { meaning: "选取的元素" },
+            k: { meaning: "选取的元素个数" },
         },
     },
     "math.combinatorics.handshake": {
@@ -3774,7 +3774,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.diffeq.harmonic": {
         name: "简谐振子",
-        description: "角频率为 omega 的无阻尼振子。",
+        description: "角频率为 ω 的无阻尼振子。",
         conditions: "\\omega > 0",
         variables: {
             x: { meaning: "位移" },

@@ -17,7 +17,7 @@ test.describe("locale routing", () => {
         await page.goto("/zh-Hant/solve");
         await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");
         await expect(
-            page.locator(".sidebar").getByRole("link", { name: "求解" }).first(),
+            page.locator(".sidebar").getByRole("link", { name: "解題" }).first(),
         ).toBeVisible();
 
         await page.goto("/es/solve");

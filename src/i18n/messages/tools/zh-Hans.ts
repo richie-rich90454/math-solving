@@ -95,8 +95,7 @@ export default {
     "finance.compound": "复利计算",
     "finance.compoundResult": "本息合计 = {amount}，利息 = {interest}",
     "finance.loan": "贷款还款计算",
-    "finance.loanResult":
-        "每月还款额 = {monthly}，还款总额 = {total}，利息总额 = {interest}",
+    "finance.loanResult": "每月还款额 = {monthly}，还款总额 = {total}，利息总额 = {interest}",
     "finance.title": "金融计算",
     "formulaMass.calculate": "计算",
     "formulaMass.formula": "化学式",
@@ -117,7 +116,8 @@ export default {
     "geometry.triangle": "三角形（海伦公式）",
     "geometry.volume": "体积 = {value}",
     "idealGas.n": "n（mol）",
-    "idealGas.note": "使用 p·V = n·R·T，其中单位分别为 kPa、L、mol 和 K。留空一个输入框，即可计算对应的未知量。",
+    "idealGas.note":
+        "使用 p·V = n·R·T，其中单位分别为 kPa、L、mol 和 K。留空一个输入框，即可计算对应的未知量。",
     "idealGas.p": "p（kPa）",
     "idealGas.result": "p = {p} kPa，V = {v} L，n = {n} mol，T = {t} K",
     "idealGas.t": "T（K）",
@@ -542,7 +542,8 @@ export default {
     "unit.wk": "周",
     "unit.yd": "码",
     "unit.yr": "儒略年",
-    "unitArithmetic.hint": "可以进行带单位的算术运算，例如“5 km + 300 m in miles”（将 5 千米与 300 米相加并换算为英里）。",
+    "unitArithmetic.hint":
+        "可以进行带单位的算术运算，例如“5 km + 300 m in miles”（将 5 千米与 300 米相加并换算为英里）。",
     "unitArithmetic.label": "单位算术",
     "unitArithmetic.placeholder": "5 km + 300 m in miles",
     "unitArithmetic.total": "合计 = {value} {unit}",

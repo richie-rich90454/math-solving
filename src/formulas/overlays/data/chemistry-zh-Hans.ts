@@ -1722,11 +1722,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.spec.molar-refraction": {
-        name: "摩尔折射",
-        description: "洛伦兹-洛伦茨摩尔折射。",
+        name: "摩尔折射度",
+        description: "洛伦兹-洛伦茨摩尔折射度。",
         conditions: "各向同性介质；钠 D 线",
         variables: {
-            R: { meaning: "摩尔折射" },
+            R: { meaning: "摩尔折射度" },
             n: { meaning: "折射率" },
             M: { meaning: "摩尔质量" },
             ρ: { meaning: "密度" },
@@ -2362,7 +2362,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.nuc.pair-production-threshold": {
-        name: "对产生阈能",
+        name: "电子对产生阈能",
         description: "产生电子-正电子对所需的最小光子能量。",
         conditions: "重核场中的光子；1.022 MeV",
         variables: {

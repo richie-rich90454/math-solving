@@ -48,7 +48,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.tv.present-value": {
         name: "Valeur actuelle",
-        description: "Valeur actualisée d'un montant futur.",
+        description: "Valeur actuelle d'un montant futur.",
         conditions: "Taux constant",
         variables: {
             PV: { meaning: "Valeur actuelle" },
@@ -90,7 +90,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.payment": {
-        name: "Mensualité de prêt",
+        name: "Paiement de prêt",
         description: "Paiement amortissant fixe.",
         conditions: "r > 0 ; paiements en fin de période",
         variables: {
@@ -221,7 +221,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             S: { meaning: "Ratio de Sharpe" },
             R: { meaning: "Rendement" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
         },
     },
     "fin.inv.beta": {
@@ -426,9 +426,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.savings-payment": {
-        name: "Versement d'un fonds d'amortissement",
-        description: "Versement nécessaire pour atteindre un solde cible.",
-        conditions: "r > 0 ; versements en fin de période",
+        name: "Paiement d'un fonds d'amortissement",
+        description: "Paiement nécessaire pour atteindre un solde cible.",
+        conditions: "r > 0 ; paiements en fin de période",
         variables: {
             PMT: { meaning: "Paiement" },
             FV: { meaning: "Valeur cible" },
@@ -437,7 +437,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.number-payments": {
-        name: "Nombre de mensualités",
+        name: "Nombre de paiements",
         description: "Paiements nécessaires pour amortir un prêt.",
         conditions: "PMT > Pr ; r > 0",
         variables: {
@@ -479,11 +479,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.down-payment": {
-        name: "Apport initial",
-        description: "Apport versé d'avance lors d'un achat.",
+        name: "Mise de fonds initiale",
+        description: "Mise de fonds versée d'avance lors d'un achat.",
         conditions: "L ≤ P",
         variables: {
-            DP: { meaning: "Apport initial" },
+            DP: { meaning: "Mise de fonds initiale" },
             P: { meaning: "Prix d'achat" },
             L: { meaning: "Montant du prêt" },
         },
@@ -552,7 +552,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.bond.zero-coupon": {
         name: "Prix d'une obligation zéro-coupon",
-        description: "Valeur nominale actualisée sans coupons.",
+        description: "Valeur actuelle de la valeur nominale, sans coupons.",
         conditions: "Absence de risque de défaut",
         variables: {
             P: { meaning: "Prix" },
@@ -817,11 +817,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.risk.max-drawdown": {
-        name: "Drawdown maximal",
+        name: "Baisse maximale",
         description: "Plus forte baisse du sommet au creux.",
         conditions: "Le creux suit le sommet",
         variables: {
-            MDD: { meaning: "Drawdown maximal" },
+            MDD: { meaning: "Baisse maximale" },
             P: { meaning: "Valeur du portefeuille" },
         },
     },
@@ -895,12 +895,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.risk.calmar": {
         name: "Ratio de Calmar",
-        description: "Rendement par rapport au pire drawdown.",
+        description: "Rendement par rapport à la baisse maximale.",
         conditions: "MDD > 0",
         variables: {
             CR: { meaning: "Ratio de Calmar" },
             CAGR: { meaning: "Croissance annuelle" },
-            MDD: { meaning: "Drawdown maximal" },
+            MDD: { meaning: "Baisse maximale" },
         },
     },
     "fin.risk.omega": {
@@ -928,7 +928,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.corp.dcf": {
-        name: "Valeur actualisée des flux de trésorerie",
+        name: "Valeur actuelle des flux de trésorerie",
         description: "Valeur d'entreprise à partir des flux prévisionnels.",
         conditions: "CMPC constant ; prévision explicite plus valeur terminale",
         variables: {
@@ -1341,19 +1341,19 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.tax.fv-savings": {
         name: "Valeur future de l'épargne",
-        description: "Somme forfaitaire plus versements réguliers.",
-        conditions: "r > 0 ; versements en fin de période",
+        description: "Somme forfaitaire plus paiements réguliers.",
+        conditions: "r > 0 ; paiements en fin de période",
         variables: {
             FV: { meaning: "Valeur future" },
             PV: { meaning: "Dépôt initial" },
             r: { meaning: "Taux par période" },
             n: { meaning: "Périodes" },
-            PMT: { meaning: "Versement" },
+            PMT: { meaning: "Paiement" },
         },
     },
     "fin.tax.capital-gains": {
-        name: "Impôt sur les plus-values",
-        description: "Impôt sur la plus-value réalisée.",
+        name: "Impôt sur les gains en capital",
+        description: "Impôt sur le gain en capital réalisé.",
         conditions: "S > B ; taux à long terme",
         variables: {
             T: { meaning: "Impôt dû" },
@@ -1365,14 +1365,14 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.tax.after-tax-return": {
         name: "Rendement après impôt",
         description: "Rendement net d'impôt.",
-        conditions: "Plus-values imposées au taux τ",
+        conditions: "Gains en capital imposés au taux τ",
         variables: {
             r: { meaning: "Rendement" },
             τ: { meaning: "Taux d'imposition" },
         },
     },
     "fin.tax.retirement-withdrawal": {
-        name: "Retrait de retraite",
+        name: "Retrait à la retraite",
         description: "Retrait durable d'un portefeuille.",
         conditions: "r > 0 ; retraits en fin de période",
         variables: {

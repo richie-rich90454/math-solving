@@ -40,7 +40,6 @@ const NOTATION = [
     "matrix.eigenvalueResult",
     "molar.result",
     "nt.factorResult",
-    "nt.gcdLcmResult",
     "nt.modInvResult",
     "nt.modPowResult",
     "ph.hydrogen",
@@ -292,6 +291,7 @@ const COGNATES = [
     "triangle.angleA",
     "triangle.angleB",
     "triangle.angleC",
+    "unitArithmetic.placeholder",
     "unitArithmetic.total",
 ];
 

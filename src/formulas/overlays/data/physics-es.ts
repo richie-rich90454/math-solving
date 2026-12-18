@@ -223,7 +223,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Sistema cerrado",
         variables: {
             U: { meaning: "Energía interna" },
-            Q: { meaning: "Calor añadido" },
+            Q: { meaning: "Calor agregado" },
             W: { meaning: "Trabajo realizado por el sistema" },
         },
     },
@@ -581,10 +581,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.em.ohm": {
         name: "Ley de Ohm",
-        description: "Tensión en un elemento resistivo.",
+        description: "Voltaje en un elemento resistivo.",
         conditions: "Conductor óhmico a temperatura constante",
         variables: {
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             I: { meaning: "Corriente eléctrica" },
             R: { meaning: "Resistencia" },
         },
@@ -595,28 +595,28 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Valores instantáneos",
         variables: {
             P: { meaning: "Potencia" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             I: { meaning: "Corriente eléctrica" },
         },
     },
     "phys.em.capacitance": {
-        name: "Capacidad",
-        description: "Carga almacenada por unidad de tensión.",
-        conditions: "Condensador lineal",
+        name: "Capacitancia",
+        description: "Carga almacenada por unidad de voltaje.",
+        conditions: "Capacitor lineal",
         variables: {
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
             Q: { meaning: "Carga" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
         },
     },
     "phys.em.capacitor-energy": {
-        name: "Energía en un condensador",
+        name: "Energía en un capacitor",
         description: "Energía electrostática almacenada.",
-        conditions: "Condensador lineal",
+        conditions: "Capacitor lineal",
         variables: {
             U: { meaning: "Energía" },
-            C: { meaning: "Capacidad" },
-            V: { meaning: "Tensión" },
+            C: { meaning: "Capacitancia" },
+            V: { meaning: "Voltaje" },
         },
     },
     "phys.em.lorentz": {
@@ -2671,7 +2671,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.optics.stopping-potential": {
         name: "Potencial de frenado",
-        description: "Tensión de frenado que detiene los fotoelectrones.",
+        description: "Potencial de frenado que detiene los fotoelectrones.",
         conditions: "Efecto fotoeléctrico; sin carga espacial",
         variables: {
             e: { meaning: "Carga elemental" },
@@ -2910,22 +2910,22 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.elec.parallel-plate": {
-        name: "Capacidad de placas paralelas",
-        description: "Capacidad de un entrehierro al vacío.",
+        name: "Capacitancia de placas paralelas",
+        description: "Capacitancia de un entrehierro al vacío.",
         conditions: "Placas paralelas infinitas; campos de borde despreciados",
         variables: {
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
             ε: { meaning: "Permitividad del vacío" },
             A: { meaning: "Área de la placa" },
             d: { meaning: "Separación entre placas" },
         },
     },
     "phys.elec.dielectric": {
-        name: "Capacidad con dieléctrico",
-        description: "Capacidad multiplicada por la constante dieléctrica.",
+        name: "Capacitancia con dieléctrico",
+        description: "Capacitancia multiplicada por la constante dieléctrica.",
         conditions: "Dieléctrico lineal; C_0 valor en el vacío",
         variables: {
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
             κ: { meaning: "Constante dieléctrica" },
         },
     },
@@ -2940,63 +2940,63 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.elec.series-cap": {
-        name: "Condensadores en serie",
-        description: "Capacidad equivalente en serie.",
-        conditions: "Dos condensadores en serie",
+        name: "Capacitores en serie",
+        description: "Capacitancia equivalente en serie.",
+        conditions: "Dos capacitores en serie",
         variables: {
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.elec.parallel-cap": {
-        name: "Condensadores en paralelo",
-        description: "Capacidad equivalente en paralelo.",
-        conditions: "Dos condensadores en paralelo",
+        name: "Capacitores en paralelo",
+        description: "Capacitancia equivalente en paralelo.",
+        conditions: "Dos capacitores en paralelo",
         variables: {
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.elec.rc-charge": {
         name: "Carga RC",
-        description: "Carga de un condensador durante la carga.",
+        description: "Carga de un capacitor durante la carga.",
         conditions: "Circuito RC en serie; carga inicial nula",
         variables: {
             q: { meaning: "Carga instantánea" },
             Q: { meaning: "Carga final" },
             t: { meaning: "Tiempo" },
             R: { meaning: "Resistencia" },
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.elec.rc-discharge": {
         name: "Descarga RC",
-        description: "Carga de un condensador durante la descarga.",
+        description: "Carga de un capacitor durante la descarga.",
         conditions: "Circuito RC en serie; sin fuente",
         variables: {
             q: { meaning: "Carga instantánea" },
             Q: { meaning: "Carga inicial" },
             t: { meaning: "Tiempo" },
             R: { meaning: "Resistencia" },
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.elec.rc-time": {
         name: "Constante de tiempo RC",
         description: "Tiempo característico de un circuito RC.",
-        conditions: "Resistencia y condensador lineales",
+        conditions: "Resistencia y capacitor lineales",
         variables: {
             τ: { meaning: "Constante de tiempo" },
             R: { meaning: "Resistencia" },
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.elec.capacitor-current": {
-        name: "Corriente del condensador",
-        description: "Corriente a través de un condensador.",
-        conditions: "Condensador ideal",
+        name: "Corriente del capacitor",
+        description: "Corriente a través de un capacitor.",
+        conditions: "Capacitor ideal",
         variables: {
             I: { meaning: "Corriente eléctrica" },
-            C: { meaning: "Capacidad" },
-            V: { meaning: "Tensión" },
+            C: { meaning: "Capacitancia" },
+            V: { meaning: "Voltaje" },
             t: { meaning: "Tiempo" },
         },
     },
@@ -3056,11 +3056,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.mag.hall": {
-        name: "Tensión de Hall",
-        description: "Tensión transversal en una placa con corriente.",
+        name: "Voltaje de Hall",
+        description: "Voltaje transversal en una placa con corriente.",
         conditions: "Un solo tipo de portador; placa delgada",
         variables: {
-            V: { meaning: "Tensión de Hall" },
+            V: { meaning: "Voltaje de Hall" },
             I: { meaning: "Corriente eléctrica" },
             B: { meaning: "Campo magnético" },
             n: { meaning: "Densidad de portadores" },
@@ -3116,7 +3116,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.mag.inductance": {
         name: "Fuerza electromotriz inducida en un inductor",
-        description: "Tensión debida a una corriente variable.",
+        description: "Voltaje debido a una corriente variable.",
         conditions: "Inductor ideal",
         variables: {
             ε: { meaning: "Fuerza electromotriz inducida" },
@@ -3186,12 +3186,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.circ.joule-voltage": {
-        name: "Efecto Joule (forma de tensión)",
-        description: "Potencia disipada a una tensión dada.",
+        name: "Efecto Joule (forma de voltaje)",
+        description: "Potencia disipada a un voltaje dado.",
         conditions: "Resistencia óhmica",
         variables: {
             P: { meaning: "Potencia" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             R: { meaning: "Resistencia" },
         },
     },
@@ -3212,11 +3212,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.circ.divider-voltage": {
-        name: "Divisor de tensión",
+        name: "Divisor de voltaje",
         description: "Salida de un divisor resistivo.",
         conditions: "Sin carga; resistencias en serie",
         variables: {
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             R: { meaning: "Resistencia" },
         },
     },
@@ -3245,7 +3245,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "RL en serie; corriente inicial nula",
         variables: {
             I: { meaning: "Corriente eléctrica" },
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
             R: { meaning: "Resistencia" },
             t: { meaning: "Tiempo" },
             τ: { meaning: "Constante de tiempo" },
@@ -3258,7 +3258,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             f: { meaning: "Frecuencia de resonancia" },
             L: { meaning: "Inductancia" },
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.circ.impedance-rlc": {
@@ -3283,12 +3283,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.circ.reactance-capacitive": {
         name: "Reactancia capacitiva",
-        description: "Oposición de un condensador a la corriente alterna.",
-        conditions: "Condensador ideal",
+        description: "Oposición de un capacitor a la corriente alterna.",
+        conditions: "Capacitor ideal",
         variables: {
             X: { meaning: "Reactancia capacitiva" },
             ω: { meaning: "Frecuencia angular" },
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.circ.ac-power": {
@@ -3297,17 +3297,17 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Régimen senoidal permanente",
         variables: {
             P: { meaning: "Potencia media" },
-            V: { meaning: "Tensión eficaz" },
+            V: { meaning: "Voltaje eficaz" },
             I: { meaning: "Corriente eficaz" },
             φ: { meaning: "Ángulo de fase" },
         },
     },
     "phys.circ.rms-voltage": {
-        name: "Tensión eficaz",
-        description: "Tensión eficaz de una sinusoide.",
+        name: "Voltaje eficaz",
+        description: "Voltaje eficaz de una sinusoide.",
         conditions: "Forma de onda senoidal",
         variables: {
-            V: { meaning: "Tensión" },
+            V: { meaning: "Voltaje" },
         },
     },
     "phys.circ.q-factor": {
@@ -3318,12 +3318,12 @@ const formulas: Record<string, FormulaOverlay> = {
             Q: { meaning: "Factor de calidad" },
             R: { meaning: "Resistencia" },
             L: { meaning: "Inductancia" },
-            C: { meaning: "Capacidad" },
+            C: { meaning: "Capacitancia" },
         },
     },
     "phys.emc.displacement-current": {
         name: "Corriente de desplazamiento",
-        description: "Añadido de Maxwell a la ley de Ampère.",
+        description: "Adición de Maxwell a la ley de Ampère.",
         conditions: "Vacío; flujo eléctrico variable",
         variables: {
             I: { meaning: "Corriente de desplazamiento" },
@@ -3538,7 +3538,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.rel.schwarzschild-radius": {
         name: "Radio de Schwarzschild",
-        description: "Radio del horizonte de sucesos de una masa sin rotación.",
+        description: "Radio del horizonte de eventos de una masa sin rotación.",
         conditions: "Simetría esférica; cuerpo sin rotación",
         variables: {
             r: { meaning: "Radio de Schwarzschild" },
@@ -3580,12 +3580,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.qm.time-independent": {
         name: "Ecuación de Schrödinger independiente del tiempo",
-        description: "Ecuación de autovalores para estados estacionarios.",
+        description: "Ecuación de valores propios para estados estacionarios.",
         conditions: "Estados estacionarios; no relativista",
         variables: {
             H: { meaning: "Operador hamiltoniano" },
             Ψ: { meaning: "Función de onda" },
-            E: { meaning: "Autovalor de energía" },
+            E: { meaning: "Valor propio de energía" },
         },
     },
     "phys.qm.wavefunction": {

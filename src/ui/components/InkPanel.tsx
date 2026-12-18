@@ -89,9 +89,7 @@ export function InkPanel({
                     aria-label={t("solve.inkClose")}
                 />
             </div>
-            {busy ? (
-                <Text className="ink-panel__status">{t("solve.inkReading")}</Text>
-            ) : null}
+            {busy ? <Text className="ink-panel__status">{t("solve.inkReading")}</Text> : null}
         </Card>
     );
 }

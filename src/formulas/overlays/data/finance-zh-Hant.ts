@@ -17,7 +17,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.tv.compound": {
         name: "複利終值",
         description: "每年複利 n 次的終值。",
-        conditions: "利率恆定",
+        conditions: "利率固定",
         variables: {
             A: { meaning: "累積金額" },
             P: { meaning: "本金" },
@@ -29,7 +29,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.tv.continuous": {
         name: "連續複利",
         description: "複利頻率趨於無窮時的極限。",
-        conditions: "連續複利率恆定",
+        conditions: "連續複利率固定",
         variables: {
             A: { meaning: "累積金額" },
             P: { meaning: "本金" },
@@ -49,7 +49,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.tv.present-value": {
         name: "現值",
         description: "未來金額的折現值。",
-        conditions: "利率恆定",
+        conditions: "利率固定",
         variables: {
             PV: { meaning: "現值" },
             FV: { meaning: "終值" },
@@ -185,7 +185,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.inv.cagr": {
-        name: "複合年增長率",
+        name: "複合年成長率",
         description: "幾何平均年報酬率。",
         conditions: "V_i > 0；n > 0",
         variables: {
@@ -195,12 +195,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.inv.dividend-yield": {
-        name: "股息率",
-        description: "每股價格的年度股息。",
+        name: "股利率",
+        description: "每股價格的年度股利。",
         conditions: "P > 0",
         variables: {
-            DY: { meaning: "股息率" },
-            D: { meaning: "年度股息" },
+            DY: { meaning: "股利率" },
+            D: { meaning: "年度股利" },
             P: { meaning: "價格" },
         },
     },
@@ -225,23 +225,23 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.inv.beta": {
-        name: "貝塔係數",
+        name: "貝他係數",
         description: "對市場波動的敏感度。",
         conditions: "市場變異數不等於零",
         variables: {
-            β: { meaning: "貝塔係數" },
+            β: { meaning: "貝他係數" },
             R: { meaning: "報酬率" },
         },
     },
     "fin.inv.npv": {
         name: "淨現值",
         description: "專案現金流的折現值。",
-        conditions: "折現率恆定",
+        conditions: "折現率固定",
         variables: {
             NPV: { meaning: "淨現值" },
             CF: { meaning: "現金流" },
             r: { meaning: "折現率" },
-            t: { meaning: "週期" },
+            t: { meaning: "期數" },
             n: { meaning: "期限" },
         },
     },
@@ -253,7 +253,7 @@ const formulas: Record<string, FormulaOverlay> = {
             NPV: { meaning: "淨現值" },
             CF: { meaning: "現金流" },
             IRR: { meaning: "內部報酬率" },
-            t: { meaning: "週期" },
+            t: { meaning: "期數" },
         },
     },
     "fin.inv.fisher": {
@@ -268,10 +268,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.inv.rule-72": {
         name: "72法則",
-        description: "翻倍時間的估計值。",
-        conditions: "r 以百分數表示",
+        description: "倍增時間的估計值。",
+        conditions: "r 以百分比表示",
         variables: {
-            t: { meaning: "翻倍時間" },
+            t: { meaning: "倍增時間" },
             r: { meaning: "年利率" },
         },
     },
@@ -283,7 +283,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "價格" },
             C: { meaning: "票息" },
             y: { meaning: "殖利率" },
-            t: { meaning: "週期" },
+            t: { meaning: "期數" },
             F: { meaning: "面值" },
             n: { meaning: "期數" },
         },
@@ -355,11 +355,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.tv.doubling-time": {
-        name: "精確翻倍時間",
-        description: "投資翻倍所需的期數。",
+        name: "精確倍增時間",
+        description: "投資倍增所需的期數。",
         conditions: "r > 0；複利",
         variables: {
-            t: { meaning: "翻倍時間" },
+            t: { meaning: "倍增時間" },
             r: { meaning: "每期利率" },
         },
     },
@@ -376,7 +376,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.tv.discount-factor": {
         name: "折現因子",
         description: "在 t 時點支付一單位的現值。",
-        conditions: "即期利率恆定",
+        conditions: "即期利率固定",
         variables: {
             DF: { meaning: "折現因子" },
             r: { meaning: "即期利率" },
@@ -393,11 +393,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.tv.duration-macaulay": {
-        name: "麥考利久期",
+        name: "麥考利存續期間",
         description: "按現值加權的現金流時間。",
         conditions: "現金流固定；殖利率曲線水平",
         variables: {
-            D: { meaning: "久期" },
+            D: { meaning: "存續期間" },
             t: { meaning: "時間" },
             PV: { meaning: "現值" },
             CF: { meaning: "現金流" },
@@ -405,11 +405,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.tv.duration-modified": {
-        name: "修正久期",
+        name: "修正存續期間",
         description: "價格對殖利率的敏感度。",
         conditions: "殖利率小幅平行移動",
         variables: {
-            D: { meaning: "麥考利久期" },
+            D: { meaning: "麥考利存續期間" },
             y: { meaning: "每期殖利率" },
         },
     },
@@ -448,7 +448,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.balloon-balance": {
-        name: "氣球式還款餘額",
+        name: "氣球型貸款餘額",
         description: "由本金計算的 n 次付款後餘額。",
         conditions: "r > 0",
         variables: {
@@ -489,11 +489,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.closing-costs": {
-        name: "交屋費用",
+        name: "交割費用",
         description: "交割時各項交易費用之和。",
         conditions: "逐項列出的費用",
         variables: {
-            CC: { meaning: "交屋費用" },
+            CC: { meaning: "交割費用" },
             c: { meaning: "費用" },
             i: { meaning: "費用索引" },
         },
@@ -614,7 +614,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.opt.black-scholes-call": {
         name: "Black–Scholes 買權價格",
         description: "幾何布朗運動下的歐式買權。",
-        conditions: "無股利；波動率恆定；無摩擦市場",
+        conditions: "無股利；波動率固定；無摩擦市場",
         variables: {
             C: { meaning: "買權價格" },
             S: { meaning: "即期價格" },
@@ -627,7 +627,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.opt.black-scholes-put": {
         name: "Black–Scholes 賣權價格",
         description: "由平價關係得到的歐式賣權。",
-        conditions: "無股利；波動率恆定",
+        conditions: "無股利；波動率固定",
         variables: {
             P: { meaning: "賣權價格" },
             K: { meaning: "履約價" },
@@ -742,7 +742,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.opt.implied-vol": {
         name: "隱含波動率（牛頓法）",
-        description: "由市場價格出發的牛頓迭代。",
+        description: "由市場價格出發的牛頓疊代。",
         conditions: "Vega 不為零；價格函數光滑",
         variables: {
             σ: { meaning: "波動率" },
@@ -751,7 +751,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.opt.binomial": {
-        name: "單步二元樹選擇權價格",
+        name: "單步二項樹選擇權價格",
         description: "折現後的風險中立期望值。",
         conditions: "複製投資組合；無套利",
         variables: {
@@ -780,7 +780,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.opt.garman-kohlhagen": {
         name: "Garman–Kohlhagen 貨幣選擇權",
         description: "含兩個利率的歐式外匯買權。",
-        conditions: "r_f 為外國利率，r_d 為本國利率；波動率恆定",
+        conditions: "r_f 為外國利率，r_d 為本國利率；波動率固定",
         variables: {
             C: { meaning: "買權價格" },
             S: { meaning: "即期匯率" },
@@ -861,7 +861,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             T: { meaning: "特雷諾比率" },
             R: { meaning: "報酬率" },
-            β: { meaning: "貝塔係數" },
+            β: { meaning: "貝他係數" },
         },
     },
     "fin.risk.jensen-alpha": {
@@ -871,7 +871,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             α: { meaning: "阿爾法" },
             R: { meaning: "報酬率" },
-            β: { meaning: "貝塔係數" },
+            β: { meaning: "貝他係數" },
         },
     },
     "fin.risk.information-ratio": {
@@ -917,7 +917,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.corp.wacc": {
         name: "加權平均資本成本",
         description: "權益與債務的混合成本。",
-        conditions: "按市場價值；資本結構恆定",
+        conditions: "按市場價值；資本結構固定",
         variables: {
             WACC: { meaning: "資本成本" },
             E: { meaning: "權益價值" },
@@ -930,12 +930,12 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.corp.dcf": {
         name: "折現現金流估值",
         description: "由預測現金流得到的企業價值。",
-        conditions: "WACC 恆定；明確預測加終值",
+        conditions: "WACC 固定；明確預測加終值",
         variables: {
             EV: { meaning: "企業價值" },
             FCFF: { meaning: "企業自由現金流" },
             WACC: { meaning: "資本成本" },
-            t: { meaning: "週期" },
+            t: { meaning: "期數" },
             n: { meaning: "預測期" },
             TV: { meaning: "終值" },
         },
@@ -958,7 +958,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             E: { meaning: "期望值" },
             R: { meaning: "報酬率" },
-            β: { meaning: "貝塔係數" },
+            β: { meaning: "貝他係數" },
         },
     },
     "fin.corp.ddm": {
@@ -967,9 +967,9 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "r > g；固定成長",
         variables: {
             P: { meaning: "股價" },
-            D: { meaning: "下期股息" },
+            D: { meaning: "下期股利" },
             r: { meaning: "要求報酬率" },
-            g: { meaning: "股息成長率" },
+            g: { meaning: "股利成長率" },
         },
     },
     "fin.corp.fcf": {
@@ -988,7 +988,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "EPS > 0",
         variables: {
             PR: { meaning: "股利支付率" },
-            D: { meaning: "每股股息" },
+            D: { meaning: "每股股利" },
             EPS: { meaning: "每股盈餘" },
         },
     },
@@ -1004,7 +1004,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.corp.sustainable-growth": {
         name: "永續成長率",
         description: "不依賴外部權益的成長。",
-        conditions: "槓桿與利潤率恆定",
+        conditions: "槓桿與利潤率固定",
         variables: {
             g: { meaning: "成長率" },
             ROE: { meaning: "股東權益報酬率" },
@@ -1049,7 +1049,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             EPS: { meaning: "每股盈餘" },
             NI: { meaning: "淨利" },
-            PD: { meaning: "特別股股息" },
+            PD: { meaning: "特別股股利" },
             N: { meaning: "流通股數" },
         },
     },
@@ -1170,8 +1170,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "拋補利率平價下的遠期匯率。",
         conditions: "連續複利；無套利",
         variables: {
-            F: { meaning: "遠期利率" },
-            S: { meaning: "即期利率" },
+            F: { meaning: "遠期匯率" },
+            S: { meaning: "即期匯率" },
             r: { meaning: "本國利率" },
             T: { meaning: "到期日" },
         },
@@ -1179,7 +1179,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.fx.forward-value": {
         name: "遠期合約價值",
         description: "遠期合約的市價價值。",
-        conditions: "F_0 為鎖定利率",
+        conditions: "F_0 為鎖定匯率",
         variables: {
             V: { meaning: "合約價值" },
             F: { meaning: "目前遠期匯率" },
@@ -1189,11 +1189,11 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.fx.interest-parity": {
         name: "拋補利率平價",
-        description: "遠期升水反映利差。",
+        description: "遠期溢價反映利差。",
         conditions: "i_d 為本國利率，i_f 為外國利率；無套利",
         variables: {
-            F: { meaning: "遠期利率" },
-            S: { meaning: "即期利率" },
+            F: { meaning: "遠期匯率" },
+            S: { meaning: "即期匯率" },
             i: { meaning: "利率" },
         },
     },
@@ -1217,14 +1217,14 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.fx.convenience-yield": {
-        name: "含便利收益的遠期價格",
+        name: "含便利收益率的遠期價格",
         description: "含持有收益的商品遠期價格。",
         conditions: "連續複利；不含儲存成本",
         variables: {
             F: { meaning: "遠期價格" },
             S: { meaning: "即期價格" },
             r: { meaning: "利率" },
-            y: { meaning: "便利收益" },
+            y: { meaning: "便利收益率" },
             T: { meaning: "到期日" },
         },
     },
@@ -1385,7 +1385,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.tax.tax-shield": {
         name: "利息稅盾",
         description: "可抵扣利息的價值。",
-        conditions: "永續債務；稅率恆定",
+        conditions: "永續債務；稅率固定",
         variables: {
             V: { meaning: "稅盾價值" },
             τ: { meaning: "稅率" },
@@ -1487,13 +1487,13 @@ const formulas: Record<string, FormulaOverlay> = {
             y: { meaning: "名目殖利率" },
             F: { meaning: "面值" },
             n: { meaning: "期數" },
-            t: { meaning: "週期" },
+            t: { meaning: "期數" },
         },
     },
     "fin.ins.stop-loss": {
         name: "預期停止損失成本",
         description: "超過自負額部分的預期超額損失。",
-        conditions: "連續損失分布；均值有限",
+        conditions: "連續損失分布；平均數有限",
         variables: {
             E: { meaning: "期望值" },
             X: { meaning: "損失" },

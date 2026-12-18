@@ -12,9 +12,9 @@ export default {
     kindNote: "Nota",
     kindPlot: "Gráfica",
     placeholderNote: "Escribe lo que quieras: cuentas, un recordatorio, una pregunta.",
-    placeholderPlot: "Introduce una función de x, como sin(x) o x^2 - 3.",
+    placeholderPlot: "Ingresa una función de x, como sin(x) o x^2 - 3.",
     placeholderExpression:
-        "Introduce una expresión. Una línea como a = 3 vincula a para las notas siguientes.",
+        "Ingresa una expresión. Una línea como a = 3 vincula a para las notas siguientes.",
     close: "Cerrar {title}",
     evaluate: "Evaluar",
     moveLeft: "Mover a la izquierda",
@@ -38,7 +38,7 @@ export default {
     noticeCopyBlocked: "No se pudo copiar: el portapapeles fue bloqueado.",
     noticeShareReady: "Enlace para compartir listo.",
     noticeShareFailed: "No se pudo crear el enlace para compartir.",
-    plotEmpty: "Todavía no hay nada que graficar. Introduce una función de x.",
+    plotEmpty: "Todavía no hay nada que graficar. Ingresa una función de x.",
     plotLabel: "Gráfica de {expression}",
     noteTitle: "Nota {number}",
 } as const;

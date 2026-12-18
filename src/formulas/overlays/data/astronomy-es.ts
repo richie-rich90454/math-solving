@@ -353,7 +353,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.orbit.rocket": {
         name: "Ecuación del cohete",
-        description: "Cambio de velocidad por consumo de propulsante.",
+        description: "Cambio de velocidad por consumo de propelente.",
         conditions: "Balance delta-v; v_e es la velocidad de eyección efectiva",
         variables: {
             v: { meaning: "Velocidad" },

@@ -271,15 +271,15 @@ const formulas: Record<string, FormulaOverlay> = {
             G: { meaning: "引力常数" },
             M: { meaning: "中心质量" },
             a: { meaning: "半长轴" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "astro.orbit.eccentricity": {
-        name: "由能量求离心率",
+        name: "由能量求偏心率",
         description: "由能量和动量确定轨道形状。",
         conditions: "二体问题",
         variables: {
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
             ε: { meaning: "比能" },
             h: { meaning: "比角动量" },
             G: { meaning: "引力常数" },
@@ -295,7 +295,7 @@ const formulas: Record<string, FormulaOverlay> = {
             G: { meaning: "引力常数" },
             M: { meaning: "中心质量" },
             a: { meaning: "半长轴" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "astro.orbit.apoapsis-velocity": {
@@ -307,7 +307,7 @@ const formulas: Record<string, FormulaOverlay> = {
             G: { meaning: "引力常数" },
             M: { meaning: "中心质量" },
             a: { meaning: "半长轴" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "astro.orbit.mean-motion": {
@@ -328,7 +328,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             M: { meaning: "平近点角" },
             E: { meaning: "偏近点角" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "astro.orbit.mean-anomaly": {
@@ -343,11 +343,11 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.orbit.true-anomaly": {
         name: "真近点角关系",
-        description: "相对偏近点角、自近拱点起算的角度。",
+        description: "自近拱点起算的真近点角与偏近点角的对应关系。",
         conditions: "椭圆轨道",
         variables: {
             ν: { meaning: "真近点角" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
             E: { meaning: "偏近点角" },
         },
     },
@@ -544,7 +544,7 @@ const formulas: Record<string, FormulaOverlay> = {
             L: { meaning: "光度" },
             R: { meaning: "半径" },
             π: { meaning: "圆周率" },
-            σ: { meaning: "斯特藩–玻尔兹曼常数" },
+            σ: { meaning: "斯特藩-玻尔兹曼常数" },
         },
     },
     "astro.star.saha": {
@@ -637,7 +637,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "辐射主导的组分",
         variables: {
             ρ: { meaning: "能量密度" },
-            σ: { meaning: "斯特藩–玻尔兹曼常数" },
+            σ: { meaning: "斯特藩-玻尔兹曼常数" },
             c: { meaning: "光速" },
             T: { meaning: "温度" },
         },
@@ -900,7 +900,7 @@ const formulas: Record<string, FormulaOverlay> = {
             G: { meaning: "引力常数" },
             M: { meaning: "中心质量" },
             a: { meaning: "半长轴" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
             c: { meaning: "光速" },
         },
     },
@@ -970,7 +970,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.obs.plate-scale": {
         name: "底片比例",
         description: "焦平面每毫米对应的角秒数。",
-        conditions: "f 以米计时给出每毫米角秒",
+        conditions: "f 以米为单位时，给出每毫米的角秒数",
         variables: {
             s: { meaning: "底片比例" },
             f: { meaning: "焦距" },
@@ -1061,7 +1061,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.exo.mass-radius": {
         name: "质量-半径关系",
-        description: "小行星的经验标度关系。",
+        description: "小型行星的经验标度关系。",
         conditions: "岩铁成分范围",
         variables: {
             M: { meaning: "质量" },
@@ -1103,7 +1103,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "轨道周期" },
             m: { meaning: "行星质量" },
             i: { meaning: "倾角" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "astro.comp.magnetic-field": {
@@ -1264,7 +1264,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.solar.tidal-locking": {
         name: "潮汐锁定时间",
         description: "行星自转减慢到同步自转的时间。",
-        conditions: "恒定相位滞后模型；小离心率",
+        conditions: "恒定相位滞后模型；小偏心率",
         variables: {
             t: { meaning: "锁定时间" },
             ω: { meaning: "初始自转" },
@@ -1272,7 +1272,7 @@ const formulas: Record<string, FormulaOverlay> = {
             Q: { meaning: "潮汐品质因子" },
             G: { meaning: "引力常数" },
             M: { meaning: "主星质量" },
-            k: { meaning: "拉夫数" },
+            k: { meaning: "勒夫数" },
             R: { meaning: "半径" },
         },
     },

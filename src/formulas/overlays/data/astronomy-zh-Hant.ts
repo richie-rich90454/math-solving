@@ -5,7 +5,7 @@ const locale: OverlayLocale = "zh-Hant";
 const formulas: Record<string, FormulaOverlay> = {
     "astro.orbit.escape": {
         name: "逃逸速度",
-        description: "逃離引力的最低速度。",
+        description: "逃離重力的最低速度。",
         conditions: "從 r 處沿徑向逃逸",
         variables: {
             v: { meaning: "逃逸速度" },
@@ -27,7 +27,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.orbit.period": {
         name: "軌道週期",
         description: "由半長軸求週期。",
-        conditions: "二體問題，M 佔主導",
+        conditions: "二體問題，M 占主導",
         variables: {
             T: { meaning: "週期" },
             a: { meaning: "半長軸" },
@@ -82,7 +82,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             L: { meaning: "光度" },
             R: { meaning: "半徑" },
-            σ: { meaning: "斯特凡-波茲曼常數" },
+            σ: { meaning: "史蒂芬-波茲曼常數" },
             T: { meaning: "表面溫度" },
             π: { meaning: "圓周率" },
         },
@@ -120,7 +120,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.star.eddington": {
         name: "愛丁頓光度",
         description: "恆星的輻射極限。",
-        conditions: "輻射壓與流體靜力學平衡",
+        conditions: "輻射壓與流體靜力平衡",
         variables: {
             L: { meaning: "光度" },
             G: { meaning: "重力常數" },
@@ -133,7 +133,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.star.doppler": {
         name: "光譜紅移",
-        description: "相對靜止波長的觀測波長。",
+        description: "觀測波長與靜止波長之比。",
         conditions: "z 的非相對論約定",
         variables: {
             λ: { meaning: "觀測波長" },
@@ -142,8 +142,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.hubble": {
         name: "哈伯定律",
-        description: "退行速度隨距離增大。",
-        conditions: "低紅移；局域宇宙",
+        description: "退行速度與距離成正比。",
+        conditions: "低紅移；本地宇宙",
         variables: {
             v: { meaning: "退行速度" },
             H: { meaning: "哈伯常數" },
@@ -161,8 +161,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.scale-factor": {
         name: "尺度因子與紅移",
-        description: "相對今天的膨脹因子。",
-        conditions: "a_0 為當前尺度因子",
+        description: "相對現今的膨脹因子。",
+        conditions: "a_0 為現今尺度因子",
         variables: {
             z: { meaning: "紅移" },
             a: { meaning: "尺度因子" },
@@ -189,7 +189,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.cosmo.friedmann": {
-        name: "弗里德曼方程",
+        name: "弗里德曼方程式",
         description: "均勻宇宙的膨脹率。",
         conditions: "各向同性且均勻；廣義相對論",
         variables: {
@@ -233,7 +233,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.cosmo.hubble-time": {
         name: "哈伯時間",
         description: "宇宙的特徵年齡尺度。",
-        conditions: "H 恆定的近似",
+        conditions: "H 為定值的近似",
         variables: {
             t: { meaning: "哈伯時間" },
             H: { meaning: "哈伯參數" },
@@ -287,7 +287,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.orbit.periapsis-velocity": {
-        name: "近拱點速度",
+        name: "近心點速度",
         description: "軌道上最快的位置。",
         conditions: "二體軌道",
         variables: {
@@ -299,7 +299,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.orbit.apoapsis-velocity": {
-        name: "遠拱點速度",
+        name: "遠心點速度",
         description: "軌道上最慢的位置。",
         conditions: "二體軌道",
         variables: {
@@ -322,7 +322,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.orbit.kepler-equation": {
-        name: "克卜勒方程",
+        name: "克卜勒方程式",
         description: "平近點角與偏近點角之間的關係。",
         conditions: "橢圓軌道；0 ≤ e < 1",
         variables: {
@@ -334,7 +334,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.orbit.mean-anomaly": {
         name: "平近點角",
         description: "線性化的軌道相位。",
-        conditions: "t_p 為近拱點時刻",
+        conditions: "t_p 為近心點時刻",
         variables: {
             M: { meaning: "平近點角" },
             n: { meaning: "平均運動" },
@@ -343,7 +343,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.orbit.true-anomaly": {
         name: "真近點角關係",
-        description: "相對偏近點角、自近拱點起算的角度。",
+        description: "相對偏近點角、自近心點起算的角度。",
         conditions: "橢圓軌道",
         variables: {
             ν: { meaning: "真近點角" },
@@ -352,7 +352,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.orbit.rocket": {
-        name: "火箭方程",
+        name: "火箭方程式",
         description: "由推進劑消耗產生的速度變化。",
         conditions: "速度增量預算；v_e 為有效排氣速度",
         variables: {
@@ -371,7 +371,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.orbit.sphere-of-influence": {
         name: "影響球",
-        description: "天體在拼接圓錐曲線法中佔主導的區域。",
+        description: "天體在拼接圓錐曲線法中占主導的區域。",
         conditions: "m 遠小於 M",
         variables: {
             r: { meaning: "半徑" },
@@ -427,21 +427,21 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.star.hydrostatic": {
-        name: "流體靜力學平衡",
-        description: "壓強梯度與引力相平衡。",
+        name: "流體靜力平衡",
+        description: "壓力梯度與重力相平衡。",
         conditions: "球對稱；靜態恆星",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             r: { meaning: "半徑" },
             G: { meaning: "重力常數" },
-            M: { meaning: "包圍質量" },
+            M: { meaning: "所含質量" },
             ρ: { meaning: "密度" },
         },
     },
     "astro.star.virial": {
         name: "維里定理",
         description: "束縛系統的動能與位能。",
-        conditions: "束縛的自引力系統處於平衡",
+        conditions: "處於平衡的束縛自重力系統",
         variables: {
             T: { meaning: "動能" },
             Ω: { meaning: "位能" },
@@ -449,7 +449,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.star.spectral-flux-temperature": {
         name: "黑體通量比",
-        description: "熱總通量按四次方標度。",
+        description: "總輻射通量與溫度四次方成正比。",
         conditions: "黑體輻射",
         variables: {
             F: { meaning: "通量" },
@@ -457,7 +457,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.star.pogson": {
-        name: "普森星等方程",
+        name: "普森星等方程式",
         description: "由通量比求星等差。",
         conditions: "同一測光波段",
         variables: {
@@ -494,7 +494,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.star.doppler-relativistic": {
-        name: "相對論都卜勒頻移",
+        name: "相對論都卜勒位移",
         description: "退行光源的波長。",
         conditions: "視線方向運動；β < 1",
         variables: {
@@ -544,12 +544,12 @@ const formulas: Record<string, FormulaOverlay> = {
             L: { meaning: "光度" },
             R: { meaning: "半徑" },
             π: { meaning: "圓周率" },
-            σ: { meaning: "斯特凡–波茲曼常數" },
+            σ: { meaning: "史蒂芬–波茲曼常數" },
         },
     },
     "astro.star.saha": {
-        name: "薩哈電離方程",
-        description: "恆星電漿中的電離平衡。",
+        name: "薩哈游離方程式",
+        description: "恆星電漿中的游離平衡。",
         conditions: "熱平衡；理想氣體",
         variables: {
             n: { meaning: "數密度" },
@@ -557,7 +557,7 @@ const formulas: Record<string, FormulaOverlay> = {
             m: { meaning: "電子質量" },
             T: { meaning: "溫度" },
             h: { meaning: "普朗克常數" },
-            χ: { meaning: "電離能" },
+            χ: { meaning: "游離能" },
             k: { meaning: "波茲曼常數" },
             π: { meaning: "圓周率" },
         },
@@ -585,7 +585,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.e-z": {
         name: "膨脹函數",
-        description: "相對今天的哈伯速率（平坦 ΛCDM）。",
+        description: "相對現今的哈伯速率（平坦 ΛCDM）。",
         conditions: "平坦宇宙；物質與暗能量",
         variables: {
             E: { meaning: "膨脹函數" },
@@ -605,7 +605,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.cosmo.deceleration-q0": {
-        name: "今天的減速參數",
+        name: "現今的減速參數",
         description: "今天宇宙加速的符號。",
         conditions: "平坦宇宙",
         variables: {
@@ -637,7 +637,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "輻射主導的組分",
         variables: {
             ρ: { meaning: "能量密度" },
-            σ: { meaning: "斯特凡–波茲曼常數" },
+            σ: { meaning: "史蒂芬–波茲曼常數" },
             c: { meaning: "光速" },
             T: { meaning: "溫度" },
         },
@@ -645,7 +645,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.cosmo.matter-density-redshift": {
         name: "隨紅移變化的物質密度",
         description: "因宇宙膨脹而稀釋。",
-        conditions: "無壓物質",
+        conditions: "無壓力物質",
         variables: {
             ρ: { meaning: "密度" },
             z: { meaning: "紅移" },
@@ -654,7 +654,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.cosmo.hubble-parameter": {
         name: "哈伯參數",
         description: "紅移 z 處的膨脹率。",
-        conditions: "H_0 為當前膨脹率",
+        conditions: "H_0 為現今膨脹率",
         variables: {
             H: { meaning: "哈伯參數" },
             z: { meaning: "紅移" },
@@ -663,8 +663,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.jeans-length": {
         name: "金斯長度",
-        description: "最小的引力不穩定尺度。",
-        conditions: "含引力與壓強的流體",
+        description: "最小的重力不穩定尺度。",
+        conditions: "含重力與壓力的流體",
         variables: {
             λ: { meaning: "金斯長度" },
             c: { meaning: "聲速" },
@@ -685,36 +685,36 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.cosmo.acceleration": {
-        name: "弗里德曼加速度方程",
-        description: "第二個弗里德曼方程。",
+        name: "弗里德曼加速度方程式",
+        description: "第二個弗里德曼方程式。",
         conditions: "廣義相對論；均勻宇宙",
         variables: {
             a: { meaning: "尺度因子" },
             G: { meaning: "重力常數" },
             π: { meaning: "圓周率" },
             ρ: { meaning: "密度" },
-            p: { meaning: "壓強" },
+            p: { meaning: "壓力" },
             c: { meaning: "光速" },
         },
     },
     "astro.cosmo.fluid": {
-        name: "流體（連續性）方程",
+        name: "流體（連續性）方程式",
         description: "膨脹宇宙中的能量守恆。",
         conditions: "廣義相對論；均勻宇宙",
         variables: {
             ρ: { meaning: "密度" },
             H: { meaning: "哈伯參數" },
-            p: { meaning: "壓強" },
+            p: { meaning: "壓力" },
             c: { meaning: "光速" },
         },
     },
     "astro.cosmo.eos": {
-        name: "狀態方程參數",
-        description: "壓強與能量密度之比。",
+        name: "狀態方程式參數",
+        description: "壓力與能量密度之比。",
         conditions: "理想流體",
         variables: {
-            w: { meaning: "狀態方程" },
-            p: { meaning: "壓強" },
+            w: { meaning: "狀態方程式" },
+            p: { meaning: "壓力" },
             ρ: { meaning: "密度" },
             c: { meaning: "光速" },
         },
@@ -731,7 +731,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.cosmo.hubble-distance": {
         name: "哈伯距離",
         description: "膨脹的特徵長度。",
-        conditions: "H_0 恆定",
+        conditions: "H_0 為定值",
         variables: {
             d: { meaning: "哈伯距離" },
             c: { meaning: "光速" },
@@ -749,32 +749,32 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.cosmo.growth-factor": {
-        name: "增長因子",
+        name: "成長因子",
         description: "密度擾動的增長。",
         conditions: "物質主導的線性擾動",
         variables: {
-            D: { meaning: "增長因子" },
+            D: { meaning: "成長因子" },
             H: { meaning: "哈伯參數" },
             z: { meaning: "紅移" },
         },
     },
     "astro.gal.rotation-velocity": {
         name: "旋轉曲線速度",
-        description: "由包圍質量求圓周速度。",
+        description: "由所含質量求圓周速度。",
         conditions: "球對稱質量分布",
         variables: {
             v: { meaning: "速度" },
             G: { meaning: "重力常數" },
-            M: { meaning: "包圍質量" },
+            M: { meaning: "所含質量" },
             r: { meaning: "半徑" },
         },
     },
     "astro.gal.enclosed-mass": {
-        name: "包圍質量",
+        name: "所含質量",
         description: "由旋轉速度求某半徑內的質量。",
         conditions: "圓周旋轉",
         variables: {
-            M: { meaning: "包圍質量" },
+            M: { meaning: "所含質量" },
             r: { meaning: "半徑" },
             v: { meaning: "旋轉速度" },
             G: { meaning: "重力常數" },
@@ -782,12 +782,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.gal.dynamical-mass": {
         name: "維里質量",
-        description: "由尺度與速度彌散求質量。",
+        description: "由尺度與速度色散求質量。",
         conditions: "維里化的球狀系統",
         variables: {
             M: { meaning: "質量" },
             R: { meaning: "有效半徑" },
-            σ: { meaning: "速度彌散" },
+            σ: { meaning: "速度色散" },
             G: { meaning: "重力常數" },
         },
     },
@@ -802,8 +802,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.gal.tully-fisher": {
         name: "塔利-費舍爾關係",
-        description: "由旋轉速度求旋渦星系光度。",
-        conditions: "旋渦星系",
+        description: "由旋轉速度求螺旋星系光度。",
+        conditions: "螺旋星系",
         variables: {
             L: { meaning: "光度" },
             v: { meaning: "最大旋轉速度" },
@@ -811,19 +811,19 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.gal.faber-jackson": {
         name: "費伯-傑克遜關係",
-        description: "由速度彌散求橢圓星系光度。",
+        description: "由速度色散求橢圓星系光度。",
         conditions: "橢圓星系",
         variables: {
             L: { meaning: "光度" },
-            σ: { meaning: "速度彌散" },
+            σ: { meaning: "速度色散" },
         },
     },
     "astro.gal.relaxation-time": {
-        name: "二體弛豫時間",
-        description: "星團透過相互作用達到弛豫的時間。",
-        conditions: "N 很大；引力相遇",
+        name: "二體弛緩時間",
+        description: "星團透過相互作用達到弛緩的時間。",
+        conditions: "N 很大；重力相遇",
         variables: {
-            t: { meaning: "弛豫時間" },
+            t: { meaning: "弛緩時間" },
             N: { meaning: "恆星數量" },
         },
     },
@@ -838,12 +838,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.gal.disk-scale-height": {
-        name: "盤標高",
+        name: "盤面標尺高度",
         description: "盤的垂直厚度。",
-        conditions: "等溫自引力盤",
+        conditions: "等溫自重力盤",
         variables: {
-            h: { meaning: "標高" },
-            σ: { meaning: "垂向速度彌散" },
+            h: { meaning: "標尺高度" },
+            σ: { meaning: "垂向速度色散" },
             G: { meaning: "重力常數" },
             ρ: { meaning: "中面密度" },
             π: { meaning: "圓周率" },
@@ -860,30 +860,30 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.rel.lorentz": {
-        name: "洛倫茲因子",
+        name: "勞倫茲因子",
         description: "時間膨脹與長度收縮因子。",
         conditions: "β < 1",
         variables: {
-            γ: { meaning: "洛倫茲因子" },
+            γ: { meaning: "勞倫茲因子" },
             β: { meaning: "與光速之比" },
         },
     },
     "astro.rel.length-contraction": {
         name: "長度收縮",
-        description: "運動觀測者看到的固有長度。",
+        description: "運動觀測者看到的原長。",
         conditions: "平行於運動方向",
         variables: {
             L: { meaning: "長度" },
-            γ: { meaning: "洛倫茲因子" },
+            γ: { meaning: "勞倫茲因子" },
         },
     },
     "astro.rel.grav-time-dilation": {
         name: "重力時間膨脹",
-        description: "弱重力場中的鐘速。",
+        description: "弱重力場中的時鐘速率。",
         conditions: "靜態球對稱場",
         variables: {
             τ: { meaning: "原時" },
-            t: { meaning: "坐標時" },
+            t: { meaning: "座標時" },
             G: { meaning: "重力常數" },
             M: { meaning: "質量" },
             r: { meaning: "半徑" },
@@ -947,7 +947,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.obs.snr": {
         name: "CCD 訊噪比",
         description: "受光子雜訊限制的偵測品質。",
-        conditions: "泊松源與背景；高斯讀出雜訊",
+        conditions: "卜瓦松源與背景；高斯讀出雜訊",
         variables: {
             SNR: { meaning: "訊噪比" },
             S: { meaning: "源計數率" },
@@ -958,8 +958,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.obs.airy-radius": {
         name: "艾里斑半徑",
-        description: "衍射斑的物理尺寸。",
-        conditions: "衍射極限",
+        description: "繞射斑的物理尺寸。",
+        conditions: "繞射極限",
         variables: {
             r: { meaning: "半徑" },
             λ: { meaning: "波長" },
@@ -970,14 +970,14 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.obs.plate-scale": {
         name: "底片比例",
         description: "焦平面每毫米對應的角秒數。",
-        conditions: "f 以米計時給出每毫米角秒",
+        conditions: "f 以公尺計時給出每毫米角秒",
         variables: {
             s: { meaning: "底片比例" },
             f: { meaning: "焦距" },
         },
     },
     "astro.obs.bolometric-flux": {
-        name: "熱總通量",
+        name: "總輻射通量",
         description: "所有頻率上的總通量。",
         conditions: "通量密度可積",
         variables: {
@@ -995,9 +995,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.obs.ccd-noise": {
-        name: "CCD 像元雜訊",
-        description: "像元中的總雜訊。",
-        conditions: "獨立的泊松與高斯源",
+        name: "CCD 像素雜訊",
+        description: "像素中的總雜訊。",
+        conditions: "獨立的卜瓦松與高斯源",
         variables: {
             σ: { meaning: "雜訊" },
             F: { meaning: "訊號計數率" },
@@ -1007,13 +1007,13 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.obs.radio-flux": {
-        name: "射電譜指數",
-        description: "冪律射電譜。",
-        conditions: "冪律譜",
+        name: "無線電頻譜指數",
+        description: "冪次無線電譜。",
+        conditions: "冪次譜",
         variables: {
             S: { meaning: "通量密度" },
             ν: { meaning: "頻率" },
-            α: { meaning: "譜指數" },
+            α: { meaning: "頻譜指數" },
         },
     },
     "astro.exo.equilibrium-temp": {
@@ -1061,8 +1061,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.exo.mass-radius": {
         name: "質量-半徑關係",
-        description: "小行星的經驗標度關係。",
-        conditions: "岩鐵成分範圍",
+        description: "小型行星的經驗比例關係。",
+        conditions: "岩石-鐵成分範圍",
         variables: {
             M: { meaning: "質量" },
             R: { meaning: "半徑" },
@@ -1130,7 +1130,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.comp.light-cylinder": {
-        name: "光柱半徑",
+        name: "光速圓柱半徑",
         description: "共轉達到光速的半徑。",
         conditions: "脈衝星磁層",
         variables: {
@@ -1142,7 +1142,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.comp.accretion-luminosity": {
         name: "吸積光度",
         description: "吸積釋放的功率。",
-        conditions: "薄盤；效率恆定",
+        conditions: "薄盤；效率固定",
         variables: {
             L: { meaning: "光度" },
             M: { meaning: "吸積率" },
@@ -1176,20 +1176,20 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.ism.extinction": {
         name: "星際消光",
-        description: "由光學厚度造成的星等損失。",
+        description: "由光學深度造成的星等損失。",
         conditions: "塵埃吸收與散射",
         variables: {
             A: { meaning: "消光" },
-            τ: { meaning: "光學厚度" },
+            τ: { meaning: "光學深度" },
             λ: { meaning: "波長" },
         },
     },
     "astro.ism.optical-depth": {
-        name: "光學厚度",
+        name: "光學深度",
         description: "沿路徑的吸收。",
         conditions: "單色不透明度",
         variables: {
-            τ: { meaning: "光學厚度" },
+            τ: { meaning: "光學深度" },
             κ: { meaning: "不透明度" },
             ρ: { meaning: "密度" },
             s: { meaning: "路徑長度" },
@@ -1198,7 +1198,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.ism.column-density": {
         name: "柱密度",
         description: "視線方向上的原子數。",
-        conditions: "均勻成分",
+        conditions: "單一物種",
         variables: {
             N: { meaning: "柱密度" },
             n: { meaning: "數密度" },
@@ -1208,9 +1208,9 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.ism.excitation": {
         name: "波茲曼激發",
         description: "熱平衡下的能階布居。",
-        conditions: "局部熱動平衡",
+        conditions: "局部熱平衡",
         variables: {
-            n: { meaning: "佈居數" },
+            n: { meaning: "能階布居數" },
             g: { meaning: "統計權重" },
             ν: { meaning: "頻率" },
             h: { meaning: "普朗克常數" },
@@ -1219,11 +1219,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.ism.emission-measure": {
-        name: "發射測度",
+        name: "發射度量",
         description: "視線方向的電子密度平方積分。",
         conditions: "光學薄電漿",
         variables: {
-            E: { meaning: "發射測度" },
+            E: { meaning: "發射度量" },
             n: { meaning: "電子密度" },
             l: { meaning: "路徑長度" },
         },
@@ -1250,7 +1250,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.solar.tidal-force": {
         name: "潮汐力",
-        description: "天體兩側的引力差。",
+        description: "天體兩側的重力差。",
         conditions: "r 遠小於 d",
         variables: {
             F: { meaning: "潮汐力" },
@@ -1264,7 +1264,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.solar.tidal-locking": {
         name: "潮汐鎖定時間",
         description: "行星自轉減慢到同步自轉的時間。",
-        conditions: "恆定相位滯後模型；小離心率",
+        conditions: "固定相位滯後模型；小離心率",
         variables: {
             t: { meaning: "鎖定時間" },
             ω: { meaning: "初始自轉" },
@@ -1283,14 +1283,14 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             F: { meaning: "力" },
             L: { meaning: "光度" },
-            A: { meaning: "截面" },
+            A: { meaning: "截面積" },
             r: { meaning: "距離" },
             π: { meaning: "圓周率" },
             c: { meaning: "光速" },
         },
     },
     "astro.solar.j2": {
-        name: "引力四極矩",
+        name: "重力四極矩",
         description: "自轉天體的扁率。",
         conditions: "軸對稱天體",
         variables: {
@@ -1304,7 +1304,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.cosmo.curvature-density": {
         name: "曲率密度參數",
         description: "偏離空間平坦的程度。",
-        conditions: "當前密度參數之和",
+        conditions: "現今密度參數之和",
         variables: {
             Ω: { meaning: "密度參數" },
         },
@@ -1312,7 +1312,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.orbit.areal-velocity": {
         name: "面積速度",
         description: "單位時間掃過的面積。",
-        conditions: "中心力；角動量恆定",
+        conditions: "中心力；角動量守恆",
         variables: {
             A: { meaning: "掃過面積" },
             t: { meaning: "時間" },
@@ -1320,7 +1320,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.star.binding-energy": {
-        name: "引力結合能",
+        name: "重力束縛能",
         description: "組裝均勻球體時釋放的能量。",
         conditions: "均勻密度球",
         variables: {
@@ -1332,8 +1332,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.star.free-fall-time": {
         name: "自由落體時間",
-        description: "無壓雲團的坍縮時間。",
-        conditions: "均勻無壓雲團",
+        description: "無壓力雲團的坍縮時間。",
+        conditions: "均勻無壓力雲團",
         variables: {
             t: { meaning: "自由落體時間" },
             π: { meaning: "圓周率" },
@@ -1355,7 +1355,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.star.magnetic-pressure": {
         name: "磁壓",
-        description: "磁場施加的壓強。",
+        description: "磁場施加的壓力。",
         conditions: "國際單位制",
         variables: {
             P: { meaning: "磁壓" },
@@ -1364,7 +1364,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.cosmo.matter-density": {
-        name: "今天的物質密度",
+        name: "現今的物質密度",
         description: "由密度參數求物質密度。",
         conditions: "ρ_c 為臨界密度",
         variables: {
@@ -1374,7 +1374,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.dark-energy-density": {
         name: "暗能量密度",
-        description: "今天的真空能量密度。",
+        description: "現今的真空能量密度。",
         conditions: "ρ_c 為臨界密度",
         variables: {
             ρ: { meaning: "密度" },
@@ -1384,14 +1384,14 @@ const formulas: Record<string, FormulaOverlay> = {
     "astro.cosmo.etherington": {
         name: "埃瑟林頓互易關係",
         description: "任意度規宇宙學中的距離對偶。",
-        conditions: "光子數守恆；無奇異物理",
+        conditions: "光子數守恆；不含奇異物理",
         variables: {
             d: { meaning: "距離" },
             z: { meaning: "紅移" },
         },
     },
     "astro.gal.dynamical-friction": {
-        name: "動力學摩擦時間",
+        name: "動力摩擦時間",
         description: "大質量天體在星場中的軌道衰減。",
         conditions: "錢德拉塞卡形式；m 遠重於場星",
         variables: {
@@ -1405,9 +1405,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.gal.surface-density": {
-        name: "面質量密度",
+        name: "表面質量密度",
         description: "單位投影面積的質量。",
-        conditions: "軸對稱盤或正面對系統",
+        conditions: "軸對稱盤面或正對系統",
         variables: {
             Σ: { meaning: "面密度" },
             M: { meaning: "質量" },
@@ -1417,7 +1417,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.rel.lensing-einstein-radius": {
         name: "愛因斯坦半徑",
-        description: "引力透鏡的特徵尺度。",
+        description: "重力透鏡的特徵尺度。",
         conditions: "薄透鏡；小角度",
         variables: {
             θ: { meaning: "角半徑" },
@@ -1428,9 +1428,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "astro.comp.binding-efficiency": {
-        name: "引力結合效率",
-        description: "下落釋放的靜止質量比例。",
-        conditions: "牛頓量級",
+        name: "重力束縛效率",
+        description: "墜入時釋放的靜止質量比例。",
+        conditions: "牛頓近似",
         variables: {
             η: { meaning: "效率" },
             G: { meaning: "重力常數" },

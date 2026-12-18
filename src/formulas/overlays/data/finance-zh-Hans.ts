@@ -1107,7 +1107,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.ratio.quick": {
         name: "速动比率",
-        description: "流动资产除以流动负债。",
+        description: "速动资产（流动资产减存货）除以流动负债。",
         conditions: "CL > 0",
         variables: {
             QR: { meaning: "速动比率" },
@@ -1170,8 +1170,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "抵补利率平价下的远期汇率。",
         conditions: "连续复利；无套利",
         variables: {
-            F: { meaning: "远期利率" },
-            S: { meaning: "即期利率" },
+            F: { meaning: "远期汇率" },
+            S: { meaning: "即期汇率" },
             r: { meaning: "本国利率" },
             T: { meaning: "到期日" },
         },
@@ -1179,7 +1179,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.fx.forward-value": {
         name: "远期合约价值",
         description: "远期合约的盯市价值。",
-        conditions: "F_0 为锁定利率",
+        conditions: "F_0 为锁定的汇率",
         variables: {
             V: { meaning: "合约价值" },
             F: { meaning: "当前远期汇率" },
@@ -1192,8 +1192,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "远期升水反映利差。",
         conditions: "i_d 为本国利率，i_f 为外国利率；无套利",
         variables: {
-            F: { meaning: "远期利率" },
-            S: { meaning: "即期利率" },
+            F: { meaning: "远期汇率" },
+            S: { meaning: "即期汇率" },
             i: { meaning: "利率" },
         },
     },

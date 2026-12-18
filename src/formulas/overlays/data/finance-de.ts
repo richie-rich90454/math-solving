@@ -491,7 +491,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "fin.loan.closing-costs": {
         name: "Abschlusskosten",
         description: "Summe der Transaktionsgebühren beim Abschluss.",
-        conditions: "Einzelaufgestellte Gebühren",
+        conditions: "Einzeln aufgeschlüsselte Gebühren",
         variables: {
             CC: { meaning: "Abschlusskosten" },
             c: { meaning: "Gebühr" },
@@ -1107,7 +1107,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.ratio.quick": {
         name: "Quick Ratio",
-        description: "Liquide Mittel im Verhältnis zu den Verbindlichkeiten.",
+        description:
+            "Schnell verfügbare Aktiva im Verhältnis zu den kurzfristigen Verbindlichkeiten.",
         conditions: "CL > 0",
         variables: {
             QR: { meaning: "Quick Ratio" },
@@ -1170,8 +1171,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Terminkurs nach gedeckter Zinsparität.",
         conditions: "Stetige Verzinsung; keine Arbitrage",
         variables: {
-            F: { meaning: "Terminzins" },
-            S: { meaning: "Kassazins" },
+            F: { meaning: "Terminkurs" },
+            S: { meaning: "Kassakurs" },
             r: { meaning: "Inländischer Zins" },
             T: { meaning: "Fälligkeit" },
         },
@@ -1192,8 +1193,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Das Terminaufgeld spiegelt die Zinsdifferenz wider.",
         conditions: "i_d inländisch, i_f ausländisch; keine Arbitrage",
         variables: {
-            F: { meaning: "Terminzins" },
-            S: { meaning: "Kassazins" },
+            F: { meaning: "Terminkurs" },
+            S: { meaning: "Kassakurs" },
             i: { meaning: "Zinssatz" },
         },
     },

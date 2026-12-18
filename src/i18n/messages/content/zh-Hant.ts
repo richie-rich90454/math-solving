@@ -1,17 +1,17 @@
 export default {
-    "page.examples": "範例講解",
+    "page.examples": "解題範例",
     "page.faq": "常見問題",
     "page.answer": "答案",
-    "page.updated": "最後審核於 {date}",
+    "page.updated": "最後審閱於 {date}",
     "breadcrumb.home": "首頁",
     "about.title": "關於",
-    "about.subtitle": "一款完全在瀏覽器中運行的離線優先數學求解器。",
+    "about.subtitle": "一款完全在瀏覽器中運作的離線優先數學解題器。",
     "about.version": "版本 {version}",
     "about.description":
-        "Kalveriel 可以求解方程式、繪製函數圖形，並透過逐步講解完成練習題。所有計算都在本機運行，因此即使沒有網路連線也能繼續使用。",
+        "Kalveriel 可以解方程式、繪製函數圖形，並透過逐步解說完成練習題。所有計算都在本機執行，因此即使沒有網路連線也能繼續使用。",
     "about.privacy.title": "隱私",
     "about.privacy.body":
-        "一切都留在你的裝置上。沒有帳戶、沒有追蹤、沒有上傳：你的表達式、歷史記錄和練習結果永遠不會離開你的瀏覽器。儲存的資料存放在此裝置的本機儲存中，你可以隨時從設定中匯出或清除。",
+        "一切都留在你的裝置上。沒有帳號、沒有追蹤、沒有上傳：你的運算式、歷史紀錄和練習結果永遠不會離開你的瀏覽器。儲存的資料存放在此裝置的本機儲存空間，你可以隨時從設定中匯出或清除。",
     "about.license.title": "授權與作者",
     "about.facts.aria": "授權與作者",
     "about.facts.author": "作者",
@@ -21,6 +21,6 @@ export default {
     "about.links.title": "連結",
     "about.links.site": "線上網站",
     "about.links.repository": "原始碼儲存庫",
-    "about.builtWith.title": "技術棧",
+    "about.builtWith.title": "技術堆疊",
     "about.builtWith.body": "{list}。",
 } as const;

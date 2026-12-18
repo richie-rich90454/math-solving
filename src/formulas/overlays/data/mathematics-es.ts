@@ -314,7 +314,7 @@ const formulas: Record<string, FormulaOverlay> = {
             "Los lados de un triángulo son proporcionales a los senos de los ángulos opuestos.",
         conditions: "Cualquier triángulo",
         variables: {
-            a: { meaning: "Lado opuesto a A" },
+            a: { meaning: "Lado opuesto al ángulo A" },
             A: { meaning: "Ángulo A" },
             b: { meaning: "Lado opuesto a B" },
             B: { meaning: "Ángulo B" },
@@ -449,7 +449,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.calculus.ln-derivative": {
         name: "Derivada del logaritmo",
-        description: "Derivada del logaritmo neperiano.",
+        description: "Derivada del logaritmo natural.",
         conditions: "x > 0",
         variables: {
             x: { meaning: "Variable" },
@@ -476,7 +476,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.calculus.fundamental-theorem": {
         name: "Teorema fundamental del cálculo",
-        description: "Integral definida a partir de una primitiva.",
+        description: "Integral definida a partir de una antiderivada.",
         conditions: "f continua en [a, b]; F' = f",
         variables: {
             a: { meaning: "Límite inferior" },
@@ -715,7 +715,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Promedio ponderado por probabilidades de una variable discreta.",
         conditions: "\\sum_i p_i = 1",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable aleatoria" },
             x: { meaning: "Valor del resultado" },
             p: { meaning: "Probabilidad del resultado" },
@@ -728,7 +728,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Segundo momento finito",
         variables: {
             X: { meaning: "Variable aleatoria" },
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             μ: { meaning: "Media" },
         },
     },
@@ -760,7 +760,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             f: { meaning: "Densidad" },
             x: { meaning: "Valor" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             μ: { meaning: "Media" },
         },
     },
@@ -1146,16 +1146,16 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.log.e-ln": {
-        name: "Exponencial del logaritmo neperiano",
-        description: "La exponencial invierte el logaritmo neperiano.",
+        name: "Exponencial del logaritmo natural",
+        description: "La exponencial invierte el logaritmo natural.",
         conditions: "x > 0",
         variables: {
             x: { meaning: "Argumento" },
         },
     },
     "math.log.ln-exp": {
-        name: "Logaritmo neperiano de una exponencial",
-        description: "El logaritmo neperiano invierte la exponencial.",
+        name: "Logaritmo natural de una exponencial",
+        description: "El logaritmo natural invierte la exponencial.",
         conditions: "Todo x real",
         variables: {
             x: { meaning: "Exponente" },
@@ -1191,7 +1191,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.log.integral": {
         name: "Definición integral del logaritmo",
-        description: "El logaritmo neperiano como área bajo una hipérbola.",
+        description: "El logaritmo natural como área bajo una hipérbola.",
         conditions: "x > 0",
         variables: {
             x: { meaning: "Límite superior" },
@@ -1200,7 +1200,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.log.e-limit": {
         name: "Número de Euler como límite",
-        description: "La base del logaritmo neperiano como límite.",
+        description: "La base del logaritmo natural como límite.",
         conditions: "n \\to \\infty",
         variables: {
             n: { meaning: "Índice" },
@@ -1280,7 +1280,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "Probabilidad" },
             X: { meaning: "Variable aleatoria" },
             a: { meaning: "Umbral" },
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
         },
     },
     "math.ineq.chebyshev": {
@@ -1291,7 +1291,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "Probabilidad" },
             X: { meaning: "Variable aleatoria" },
             μ: { meaning: "Media" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             k: { meaning: "Factor de desviación" },
         },
     },
@@ -1442,7 +1442,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.geometry.triangle-median": {
         name: "Longitud de una mediana",
-        description: "Mediana relativa a a a partir de los otros dos lados.",
+        description: "Mediana al lado a a partir de los otros dos lados.",
         conditions: "Triángulo de lados a, b, c",
         variables: {
             m_a: { meaning: "Mediana relativa al lado a" },
@@ -1453,7 +1453,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.geometry.angle-bisector": {
         name: "Longitud de una bisectriz",
-        description: "Bisectriz interior del ángulo opuesto a a.",
+        description: "Bisectriz interior del ángulo opuesto al lado a.",
         conditions: "Triángulo de lados a, b, c",
         variables: {
             l_a: { meaning: "Longitud de la bisectriz" },
@@ -1947,8 +1947,8 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             a: { meaning: "Lado a" },
             b: { meaning: "Lado b" },
-            A: { meaning: "Ángulo opuesto a a" },
-            B: { meaning: "Ángulo opuesto a b" },
+            A: { meaning: "Ángulo opuesto al lado a" },
+            B: { meaning: "Ángulo opuesto al lado b" },
         },
     },
     "math.calculus.cos-derivative": {
@@ -2397,7 +2397,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.series.ln": {
         name: "Serie del logaritmo",
-        description: "Serie de Mercator del logaritmo neperiano.",
+        description: "Serie de Mercator del logaritmo natural.",
         conditions: "-1 < x \\leq 1",
         variables: {
             x: { meaning: "Desplazamiento del argumento" },
@@ -2601,15 +2601,15 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Segundo momento finito",
         variables: {
             X: { meaning: "Variable aleatoria" },
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
         },
     },
     "math.probability.standard-deviation": {
-        name: "Desviación típica",
+        name: "Desviación estándar",
         description: "Raíz cuadrada de la varianza.",
         conditions: "Varianza finita",
         variables: {
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
             X: { meaning: "Variable aleatoria" },
         },
     },
@@ -2621,7 +2621,7 @@ const formulas: Record<string, FormulaOverlay> = {
             X: { meaning: "Primera variable" },
             Y: { meaning: "Segunda variable" },
             μ: { meaning: "Media" },
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
         },
     },
     "math.probability.correlation": {
@@ -2632,7 +2632,7 @@ const formulas: Record<string, FormulaOverlay> = {
             ρ: { meaning: "Correlación" },
             X: { meaning: "Primera variable" },
             Y: { meaning: "Segunda variable" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
         },
     },
     "math.probability.geometric": {
@@ -2686,7 +2686,7 @@ const formulas: Record<string, FormulaOverlay> = {
             Z: { meaning: "Puntuación típica" },
             X: { meaning: "Variable aleatoria" },
             μ: { meaning: "Media" },
-            σ: { meaning: "Desviación típica" },
+            σ: { meaning: "Desviación estándar" },
         },
     },
     "math.probability.uniform-mean": {
@@ -2694,7 +2694,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Centro de un intervalo uniforme.",
         conditions: "a < b",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable aleatoria" },
             a: { meaning: "Cota inferior" },
             b: { meaning: "Cota superior" },
@@ -2715,7 +2715,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Éxitos esperados en n ensayos.",
         conditions: "0 \\leq p \\leq 1",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable aleatoria" },
             n: { meaning: "Número de ensayos" },
             p: { meaning: "Probabilidad de éxito" },
@@ -2736,7 +2736,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "El número esperado es igual a la tasa.",
         conditions: "\\lambda > 0",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable aleatoria" },
             λ: { meaning: "Tasa media" },
         },
@@ -2762,11 +2762,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.probability.total-expectation": {
-        name: "Ley de la esperanza total",
-        description: "Esperanza iterada sobre una variable condicionante.",
+        name: "Ley del valor esperado total",
+        description: "Valor esperado iterado sobre una variable condicionante.",
         conditions: "X integrable",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Variable aleatoria" },
             Y: { meaning: "Variable condicionante" },
         },
@@ -2951,8 +2951,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.linalg.det-2x2": {
         name: "Determinante de una matriz 2x2",
-        description: "Factor de área con signo de una aplicación lineal plana.",
-        conditions: "Matriz cuadrada sobre un cuerpo",
+        description: "Factor de área con signo de una transformación lineal plana.",
+        conditions: "Matriz cuadrada sobre un campo",
         variables: {
             a: { meaning: "Entrada superior izquierda" },
             b: { meaning: "Entrada superior derecha" },
@@ -2973,22 +2973,22 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.linalg.eigen-equation": {
-        name: "Ecuación de autovalores",
+        name: "Ecuación de valores propios",
         description: "Un vector solo es escalado por la matriz.",
         conditions: "v \\neq 0",
         variables: {
             A: { meaning: "Matriz" },
             v: { meaning: "Autovector" },
-            λ: { meaning: "Autovalor" },
+            λ: { meaning: "Valor propio" },
         },
     },
     "math.linalg.characteristic": {
         name: "Polinomio característico",
-        description: "Los autovalores son raíces de este determinante.",
+        description: "Los valores propios son raíces de este determinante.",
         conditions: "Matriz cuadrada A",
         variables: {
             A: { meaning: "Matriz" },
-            λ: { meaning: "Autovalor" },
+            λ: { meaning: "Valor propio" },
             I: { meaning: "Matriz identidad" },
         },
     },
@@ -3020,7 +3020,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.linalg.det-transpose": {
-        name: "Determinante de una traspuesta",
+        name: "Determinante de una transpuesta",
         description: "La trasposición conserva el determinante.",
         conditions: "Matriz cuadrada",
         variables: {
@@ -3049,39 +3049,39 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.linalg.diagonalization": {
         name: "Diagonalización",
         description: "Factoriza una matriz diagonalizable en datos propios.",
-        conditions: "A tiene una base de autovectores",
+        conditions: "A tiene una base de vectores propios",
         variables: {
             A: { meaning: "Matriz" },
-            P: { meaning: "Matriz de autovectores" },
-            D: { meaning: "Matriz diagonal de autovalores" },
+            P: { meaning: "Matriz de vectores propios" },
+            D: { meaning: "Matriz diagonal de valores propios" },
         },
     },
     "math.linalg.eigen-sum": {
-        name: "Suma de autovalores",
-        description: "Los autovalores suman la traza.",
+        name: "Suma de valores propios",
+        description: "Los valores propios suman la traza.",
         conditions: "Matriz cuadrada con multiplicidad algebraica",
         variables: {
             i: { meaning: "Índice" },
             n: { meaning: "Tamaño de la matriz" },
-            λ: { meaning: "Autovalor" },
+            λ: { meaning: "Valor propio" },
             A: { meaning: "Matriz" },
         },
     },
     "math.linalg.eigen-product": {
-        name: "Producto de autovalores",
-        description: "Los autovalores multiplican al determinante.",
+        name: "Producto de valores propios",
+        description: "Los valores propios multiplican al determinante.",
         conditions: "Matriz cuadrada con multiplicidad algebraica",
         variables: {
             i: { meaning: "Índice" },
             n: { meaning: "Tamaño de la matriz" },
-            λ: { meaning: "Autovalor" },
+            λ: { meaning: "Valor propio" },
             A: { meaning: "Matriz" },
         },
     },
     "math.linalg.cayley-hamilton": {
         name: "Teorema de Cayley-Hamilton",
         description: "Toda matriz anula su propio polinomio característico.",
-        conditions: "Matriz cuadrada sobre un cuerpo",
+        conditions: "Matriz cuadrada sobre un campo",
         variables: {
             p: { meaning: "Polinomio característico" },
             A: { meaning: "Matriz" },
@@ -3120,7 +3120,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.linalg.positive-definite": {
         name: "Definida positiva",
         description: "Una matriz simétrica es definida positiva cuando esto se cumple.",
-        conditions: "x \\neq 0; todos los autovalores positivos",
+        conditions: "x \\neq 0; todos los valores propios positivos",
         variables: {
             x: { meaning: "Vector no nulo" },
             A: { meaning: "Matriz simétrica" },
@@ -3191,7 +3191,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.matrices.transpose-product": {
-        name: "Traspuesta de un producto",
+        name: "Transpuesta de un producto",
         description: "La trasposición invierte el orden de los factores.",
         conditions: "Formas compatibles",
         variables: {
@@ -3237,7 +3237,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.matrices.symmetric": {
         name: "Matriz simétrica",
-        description: "Una matriz igual a su traspuesta.",
+        description: "Una matriz igual a su transpuesta.",
         conditions: "Matriz cuadrada",
         variables: {
             A: { meaning: "Matriz" },
@@ -3245,7 +3245,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.matrices.skew-symmetric": {
         name: "Matriz antisimétrica",
-        description: "Una matriz igual al negativo de su traspuesta.",
+        description: "Una matriz igual al negativo de su transpuesta.",
         conditions: "Matriz cuadrada; entradas diagonales nulas",
         variables: {
             A: { meaning: "Matriz" },
@@ -3605,7 +3605,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.analytic.slope-intercept": {
-        name: "Forma pendiente-ordenada en el origen",
+        name: "Forma pendiente-ordenada al origen",
         description: "Ecuación de una recta no vertical.",
         conditions: "Todo x real",
         variables: {

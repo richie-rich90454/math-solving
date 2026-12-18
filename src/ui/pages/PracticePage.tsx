@@ -793,7 +793,11 @@ export function PracticePage(): React.ReactElement {
                                     start={pageIndex * WORKSHEET_PAGE_SIZE + 1}
                                 >
                                     {page.map((item) => (
-                                        <ListItem key={item.id} as="li" className="practice-worksheet__item">
+                                        <ListItem
+                                            key={item.id}
+                                            as="li"
+                                            className="practice-worksheet__item"
+                                        >
                                             <Text>{localizedProblem(item, t).question}</Text>
                                             <span
                                                 className="practice-worksheet__space"

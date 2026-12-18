@@ -649,7 +649,7 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "t 统计量" },
             d: { meaning: "平均差" },
             s: { meaning: "差值标准差" },
-            n: { meaning: "对数" },
+            n: { meaning: "配对对数" },
         },
     },
     "stats.test.chi-square-homogeneity": {
@@ -683,7 +683,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "p 值" },
             S: { meaning: "正号个数" },
-            n: { meaning: "非零差值" },
+            n: { meaning: "非零差值个数" },
             k: { meaning: "计数索引" },
         },
     },
@@ -1472,7 +1472,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.ts.ljung-box": {
-        name: "容–博克斯统计量",
+        name: "Ljung-Box 统计量",
         description: "自相关的混合检验。",
         conditions: "近似服从自由度为 m 的卡方分布",
         variables: {
@@ -1595,7 +1595,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             x: { meaning: "有序观测值" },
             n: { meaning: "样本量" },
-            k: { meaning: "每侧截去的比例" },
+            k: { meaning: "每侧截去的个数" },
             i: { meaning: "次序索引" },
         },
     },

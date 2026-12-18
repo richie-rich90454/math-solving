@@ -5,11 +5,11 @@ const locale: OverlayLocale = "zh-Hant";
 const formulas: Record<string, FormulaOverlay> = {
     "stats.desc.mean": {
         name: "算術平均數",
-        description: "樣本的平均值。",
+        description: "樣本的平平均數。",
         conditions: "n ≥ 1",
         variables: {
             x: { meaning: "觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             i: { meaning: "索引" },
         },
     },
@@ -19,7 +19,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n 為奇數；n 為偶數時取中間兩值的平均",
         variables: {
             x: { meaning: "排序後的觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.desc.variance-sample": {
@@ -29,7 +29,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             s: { meaning: "標準差" },
             x: { meaning: "觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.desc.std-sample": {
@@ -60,7 +60,7 @@ const formulas: Record<string, FormulaOverlay> = {
             Y: { meaning: "第二個變數" },
             x: { meaning: "第一個觀測值" },
             y: { meaning: "第二個觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.desc.correlation": {
@@ -102,7 +102,7 @@ const formulas: Record<string, FormulaOverlay> = {
             x: { meaning: "樣本平均數" },
             μ: { meaning: "假設平均數" },
             s: { meaning: "樣本標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.dist.bernoulli-variance": {
@@ -131,7 +131,7 @@ const formulas: Record<string, FormulaOverlay> = {
             E: { meaning: "誤差範圍" },
             z: { meaning: "臨界值" },
             σ: { meaning: "標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.inf.confidence-interval": {
@@ -142,15 +142,15 @@ const formulas: Record<string, FormulaOverlay> = {
             x: { meaning: "樣本平均數" },
             z: { meaning: "臨界值" },
             σ: { meaning: "標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.inf.sample-size": {
-        name: "平均數的樣本量",
-        description: "達到目標誤差範圍所需的樣本量。",
+        name: "平均數的樣本數",
+        description: "達到目標誤差範圍所需的樣本數。",
         conditions: "E > 0",
         variables: {
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             z: { meaning: "臨界值" },
             σ: { meaning: "標準差" },
             E: { meaning: "誤差範圍" },
@@ -163,7 +163,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             SE: { meaning: "標準誤" },
             s: { meaning: "樣本標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.inf.pooled-variance": {
@@ -172,28 +172,28 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "兩個獨立的常態樣本",
         variables: {
             s: { meaning: "樣本標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.inf.two-sample-t": {
-        name: "雙樣本 t 統計量",
+        name: "兩樣本 t 統計量",
         description: "比較兩個樣本平均數。",
         conditions: "獨立樣本；合併變異數",
         variables: {
             t: { meaning: "t 統計量" },
             x: { meaning: "樣本平均數" },
             s: { meaning: "合併標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.inf.chi-square": {
         name: "卡方適合度檢定",
-        description: "比較觀測計數與期望計數。",
-        conditions: "期望計數 ≥ 5",
+        description: "比較觀測次數與期望次數。",
+        conditions: "期望次數 ≥ 5",
         variables: {
             χ: { meaning: "卡方統計量" },
-            O: { meaning: "觀測計數" },
-            E: { meaning: "期望計數" },
+            O: { meaning: "觀測次數" },
+            E: { meaning: "期望次數" },
         },
     },
     "stats.inf.regression-slope": {
@@ -233,7 +233,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             ρ: { meaning: "斯皮爾曼係數" },
             d: { meaning: "秩差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.dist.gamma-density": {
@@ -248,8 +248,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.dist.beta-density": {
-        name: "貝塔密度",
-        description: "單位區間上貝塔分布的機率密度。",
+        name: "貝他密度",
+        description: "單位區間上貝他分布的機率密度。",
         conditions: "α > 0；β > 0；0 ≤ x ≤ 1",
         variables: {
             f: { meaning: "密度" },
@@ -303,7 +303,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.dist.pareto-density": {
         name: "帕雷托密度",
-        description: "用於財富與尾部規模的冪律密度。",
+        description: "用於財富與尾部規模的冪次密度。",
         conditions: "α > 0；x ≥ x_m > 0",
         variables: {
             f: { meaning: "密度" },
@@ -324,18 +324,18 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.dist.multinomial": {
         name: "多項機率質量函數",
-        description: "k 個類別上的聯合計數。",
+        description: "k 個類別上的聯合次數。",
         conditions: "Σ x_i = n；Σ p_i = 1",
         variables: {
             P: { meaning: "機率" },
             n: { meaning: "試驗次數" },
-            x: { meaning: "類別計數" },
+            x: { meaning: "類別次數" },
             k: { meaning: "類別數" },
             p: { meaning: "類別機率" },
         },
     },
     "stats.dist.geometric-mean": {
-        name: "幾何平均數",
+        name: "幾何分布平均數",
         description: "首次成功前的期望試驗次數。",
         conditions: "0 < p ≤ 1",
         variables: {
@@ -366,12 +366,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.dist.beta-mean": {
-        name: "貝塔分布平均數",
-        description: "貝塔分布的平均數。",
+        name: "貝他分布平均數",
+        description: "貝他分布的平均數。",
         conditions: "α > 0；β > 0",
         variables: {
             E: { meaning: "期望值" },
-            X: { meaning: "貝塔分布變數" },
+            X: { meaning: "貝他分布變數" },
             α: { meaning: "第一形狀參數" },
             β: { meaning: "第二形狀參數" },
         },
@@ -465,7 +465,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n ≥ 1；常態模型",
         variables: {
             σ: { meaning: "估計標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             x: { meaning: "觀測值" },
         },
     },
@@ -513,7 +513,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             SE: { meaning: "標準誤" },
             p: { meaning: "估計比例" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.est.proportion-ci": {
@@ -523,7 +523,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             p: { meaning: "估計比例" },
             z: { meaning: "臨界值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.est.variance-ci": {
@@ -531,7 +531,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "常態變異數的卡方區間。",
         conditions: "常態母體",
         variables: {
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             s: { meaning: "樣本標準差" },
             χ: { meaning: "卡方分位數" },
             α: { meaning: "顯著水準" },
@@ -561,7 +561,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n ≥ 2",
         variables: {
             θ: { meaning: "參數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             i: { meaning: "被省略的索引" },
         },
     },
@@ -582,7 +582,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "母體動差存在",
         variables: {
             θ: { meaning: "參數估計值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             x: { meaning: "觀測值" },
         },
     },
@@ -606,7 +606,7 @@ const formulas: Record<string, FormulaOverlay> = {
             x: { meaning: "樣本平均數" },
             μ: { meaning: "假設平均數" },
             σ: { meaning: "標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.test.t-stat": {
@@ -618,7 +618,7 @@ const formulas: Record<string, FormulaOverlay> = {
             x: { meaning: "樣本平均數" },
             μ: { meaning: "假設平均數" },
             s: { meaning: "樣本標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.test.p-value-two-sided": {
@@ -649,17 +649,17 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "t 統計量" },
             d: { meaning: "平均差" },
             s: { meaning: "差值標準差" },
-            n: { meaning: "對數" },
+            n: { meaning: "配對數" },
         },
     },
     "stats.test.chi-square-homogeneity": {
         name: "卡方齊性檢定",
-        description: "比較各組的類別計數。",
-        conditions: "獨立觀測；期望計數 ≥ 5",
+        description: "比較各組的類別次數。",
+        conditions: "獨立觀測；期望次數 ≥ 5",
         variables: {
             χ: { meaning: "卡方統計量" },
-            O: { meaning: "觀測計數" },
-            E: { meaning: "期望計數" },
+            O: { meaning: "觀測次數" },
+            E: { meaning: "期望次數" },
             j: { meaning: "類別索引" },
         },
     },
@@ -669,11 +669,11 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "邊際固定；超幾何虛無假設",
         variables: {
             p: { meaning: "p 值" },
-            a: { meaning: "儲存格計數" },
-            b: { meaning: "儲存格計數" },
-            c: { meaning: "儲存格計數" },
-            d: { meaning: "儲存格計數" },
-            n: { meaning: "總計數" },
+            a: { meaning: "儲存格次數" },
+            b: { meaning: "儲存格次數" },
+            c: { meaning: "儲存格次數" },
+            d: { meaning: "儲存格次數" },
+            n: { meaning: "總次數" },
         },
     },
     "stats.test.sign-test": {
@@ -684,7 +684,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "p 值" },
             S: { meaning: "正號個數" },
             n: { meaning: "非零差值" },
-            k: { meaning: "計數索引" },
+            k: { meaning: "次數索引" },
         },
     },
     "stats.test.wilcoxon": {
@@ -705,7 +705,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             U: { meaning: "U 統計量" },
             R: { meaning: "秩和" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.test.kruskal-wallis": {
@@ -714,7 +714,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "獨立樣本；k ≥ 3",
         variables: {
             H: { meaning: "檢定統計量" },
-            n: { meaning: "總樣本量" },
+            n: { meaning: "總樣本數" },
             k: { meaning: "組數" },
             R: { meaning: "組秩和" },
         },
@@ -756,7 +756,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "獨立樣本",
         variables: {
             W: { meaning: "檢定統計量" },
-            N: { meaning: "總樣本量" },
+            N: { meaning: "總樣本數" },
             k: { meaning: "組數" },
             n: { meaning: "組大小" },
             Z: { meaning: "絕對偏差" },
@@ -859,8 +859,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.reg.residual": {
         name: "迴歸殘差",
-        description: "觀測值減去擬合值。",
-        conditions: "已有擬合模型",
+        description: "觀測值減去配適值。",
+        conditions: "已有配適模型",
         variables: {
             e: { meaning: "殘差" },
             y: { meaning: "觀測反應值" },
@@ -894,14 +894,14 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n > p + 1",
         variables: {
             R: { meaning: "決定係數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             p: { meaning: "預測變數個數" },
         },
     },
     "stats.reg.aic": {
         name: "赤池資訊準則",
         description: "依參數個數懲罰的適合度。",
-        conditions: "最大概似擬合",
+        conditions: "最大概似配適",
         variables: {
             AIC: { meaning: "資訊準則" },
             k: { meaning: "參數個數" },
@@ -910,18 +910,18 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.reg.bic": {
         name: "貝氏資訊準則",
-        description: "懲罰隨樣本量增大。",
-        conditions: "最大概似擬合",
+        description: "懲罰隨樣本數增大。",
+        conditions: "最大概似配適",
         variables: {
             BIC: { meaning: "資訊準則" },
             k: { meaning: "參數個數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             L: { meaning: "最大概似值" },
         },
     },
     "stats.reg.multiple-r": {
         name: "多重相關係數",
-        description: "反應值與擬合值之間的相關。",
+        description: "反應值與配適值之間的相關。",
         conditions: "含截距模型",
         variables: {
             R: { meaning: "多重相關係數" },
@@ -938,7 +938,7 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "臨界值" },
             α: { meaning: "顯著水準" },
             s: { meaning: "殘差標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             x: { meaning: "預測變數取值" },
             S: { meaning: "預測變數平方和" },
         },
@@ -964,11 +964,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.reg.poisson-link": {
-        name: "泊松對數連結",
-        description: "帶對數連結的計數迴歸。",
-        conditions: "泊松計數；獨立觀測",
+        name: "卜瓦松對數連結",
+        description: "帶對數連結的次數迴歸。",
+        conditions: "卜瓦松次數；獨立觀測",
         variables: {
-            λ: { meaning: "期望計數" },
+            λ: { meaning: "期望次數" },
             β: { meaning: "係數" },
             x: { meaning: "預測變數" },
         },
@@ -987,18 +987,18 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.reg.leverage": {
         name: "槓桿值",
-        description: "一個觀測值對其擬合值的影響。",
+        description: "一個觀測值對其配適值的影響。",
         conditions: "簡單線性迴歸",
         variables: {
             h: { meaning: "槓桿值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             x: { meaning: "預測變數" },
             S: { meaning: "預測變數平方和" },
         },
     },
     "stats.reg.cooks-d": {
         name: "庫克距離",
-        description: "剔除觀測值 i 後擬合的變化。",
+        description: "剔除觀測值 i 後配適的變化。",
         conditions: "p ≥ 1；h < 1",
         variables: {
             D: { meaning: "庫克距離" },
@@ -1045,7 +1045,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             μ: { meaning: "平均數" },
             σ: { meaning: "標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             x: { meaning: "樣本平均數" },
         },
     },
@@ -1055,7 +1055,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "變異數已知的常態模型",
         variables: {
             τ: { meaning: "精度" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.bayes.posterior-predictive": {
@@ -1072,7 +1072,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "stats.bayes.marginal-likelihood": {
         name: "邊際概似",
         description: "對先驗平均後的證據。",
-        conditions: "正規先驗",
+        conditions: "適當先驗",
         variables: {
             p: { meaning: "密度" },
             D: { meaning: "資料" },
@@ -1080,9 +1080,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.bayes.beta-binomial-mean": {
-        name: "貝塔–二項後驗平均數",
+        name: "貝他–二項後驗平均數",
         description: "n 次試驗中 k 次成功後的成功機率。",
-        conditions: "貝塔先驗；二項概似",
+        conditions: "貝他先驗；二項概似",
         variables: {
             E: { meaning: "期望值" },
             θ: { meaning: "成功機率" },
@@ -1134,7 +1134,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             A: { meaning: "排列數" },
             N: { meaning: "母體大小" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.sample.stratified-mean": {
@@ -1156,7 +1156,7 @@ const formulas: Record<string, FormulaOverlay> = {
             x: { meaning: "層平均數" },
             W: { meaning: "層權重" },
             s: { meaning: "層標準差" },
-            n: { meaning: "層樣本量" },
+            n: { meaning: "層樣本數" },
             h: { meaning: "層索引" },
             H: { meaning: "層數" },
         },
@@ -1167,7 +1167,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "N > 0",
         variables: {
             f: { meaning: "抽樣比" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             N: { meaning: "母體大小" },
         },
     },
@@ -1178,7 +1178,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             SE: { meaning: "標準誤" },
             s: { meaning: "樣本標準差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             N: { meaning: "母體大小" },
         },
     },
@@ -1189,17 +1189,17 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             k: { meaning: "抽樣間隔" },
             N: { meaning: "母體大小" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.sample.inclusion-probability": {
-        name: "入樣機率",
+        name: "納入機率",
         description: "元素進入樣本的機率。",
         conditions: "機率與規模成比例",
         variables: {
-            π: { meaning: "入樣機率" },
-            n: { meaning: "樣本量" },
-            M: { meaning: "規模度量" },
+            π: { meaning: "納入機率" },
+            n: { meaning: "樣本數" },
+            M: { meaning: "規模測度" },
             i: { meaning: "元素索引" },
         },
     },
@@ -1210,7 +1210,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             Y: { meaning: "母體總量" },
             y: { meaning: "觀測值" },
-            π: { meaning: "入樣機率" },
+            π: { meaning: "納入機率" },
             s: { meaning: "樣本" },
             i: { meaning: "元素索引" },
         },
@@ -1231,7 +1231,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "不放回的簡單隨機抽樣",
         variables: {
             y: { meaning: "樣本平均數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             N: { meaning: "母體大小" },
             S: { meaning: "母體標準差" },
         },
@@ -1253,7 +1253,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             R: { meaning: "秩" },
             x: { meaning: "觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             j: { meaning: "索引" },
         },
     },
@@ -1265,18 +1265,18 @@ const formulas: Record<string, FormulaOverlay> = {
             τ: { meaning: "肯德爾係數" },
             C: { meaning: "一致對數" },
             D: { meaning: "不一致對數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.nonparam.ks-stat": {
-        name: "科爾莫戈羅夫–斯米爾諾夫統計量",
+        name: "柯爾莫哥洛夫–斯米爾諾夫統計量",
         description: "經驗分布函數與理論分布函數之間的最大差距。",
         conditions: "F 連續",
         variables: {
             D: { meaning: "KS 距離" },
             x: { meaning: "值" },
             F: { meaning: "分布函數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "stats.nonparam.anderson-darling": {
@@ -1285,21 +1285,21 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "F 連續；估計參數會改變虛無分布",
         variables: {
             A: { meaning: "AD 統計量" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             i: { meaning: "次序索引" },
             F: { meaning: "分布函數" },
             x: { meaning: "有序觀測值" },
         },
     },
     "stats.surv.kaplan-meier": {
-        name: "卡普蘭–邁耶估計量",
+        name: "卡普蘭–梅爾估計量",
         description: "無母數存活曲線。",
         conditions: "右設限；設限獨立",
         variables: {
             S: { meaning: "存活機率" },
             t: { meaning: "時間" },
             d: { meaning: "t_i 時刻的事件數" },
-            n: { meaning: "t_i 時刻的風險集人數" },
+            n: { meaning: "t_i 時刻的風險集合人數" },
             i: { meaning: "事件索引" },
         },
     },
@@ -1333,7 +1333,7 @@ const formulas: Record<string, FormulaOverlay> = {
             h: { meaning: "風險率" },
             t: { meaning: "時間" },
             β: { meaning: "係數向量" },
-            x: { meaning: "共變數向量" },
+            x: { meaning: "共變量向量" },
         },
     },
     "stats.surv.log-rank": {
@@ -1435,7 +1435,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             γ: { meaning: "自共變異數" },
             k: { meaning: "落後階數" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             y: { meaning: "觀測值" },
             t: { meaning: "時間索引" },
         },
@@ -1472,12 +1472,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.ts.ljung-box": {
-        name: "容–博克斯統計量",
+        name: "Ljung–Box 統計量",
         description: "自相關的混合檢定。",
         conditions: "近似服從自由度為 m 的卡方分布",
         variables: {
             Q: { meaning: "檢定統計量" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             m: { meaning: "檢定的落後階數" },
             ρ: { meaning: "自相關" },
             k: { meaning: "落後階數" },
@@ -1526,7 +1526,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n ≥ 1",
         variables: {
             MAD: { meaning: "平均絕對偏差" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             x: { meaning: "觀測值" },
             i: { meaning: "索引" },
         },
@@ -1570,11 +1570,11 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.desc.harmonic-mean": {
         name: "調和平均數",
-        description: "倒數的平均值的倒數。",
+        description: "倒數的平平均數的倒數。",
         conditions: "所有觀測值均為正",
         variables: {
             x: { meaning: "觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             i: { meaning: "索引" },
         },
     },
@@ -1584,7 +1584,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "所有觀測值均為正",
         variables: {
             x: { meaning: "觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             i: { meaning: "索引" },
         },
     },
@@ -1594,7 +1594,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "2k < n",
         variables: {
             x: { meaning: "有序觀測值" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
             k: { meaning: "每側截去的比例" },
             i: { meaning: "次序索引" },
         },
@@ -1618,7 +1618,7 @@ const formulas: Record<string, FormulaOverlay> = {
             f: { meaning: "密度" },
             x: { meaning: "值" },
             d: { meaning: "自由度" },
-            B: { meaning: "貝塔函數" },
+            B: { meaning: "貝他函數" },
         },
     },
     "stats.dist.chi-square-mgf": {
@@ -1643,8 +1643,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.dist.poisson-mgf": {
-        name: "泊松動差生成函數",
-        description: "泊松分布的動差生成函數。",
+        name: "卜瓦松動差生成函數",
+        description: "卜瓦松分布的動差生成函數。",
         conditions: "λ > 0",
         variables: {
             M: { meaning: "動差生成函數" },

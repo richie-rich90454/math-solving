@@ -341,7 +341,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: { k: { meaning: "Steifigkeit" } },
     },
     "eng.mech.spring-parallel": {
-        name: "Federn parallel",
+        name: "Federn in Parallelschaltung",
         description: "Ersatzsteifigkeit paralleler Federn.",
         conditions: "Lineare Federn; gleiche Verschiebung",
         variables: { k: { meaning: "Steifigkeit" } },
@@ -974,7 +974,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.heat.rayleigh": {
         name: "Rayleigh-Zahl",
-        description: "Einsatzkriterium für freie Konvektion.",
+        description: "Kriterium für das Einsetzen der freien Konvektion.",
         conditions: "Beide Zahlen definiert",
         variables: {
             Ra: { meaning: "Rayleigh-Zahl" },
@@ -1268,7 +1268,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.sig.fourier-transform": {
         name: "Fourier-Transformation",
-        description: "Spektrum im Zeitkontinuierlichen.",
+        description: "Spektrum im zeitkontinuierlichen Fall.",
         conditions: "Signal absolut integrierbar",
         variables: {
             X: { meaning: "Spektrum" },

@@ -292,7 +292,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.dist.cauchy-density": {
         name: "Cauchy-Dichte",
-        description: "Schwerrandige Dichte mit undefiniertem Mittelwert.",
+        description: "Dichte mit schweren Rändern und undefiniertem Mittelwert.",
         conditions: "γ > 0; x_0 ist der Lageparameter",
         variables: {
             f: { meaning: "Dichte" },
@@ -303,7 +303,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.dist.pareto-density": {
         name: "Pareto-Dichte",
-        description: "Potenzgesetz-Dichte für Vermögen und Randgrößen.",
+        description: "Potenzgesetz-Dichte für Vermögen und Extremgrößen.",
         conditions: "α > 0; x ≥ x_m > 0",
         variables: {
             f: { meaning: "Dichte" },
@@ -335,7 +335,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "stats.dist.geometric-mean": {
-        name: "Geometrisches Mittel",
+        name: "Erwartungswert der geometrischen Verteilung",
         description: "Erwartete Versuche bis zum ersten Erfolg.",
         conditions: "0 < p ≤ 1",
         variables: {
@@ -766,7 +766,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "stats.test.tukey-q": {
         name: "Studentisierte Spannweite nach Tukey",
         description: "Spannweite der Mittelwerte geteilt durch ihren Standardfehler.",
-        conditions: "Balanced Gruppen; normalverteilte Fehler",
+        conditions: "Gleich große Gruppen; normalverteilte Fehler",
         variables: {
             q: { meaning: "Studentisierte Spannweite" },
             x: { meaning: "Gruppenmittelwert" },
@@ -1408,7 +1408,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.ts.arma11": {
         name: "ARMA(1,1)-Prozess",
-        description: "Kombinierter autoregressiver und Gleitender-Durchschnitt-Term.",
+        description: "Kombination aus autoregressivem Term und Gleitender-Durchschnitt-Term.",
         conditions: "Stationär und invertierbar",
         variables: {
             y: { meaning: "Beobachtung" },

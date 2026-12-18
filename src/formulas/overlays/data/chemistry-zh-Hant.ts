@@ -4,20 +4,20 @@ const locale: OverlayLocale = "zh-Hant";
 
 const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.avogadro": {
-        name: "物質的量",
-        description: "由粒子數求物質的量。",
+        name: "莫耳數",
+        description: "由粒子數求莫耳數。",
         conditions: "N_A 為亞佛加厥常數，6.022×10²³ mol⁻¹",
         variables: {
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             N: { meaning: "粒子數" },
         },
     },
     "chem.stoich.molar-mass": {
-        name: "由質量求物質的量",
-        description: "由質量與莫耳質量求物質的量。",
+        name: "由質量求莫耳數",
+        description: "由質量與莫耳質量求莫耳數。",
         conditions: "純物質",
         variables: {
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             m: { meaning: "質量" },
             M: { meaning: "莫耳質量" },
         },
@@ -28,7 +28,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "溶液體積",
         variables: {
             c: { meaning: "濃度" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             V: { meaning: "體積" },
         },
     },
@@ -42,7 +42,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.stoich.mass-percent": {
-        name: "質量百分數",
+        name: "質量百分比",
         description: "質量組成。",
         conditions: "均勻溶液",
         variables: {
@@ -51,22 +51,22 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.stoich.percent-yield": {
-        name: "百分產率",
+        name: "百分比產率",
         description: "反應的產率。",
         conditions: "由限量試劑得到的理論質量",
         variables: {
-            Y: { meaning: "百分產率" },
+            Y: { meaning: "百分比產率" },
             m: { meaning: "質量" },
         },
     },
     "chem.stoich.mole-fraction": {
         name: "莫耳分率",
-        description: "混合物中某一組分的占比。",
-        conditions: "莫耳分率之和等於 1",
+        description: "混合物中某一組分的比例。",
+        conditions: "莫耳分數之和等於 1",
         variables: {
             x: { meaning: "莫耳分率" },
-            n: { meaning: "物質的量" },
-            i: { meaning: "分量索引" },
+            n: { meaning: "莫耳數" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.stoich.molarity-mass": {
@@ -83,7 +83,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.gas.boyle-temperature": {
         name: "波以耳溫度",
         description: "實際氣體表現為理想氣體的溫度。",
-        conditions: "凡得瓦氣體；壓縮因子趨近於 1",
+        conditions: "凡得瓦氣體；壓縮因數趨近於 1",
         variables: {
             T: { meaning: "波以耳溫度" },
             a: { meaning: "吸引參數" },
@@ -132,7 +132,7 @@ const formulas: Record<string, FormulaOverlay> = {
             x: { meaning: "莫耳分率" },
             w: { meaning: "質量分率" },
             M: { meaning: "莫耳質量" },
-            i: { meaning: "分量索引" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.gas.dalton": {
@@ -141,7 +141,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "理想氣體混合物",
         variables: {
             P: { meaning: "分壓" },
-            i: { meaning: "分量索引" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.gas.graham": {
@@ -159,12 +159,12 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "給定條件下的理想氣體",
         variables: {
             V: { meaning: "體積" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
         },
     },
     "chem.thermo.trouton": {
         name: "特魯頓規則",
-        description: "汽化熵大致恆定。",
+        description: "汽化熵大致固定。",
         conditions: "許多非締合液體",
         variables: {
             H: { meaning: "汽化焓" },
@@ -232,7 +232,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.thermo.calorimetry": {
         name: "量熱法",
         description: "由量熱計熱容量求熱量。",
-        conditions: "熱容量恆定",
+        conditions: "熱容量固定",
         variables: {
             q: { meaning: "熱量" },
             C: { meaning: "熱容量" },
@@ -352,7 +352,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "溶劑質量（公斤）",
         variables: {
             m: { meaning: "重量莫耳濃度" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
         },
     },
     "chem.sol.raoult": {
@@ -451,7 +451,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "T 以克耳文計",
         variables: {
             k: { meaning: "速率常數" },
-            A: { meaning: "指前因子" },
+            A: { meaning: "指前因數" },
             E: { meaning: "活化能" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
@@ -511,7 +511,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.stoich.volume-percent": {
-        name: "體積百分數",
+        name: "體積百分比",
         description: "體積組成。",
         conditions: "液體或氣體混合物",
         variables: {
@@ -559,16 +559,16 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.stoich.titration": {
         name: "滴定關係",
-        description: "將滴定劑體積與待測物的量聯繫起來。",
-        conditions: "等當點處的完全反應",
+        description: "將滴定液體積與待測物的量聯繫起來。",
+        conditions: "當量點處的完全反應",
         variables: {
-            n: { meaning: "待測物或滴定劑的物質的量" },
+            n: { meaning: "待測物或滴定液的莫耳數" },
             c: { meaning: "濃度" },
             V: { meaning: "體積" },
         },
     },
     "chem.stoich.molarity-from-percent": {
-        name: "由質量百分數求體積莫耳濃度",
+        name: "由質量百分比求體積莫耳濃度",
         description: "由密度與質量分率求體積莫耳濃度。",
         conditions: "已知溶液密度與組成",
         variables: {
@@ -626,7 +626,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             V: { meaning: "分體積" },
             x: { meaning: "莫耳分率" },
-            i: { meaning: "分量索引" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.stoich.gas-density-molar": {
@@ -675,7 +675,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "稀溶液；假定完全解離",
         variables: {
             "c_{osm}": { meaning: "滲透濃度" },
-            i: { meaning: "凡特荷夫因子" },
+            i: { meaning: "凡特荷夫因數" },
             c: { meaning: "體積莫耳濃度" },
         },
     },
@@ -698,7 +698,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "臨界壓力" },
             V: { meaning: "臨界莫耳體積" },
-            Z: { meaning: "臨界壓縮因子" },
+            Z: { meaning: "臨界壓縮因數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "臨界溫度" },
         },
@@ -734,11 +734,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.gas.critical-z": {
-        name: "臨界壓縮因子（凡得瓦）",
-        description: "凡得瓦氣體的普適臨界壓縮因子。",
+        name: "臨界壓縮因數（凡得瓦）",
+        description: "凡得瓦氣體的通用臨界壓縮因數。",
         conditions: "凡得瓦氣體",
         variables: {
-            Z: { meaning: "臨界壓縮因子" },
+            Z: { meaning: "臨界壓縮因數" },
         },
     },
     "chem.gas.reduced-equation": {
@@ -753,10 +753,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.gas.virial": {
         name: "維里狀態方程式",
-        description: "壓縮因子按莫耳體積的冪展開。",
+        description: "壓縮因數按莫耳體積的冪次展開。",
         conditions: "中等壓力；在第三維里係數處截斷",
         variables: {
-            Z: { meaning: "壓縮因子" },
+            Z: { meaning: "壓縮因數" },
             B: { meaning: "第二維里係數" },
             C: { meaning: "第三維里係數" },
             V: { meaning: "莫耳體積" },
@@ -775,11 +775,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.gas.most-probable-speed": {
-        name: "最概然速率",
+        name: "最可能速率",
         description: "速率分布的峰值。",
         conditions: "馬克士威-波茲曼分布",
         variables: {
-            v: { meaning: "最概然速率" },
+            v: { meaning: "最可能速率" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
             M: { meaning: "莫耳質量" },
@@ -850,10 +850,10 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.thermo.entropy-isobaric": {
         name: "定壓下的熵變",
         description: "定壓加熱時的熵變。",
-        conditions: "C_p 恆定；無相變",
+        conditions: "C_p 固定；無相變",
         variables: {
             S: { meaning: "熵" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             C: { meaning: "定壓莫耳熱容量" },
             T: { meaning: "溫度" },
         },
@@ -864,7 +864,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "理想氣體；可逆絕熱路徑",
         variables: {
             W: { meaning: "功" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
             γ: { meaning: "熱容量比" },
@@ -877,7 +877,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             M: { meaning: "莫耳質量" },
             x: { meaning: "莫耳分率" },
-            i: { meaning: "分量索引" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.gas.partial-pressure": {
@@ -887,13 +887,13 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "分壓" },
             x: { meaning: "莫耳分率" },
-            i: { meaning: "分量索引" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.gas.mean-kinetic-energy": {
-        name: "平均平動動能",
+        name: "平均平移動能",
         description: "每個分子的平均動能。",
-        conditions: "理想氣體；三個平動自由度",
+        conditions: "理想氣體；三個平移自由度",
         variables: {
             E: { meaning: "平均動能" },
             k: { meaning: "波茲曼常數" },
@@ -951,7 +951,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.thermo.kirchhoff": {
-        name: "克希何夫定律",
+        name: "克希荷夫定律",
         description: "反應焓的溫度依賴性。",
         conditions: "T₁ 與 T₂ 之間無相變",
         variables: {
@@ -976,7 +976,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "理想氣體；等溫",
         variables: {
             S: { meaning: "熵" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             V: { meaning: "體積" },
         },
@@ -987,20 +987,20 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "理想混合物",
         variables: {
             S: { meaning: "熵" },
-            n: { meaning: "總物質的量" },
+            n: { meaning: "總莫耳數" },
             R: { meaning: "氣體常數" },
             x: { meaning: "莫耳分率" },
-            i: { meaning: "分量索引" },
+            i: { meaning: "組分索引" },
         },
     },
     "chem.thermo.chemical-potential": {
         name: "化學勢",
         description: "組分 i 的偏莫耳吉布斯自由能。",
-        conditions: "T、P 及其他組分物質的量恆定",
+        conditions: "T、P 及其他組分莫耳數固定",
         variables: {
             μ: { meaning: "化學勢" },
             G: { meaning: "吉布斯自由能" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             T: { meaning: "溫度" },
             P: { meaning: "壓力" },
         },
@@ -1018,7 +1018,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.thermo.maxwell-relation": {
         name: "馬克士威關係式",
-        description: "由亥姆霍茲自由能得到的交叉導數恆等式。",
+        description: "由亥姆霍茲自由能得到的交叉偏導數恆等式。",
         conditions: "封閉的簡單可壓縮系統",
         variables: {
             S: { meaning: "熵" },
@@ -1030,7 +1030,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.thermo.clausius-clapeyron": {
         name: "克勞修斯-克拉珀龍方程式",
         description: "蒸氣壓隨溫度的變化。",
-        conditions: "汽化焓恆定；理想蒸氣",
+        conditions: "汽化焓固定；理想蒸氣",
         variables: {
             P: { meaning: "蒸氣壓" },
             H: { meaning: "汽化焓" },
@@ -1041,7 +1041,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.thermo.vant-hoff": {
         name: "凡特荷夫方程式",
         description: "平衡常數的溫度依賴性。",
-        conditions: "假定標準態焓恆定",
+        conditions: "假定標準態焓固定",
         variables: {
             K: { meaning: "平衡常數" },
             T: { meaning: "溫度" },
@@ -1074,17 +1074,17 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "理想氣體",
         variables: {
             C: { meaning: "熱容量" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
         },
     },
     "chem.thermo.internal-energy-ideal": {
         name: "理想氣體的內能變化",
         description: "由溫度變化求內能。",
-        conditions: "理想氣體；C_v 恆定",
+        conditions: "理想氣體；C_v 固定",
         variables: {
             U: { meaning: "內能" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             C: { meaning: "定容莫耳熱容量" },
             T: { meaning: "溫度" },
         },
@@ -1092,10 +1092,10 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.thermo.enthalpy-ideal": {
         name: "理想氣體的焓變",
         description: "由溫度變化求焓。",
-        conditions: "理想氣體；C_p 恆定",
+        conditions: "理想氣體；C_p 固定",
         variables: {
             H: { meaning: "焓" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             C: { meaning: "定壓莫耳熱容量" },
             T: { meaning: "溫度" },
         },
@@ -1145,7 +1145,7 @@ const formulas: Record<string, FormulaOverlay> = {
             H: { meaning: "焓" },
             I: { meaning: "游離能" },
             D: { meaning: "鍵解離能" },
-            E: { meaning: "電子親和能" },
+            E: { meaning: "電子親和力" },
             U: { meaning: "晶格能" },
         },
     },
@@ -1179,7 +1179,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "T 遠低於德拜溫度",
         variables: {
             C: { meaning: "熱容量" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
             Θ: { meaning: "德拜溫度" },
@@ -1208,7 +1208,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.kin.arrhenius-two-point": {
         name: "阿瑞尼斯方程式（兩點式）",
         description: "兩個溫度下的速率常數。",
-        conditions: "活化能恆定",
+        conditions: "活化能固定",
         variables: {
             k: { meaning: "速率常數" },
             E: { meaning: "活化能" },
@@ -1228,7 +1228,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.kin.steady-state": {
-        name: "穩態中間體",
+        name: "穩態中間產物",
         description: "活性中間體的濃度。",
         conditions: "對 I 的穩態近似",
         variables: {
@@ -1260,11 +1260,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.kin.relaxation-time": {
-        name: "弛豫時間",
-        description: "快速平衡的弛豫。",
+        name: "弛緩時間",
+        description: "快速平衡的弛緩。",
         conditions: "對平衡的小微擾",
         variables: {
-            τ: { meaning: "弛豫時間" },
+            τ: { meaning: "弛緩時間" },
             k: { meaning: "正向或逆向速率常數" },
         },
     },
@@ -1316,7 +1316,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.kin.conversion": {
-        name: "轉化分率",
+        name: "轉化率",
         description: "已消耗反應物的比例。",
         conditions: "單一反應物",
         variables: {
@@ -1420,11 +1420,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.eq.percent-ionization": {
-        name: "游離百分數",
+        name: "游離百分比",
         description: "游離分率（百分比）。",
         conditions: "一元酸",
         variables: {
-            α: { meaning: "游離百分數" },
+            α: { meaning: "游離百分比" },
             H: { meaning: "氫離子濃度" },
             c: { meaning: "初始濃度" },
         },
@@ -1459,7 +1459,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.eq.molar-solubility": {
-        name: "AB2 型鹽的莫耳溶解度",
+        name: "AB₂ 型鹽的莫耳溶解度",
         description: "由溶度積求溶解度。",
         conditions: "AB₂ 的飽和溶液",
         variables: {
@@ -1479,12 +1479,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.eq.debye-huckel": {
-        name: "德拜-休克耳極限定律",
+        name: "德拜-休克爾極限定律",
         description: "低濃度下的平均活度係數。",
         conditions: "極稀電解質；25 °C",
         variables: {
             γ: { meaning: "平均活度係數" },
-            A: { meaning: "德拜-休克耳常數" },
+            A: { meaning: "德拜-休克爾常數" },
             z: { meaning: "電荷數" },
             I: { meaning: "離子強度" },
         },
@@ -1583,7 +1583,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "定量電解",
         variables: {
             Q: { meaning: "電荷" },
-            n: { meaning: "電子的物質的量" },
+            n: { meaning: "電子的莫耳數" },
             F: { meaning: "法拉第常數" },
         },
     },
@@ -1593,7 +1593,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "定電流；電流效率 100 %",
         variables: {
             t: { meaning: "時間" },
-            n: { meaning: "電子的物質的量" },
+            n: { meaning: "電子的莫耳數" },
             F: { meaning: "法拉第常數" },
             I: { meaning: "電流" },
         },
@@ -1684,7 +1684,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.electro.power": {
         name: "電功率",
         description: "電池輸出的功率。",
-        conditions: "電流與電位恆定",
+        conditions: "電流與電位固定",
         variables: {
             P: { meaning: "功率" },
             I: { meaning: "電流" },
@@ -1723,7 +1723,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.spec.molar-refraction": {
         name: "莫耳折射",
-        description: "洛倫茲-洛倫茨莫耳折射。",
+        description: "勞倫茲-洛倫茨莫耳折射。",
         conditions: "各向同性介質；鈉 D 線",
         variables: {
             R: { meaning: "莫耳折射" },
@@ -1745,7 +1745,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.quant.heisenberg": {
         name: "海森堡不確定性原理",
-        description: "位置-動量彌散的下界。",
+        description: "位置-動量不確定性的下界。",
         conditions: "任意量子態",
         variables: {
             x: { meaning: "位置" },
@@ -1772,18 +1772,18 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.quant.rydberg": {
-        name: "里德伯公式",
+        name: "芮得柏公式",
         description: "氫原子的發射波長。",
         conditions: "類氫原子；n₂ > n₁",
         variables: {
             λ: { meaning: "波長" },
-            R: { meaning: "里德伯常數" },
+            R: { meaning: "芮得柏常數" },
             n: { meaning: "主量子數" },
         },
     },
     "chem.quant.bohr-radius": {
         name: "波耳半徑",
-        description: "氫原子中最概然的電子半徑。",
+        description: "氫原子中最可能的電子半徑。",
         conditions: "氫原子；非相對論",
         variables: {
             a: { meaning: "波耳半徑" },
@@ -1888,12 +1888,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.quant.tunneling": {
         name: "穿隧機率",
-        description: "穿過矩形位能障的透射。",
-        conditions: "WKB 近似；厚位能障",
+        description: "穿過矩形位能障壁的透射。",
+        conditions: "WKB 近似；厚位能障壁",
         variables: {
             T: { meaning: "透射機率" },
-            κ: { meaning: "勢壘內的衰減常數" },
-            L: { meaning: "勢壘寬度" },
+            κ: { meaning: "位能障壁內的衰減常數" },
+            L: { meaning: "位能障壁寬度" },
         },
     },
     "chem.quant.photoelectric": {
@@ -1904,7 +1904,7 @@ const formulas: Record<string, FormulaOverlay> = {
             E: { meaning: "最大動能" },
             h: { meaning: "普朗克常數" },
             ν: { meaning: "光子頻率" },
-            Φ: { meaning: "逸出功" },
+            Φ: { meaning: "功函數" },
         },
     },
     "chem.quant.einstein-a-coefficient": {
@@ -1931,11 +1931,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.spec.transmittance": {
-        name: "透射比",
+        name: "透射率",
         description: "透射光的比例。",
         conditions: "比爾-朗伯區間",
         variables: {
-            T: { meaning: "透射比" },
+            T: { meaning: "透射率" },
             A: { meaning: "吸光度" },
         },
     },
@@ -2011,8 +2011,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.quant.translational-partition": {
-        name: "平動配分函數",
-        description: "體積 V 中粒子的平動狀態。",
+        name: "平移配分函數",
+        description: "體積 V 中粒子的平移狀態。",
         conditions: "理想氣體；高溫極限",
         variables: {
             q: { meaning: "配分函數" },
@@ -2072,7 +2072,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.spec.quantum-yield": {
         name: "螢光量子產率",
         description: "每個吸收光子所發射的光子數。",
-        conditions: "穩態激發；無猝滅",
+        conditions: "穩態激發；無淬滅",
         variables: {
             Φ: { meaning: "量子產率" },
             k: { meaning: "速率常數" },
@@ -2080,12 +2080,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.spec.stern-volmer": {
         name: "斯特恩-福爾默方程式",
-        description: "猝滅劑引起的螢光猝滅。",
-        conditions: "動態猝滅；單一螢光團",
+        description: "淬滅劑引起的螢光淬滅。",
+        conditions: "動態淬滅；單一螢光團",
         variables: {
             I: { meaning: "螢光強度" },
             K: { meaning: "斯特恩-福爾默常數" },
-            Q: { meaning: "猝滅劑濃度" },
+            Q: { meaning: "淬滅劑濃度" },
         },
     },
     "chem.spec.anharmonic-oscillator": {
@@ -2101,7 +2101,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.org.alkane-combustion": {
         name: "烷類的完全燃燒",
-        description: "飽和烴的配平燃燒反應。",
+        description: "飽和烴的平衡燃燒反應。",
         conditions: "完全燃燒；氧氣過量",
         variables: {
             n: { meaning: "碳原子數" },
@@ -2109,7 +2109,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.org.combustion-general": {
         name: "烴的燃燒",
-        description: "一般配平燃燒方程式。",
+        description: "一般平衡燃燒方程式。",
         conditions: "完全燃燒",
         variables: {
             x: { meaning: "碳原子數" },
@@ -2118,7 +2118,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.org.alcohol-combustion": {
         name: "一級醇的燃燒",
-        description: "飽和醇的配平燃燒反應。",
+        description: "飽和醇的平衡燃燒反應。",
         conditions: "完全燃燒",
         variables: {
             n: { meaning: "碳原子數" },
@@ -2141,7 +2141,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.org.hydrogenation": {
-        name: "烯烴的加氫",
+        name: "烯烴的氫化",
         description: "氫對雙鍵的加成。",
         conditions: "金屬催化劑；順式加成",
         variables: {
@@ -2202,7 +2202,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.org.hydrohalogenation": {
         name: "烯烴的鹵化氫加成",
         description: "鹵化氫的加成。",
-        conditions: "馬可尼可夫區域化學",
+        conditions: "馬可尼可夫規則",
         variables: {
             n: { meaning: "碳原子數" },
             X: { meaning: "鹵素原子" },
@@ -2253,7 +2253,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.org.cracking": {
         name: "熱裂解",
         description: "將長鏈烷烴裂解為較短的烷烴。",
-        conditions: "高溫；自由基機構",
+        conditions: "高溫；自由基機制",
         variables: {
             n: { meaning: "反應物中的碳原子數" },
             m: { meaning: "烷類產物中的碳原子數" },
@@ -2322,7 +2322,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.nuc.radioactive-power": {
         name: "放射性功率",
         description: "射源單位時間釋放的能量。",
-        conditions: "活度與衰變能恆定",
+        conditions: "活度與衰變能固定",
         variables: {
             P: { meaning: "功率" },
             A: { meaning: "活度" },
@@ -2362,7 +2362,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.nuc.pair-production-threshold": {
-        name: "對產生閾能",
+        name: "成對產生閾能",
         description: "產生電子-正子對所需的最小光子能量。",
         conditions: "重核場中的光子；1.022 MeV",
         variables: {
@@ -2397,13 +2397,13 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             H: { meaning: "等效劑量" },
             D: { meaning: "吸收劑量" },
-            w: { meaning: "輻射加權因子" },
+            w: { meaning: "輻射加權因數" },
             R: { meaning: "輻射類型" },
         },
     },
     "chem.nuc.fusion-dt": {
-        name: "氘-氚融合",
-        description: "托卡馬克中的主要融合反應。",
+        name: "氘-氚核融合",
+        description: "托卡馬克中的主要核融合反應。",
         conditions: "Q = 17.6 MeV；需要電漿條件",
         variables: {
             E: { meaning: "釋放的能量" },
@@ -2412,7 +2412,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.nuc.effective-half-life": {
         name: "有效半衰期",
         description: "綜合物理衰變與生物清除。",
-        conditions: "一級消除",
+        conditions: "一級排除",
         variables: {
             t: { meaning: "半衰期" },
         },

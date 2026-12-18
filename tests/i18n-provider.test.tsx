@@ -46,7 +46,7 @@ describe("I18nProvider", () => {
         expect(document.documentElement.lang).toBe("de");
 
         await user.click(screen.getByText("Traditional"));
-        expect(await screen.findByText("求解")).toBeInTheDocument();
+        expect(await screen.findByText("解題")).toBeInTheDocument();
         expect(document.documentElement.lang).toBe("zh-Hant");
 
         // Switching back to English must drop the Chinese catalog.
