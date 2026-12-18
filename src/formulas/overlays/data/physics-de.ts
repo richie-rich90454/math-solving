@@ -521,7 +521,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.optics.single-slit": {
         name: "Minimum am Einzelspalt",
-        description: "Lagen der Minima bei der Einzelspaltbeugung.",
+        description: "Lage der Minima bei der Einzelspaltbeugung.",
         conditions: "Fraunhofer-Beugung; m ≠ 0",
         variables: {
             a: { meaning: "Spaltbreite" },
@@ -554,7 +554,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Brechkraft in Dioptrien.",
         conditions: "f in Metern",
         variables: {
-            P: { meaning: "Leistung" },
+            P: { meaning: "Brechkraft" },
             f: { meaning: "Brennweite" },
         },
     },
@@ -684,7 +684,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.em.parallel": {
-        name: "Widerstände parallel",
+        name: "Widerstände in Parallelschaltung",
         description: "Ersatzwiderstand einer Parallelschaltung.",
         conditions: "Zwei Widerstände parallel",
         variables: {
@@ -2054,11 +2054,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.thermo.rms-speed": {
-        name: "Effektivgeschwindigkeit der Moleküle",
+        name: "Quadratisch gemittelte Geschwindigkeit",
         description: "Quadratisch gemittelte Geschwindigkeit der Gasmoleküle.",
         conditions: "Ideales Gas",
         variables: {
-            v: { meaning: "Effektivgeschwindigkeit" },
+            v: { meaning: "Quadratisch gemittelte Geschwindigkeit" },
             R: { meaning: "Gaskonstante" },
             T: { meaning: "Temperatur" },
             M: { meaning: "Molare Masse" },
@@ -2307,7 +2307,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.waves.wave-equation": {
         name: "Wellengleichung",
-        description: "Lineare partielle Differenzialgleichung der Wellen.",
+        description: "Lineare partielle Differentialgleichung der Wellen.",
         conditions: "Lineares, homogenes Medium",
         variables: {
             y: { meaning: "Verschiebung" },
@@ -2663,7 +2663,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.threshold": {
         name: "Grenzfrequenz",
         description: "Minimale Frequenz für die Photoemission.",
-        conditions: "Fotoeffekt",
+        conditions: "Photoeffekt",
         variables: {
             f: { meaning: "Grenzfrequenz" },
             φ: { meaning: "Austrittsarbeit" },
@@ -2949,7 +2949,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.elec.parallel-cap": {
-        name: "Kondensatoren parallel",
+        name: "Kondensatoren in Parallelschaltung",
         description: "Ersatzkapazität einer Parallelschaltung.",
         conditions: "Zwei Kondensatoren parallel",
         variables: {
@@ -2962,7 +2962,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "RC-Reihenschaltung; Anfangsladung null",
         variables: {
             q: { meaning: "Momentane Ladung" },
-            Q: { meaning: "Endladung" },
+            Q: { meaning: "Endwert der Ladung" },
             t: { meaning: "Zeit" },
             R: { meaning: "Widerstand" },
             C: { meaning: "Kapazität" },

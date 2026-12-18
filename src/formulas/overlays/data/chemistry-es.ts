@@ -25,7 +25,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.molarity": {
         name: "Molaridad",
         description: "Concentración en moles por volumen.",
-        conditions: "Volumen de la disolución",
+        conditions: "Volumen de la solución",
         variables: {
             c: { meaning: "Concentración" },
             n: { meaning: "Cantidad de sustancia" },
@@ -34,7 +34,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.stoich.dilution": {
         name: "Dilución",
-        description: "Conserva el soluto al diluir una disolución.",
+        description: "Conserva el soluto al diluir una solución.",
         conditions: "Misma cantidad de soluto antes y después",
         variables: {
             c: { meaning: "Concentración" },
@@ -44,7 +44,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.mass-percent": {
         name: "Porcentaje en masa",
         description: "Composición en masa.",
-        conditions: "Disolución homogénea",
+        conditions: "Solución homogénea",
         variables: {
             w: { meaning: "Fracción másica" },
             m: { meaning: "Masa" },
@@ -72,7 +72,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.molarity-mass": {
         name: "Molaridad a partir de la masa",
         description: "Concentración a partir de la masa disuelta.",
-        conditions: "Volumen de la disolución",
+        conditions: "Volumen de la solución",
         variables: {
             c: { meaning: "Concentración" },
             m: { meaning: "Masa" },
@@ -279,7 +279,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.ph": {
         name: "pH",
         description: "Logaritmo negativo de la actividad de los iones hidrógeno.",
-        conditions: "Disolución acuosa a 25 °C",
+        conditions: "Solución acuosa a 25 °C",
         variables: {
             H: { meaning: "Concentración de iones hidrógeno" },
         },
@@ -287,7 +287,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.poh": {
         name: "pOH",
         description: "Logaritmo negativo de la actividad de los iones hidróxido.",
-        conditions: "Disolución acuosa a 25 °C",
+        conditions: "Solución acuosa a 25 °C",
         variables: {
             O: { meaning: "Concentración de hidróxido" },
             H: { meaning: "Átomo de hidrógeno en OH" },
@@ -296,7 +296,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.ka": {
         name: "Constante de disociación ácida",
         description: "Fuerza de un ácido débil.",
-        conditions: "Disolución acuosa diluida",
+        conditions: "Solución acuosa diluida",
         variables: {
             K: { meaning: "Constante de acidez" },
             H: { meaning: "Concentración de iones hidrógeno" },
@@ -306,7 +306,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.kb": {
         name: "Constante de disociación básica",
         description: "Fuerza de una base débil.",
-        conditions: "Disolución acuosa diluida",
+        conditions: "Solución acuosa diluida",
         variables: {
             K: { meaning: "Constante de basicidad" },
             B: { meaning: "Concentración de la base" },
@@ -316,7 +316,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.eq.henderson": {
         name: "Henderson-Hasselbalch",
-        description: "pH de una disolución tampón.",
+        description: "pH de una solución amortiguadora.",
         conditions: "Ácido débil y su base conjugada",
         variables: {
             H: { meaning: "Actividad de los iones hidrógeno" },
@@ -337,7 +337,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.ksp": {
         name: "Producto de solubilidad",
         description: "Equilibrio de una sal poco soluble.",
-        conditions: "Disolución saturada de A_aB_b",
+        conditions: "Solución saturada de A_aB_b",
         variables: {
             K: { meaning: "Producto de solubilidad" },
             A: { meaning: "Concentración de cationes" },
@@ -348,8 +348,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.sol.molality": {
         name: "Molalidad",
-        description: "Moles de soluto por kilogramo de disolvente.",
-        conditions: "Masa de disolvente en kilogramos",
+        description: "Moles de soluto por kilogramo de solvente.",
+        conditions: "Masa de solvente en kilogramos",
         variables: {
             m: { meaning: "Molalidad" },
             n: { meaning: "Cantidad de sustancia" },
@@ -357,8 +357,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.sol.raoult": {
         name: "Ley de Raoult",
-        description: "Presión de vapor de una disolución.",
-        conditions: "Disolución ideal; P° es la presión de vapor del componente puro",
+        description: "Presión de vapor de una solución.",
+        conditions: "Solución ideal; P° es la presión de vapor del componente puro",
         variables: {
             P: { meaning: "Presión parcial" },
             x: { meaning: "Fracción molar" },
@@ -367,7 +367,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.sol.osmotic": {
         name: "Presión osmótica",
         description: "Presión a través de una membrana semipermeable.",
-        conditions: "Disolución diluida; T en kelvin",
+        conditions: "Solución diluida; T en kelvin",
         variables: {
             π: { meaning: "Presión osmótica" },
             M: { meaning: "Molaridad" },
@@ -378,7 +378,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.sol.freezing": {
         name: "Descenso del punto de congelación",
         description: "Descenso del punto de congelación.",
-        conditions: "Disolución ideal diluida",
+        conditions: "Solución ideal diluida",
         variables: {
             T: { meaning: "Variación de temperatura" },
             K: { meaning: "Constante crioscópica" },
@@ -388,7 +388,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.sol.boiling": {
         name: "Elevación del punto de ebullición",
         description: "Elevación del punto de ebullición.",
-        conditions: "Disolución ideal diluida",
+        conditions: "Solución ideal diluida",
         variables: {
             T: { meaning: "Variación de temperatura" },
             K: { meaning: "Constante ebulloscópica" },
@@ -398,7 +398,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.sol.ppm": {
         name: "Partes por millón",
         description: "Concentración traza en masa.",
-        conditions: "Relación de masas; disolución diluida",
+        conditions: "Relación de masas; solución diluida",
         variables: {
             m: { meaning: "Masa" },
         },
@@ -495,15 +495,15 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.ppb": {
         name: "Partes por mil millones",
         description: "Fracción másica traza expresada en partes por mil millones.",
-        conditions: "Disolución homogénea diluida",
+        conditions: "Solución homogénea diluida",
         variables: {
             m: { meaning: "Masa" },
         },
     },
     "chem.stoich.mass-concentration": {
         name: "Concentración másica",
-        description: "Masa de soluto por unidad de volumen de disolución.",
-        conditions: "Disolución homogénea",
+        description: "Masa de soluto por unidad de volumen de solución.",
+        conditions: "Solución homogénea",
         variables: {
             c: { meaning: "Concentración másica" },
             m: { meaning: "Masa" },
@@ -542,15 +542,15 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.solute-mass": {
         name: "Masa de soluto",
         description: "Masa de soluto a partir de la fracción másica.",
-        conditions: "Disolución homogénea",
+        conditions: "Solución homogénea",
         variables: {
             m: { meaning: "Masa" },
             w: { meaning: "Fracción másica" },
         },
     },
     "chem.stoich.mixing": {
-        name: "Mezcla de dos disoluciones",
-        description: "Concentración tras mezclar dos disoluciones del mismo soluto.",
+        name: "Mezcla de dos soluciones",
+        description: "Concentración tras mezclar dos soluciones del mismo soluto.",
         conditions: "Sin reacción entre solutos; volúmenes aditivos",
         variables: {
             c: { meaning: "Concentración" },
@@ -559,10 +559,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.stoich.titration": {
         name: "Relación de valoración",
-        description: "Relaciona el volumen de valorante añadido con la cantidad de analito.",
+        description: "Relaciona el volumen de titulante agregado con la cantidad de analito.",
         conditions: "Reacción completa en el punto de equivalencia",
         variables: {
-            n: { meaning: "Moles de analito o valorante" },
+            n: { meaning: "Moles de analito o titulante" },
             c: { meaning: "Concentración" },
             V: { meaning: "Volumen" },
         },
@@ -570,7 +570,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.molarity-from-percent": {
         name: "Molaridad a partir del porcentaje en masa",
         description: "Molaridad a partir de la densidad y la fracción másica.",
-        conditions: "Densidad y composición de la disolución conocidas",
+        conditions: "Densidad y composición de la solución conocidas",
         variables: {
             c: { meaning: "Molaridad" },
             ρ: { meaning: "Densidad" },
@@ -581,30 +581,30 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.mole-fraction-molality": {
         name: "Fracción molar a partir de la molalidad",
         description: "Fracción molar del soluto dada la molalidad.",
-        conditions: "Disolución binaria",
+        conditions: "Solución binaria",
         variables: {
             x: { meaning: "Fracción molar del soluto" },
             m: { meaning: "Molalidad" },
-            M: { meaning: "Masa molar del disolvente" },
+            M: { meaning: "Masa molar del solvente" },
         },
     },
     "chem.stoich.molality-from-fraction": {
         name: "Molalidad a partir de la fracción molar",
         description: "Molalidad a partir de la fracción molar del soluto.",
-        conditions: "Disolución binaria",
+        conditions: "Solución binaria",
         variables: {
             m: { meaning: "Molalidad" },
             x: { meaning: "Fracción molar" },
-            M: { meaning: "Masa molar del disolvente" },
+            M: { meaning: "Masa molar del solvente" },
         },
     },
     "chem.stoich.molarity-from-molality": {
         name: "Molaridad a partir de la molalidad",
-        description: "Convierte la molalidad en molaridad usando la densidad de la disolución.",
-        conditions: "Densidad de la disolución conocida",
+        description: "Convierte la molalidad en molaridad usando la densidad de la solución.",
+        conditions: "Densidad de la solución conocida",
         variables: {
             c: { meaning: "Molaridad" },
-            ρ: { meaning: "Densidad de la disolución" },
+            ρ: { meaning: "Densidad de la solución" },
             m: { meaning: "Molalidad" },
             M: { meaning: "Masa molar del soluto" },
         },
@@ -612,7 +612,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.stoich.henry": {
         name: "Ley de Henry",
         description: "Solubilidad del gas proporcional a su fracción molar.",
-        conditions: "Disolución diluida; presión baja",
+        conditions: "Solución diluida; presión baja",
         variables: {
             p: { meaning: "Presión parcial del soluto" },
             K: { meaning: "Constante de Henry" },
@@ -652,27 +652,27 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.stoich.solvent-mass": {
-        name: "Masa del disolvente",
-        description: "Masa de disolvente por diferencia.",
-        conditions: "Disolución binaria",
+        name: "Masa del solvente",
+        description: "Masa de solvente por diferencia.",
+        conditions: "Solución binaria",
         variables: {
             m: { meaning: "Masa" },
         },
     },
     "chem.stoich.solution-density": {
-        name: "Densidad de una disolución",
-        description: "Masa de disolución por unidad de volumen.",
-        conditions: "Disolución homogénea",
+        name: "Densidad de una solución",
+        description: "Masa de solución por unidad de volumen.",
+        conditions: "Solución homogénea",
         variables: {
             ρ: { meaning: "Densidad" },
-            m: { meaning: "Masa de la disolución" },
-            V: { meaning: "Volumen de disolución" },
+            m: { meaning: "Masa de la solución" },
+            V: { meaning: "Volumen de solución" },
         },
     },
     "chem.stoich.osmolarity": {
         name: "Osmolaridad",
         description: "Concentración de partículas osmóticamente activas.",
-        conditions: "Disolución diluida; disociación completa supuesta",
+        conditions: "Solución diluida; disociación completa supuesta",
         variables: {
             "c_{osm}": { meaning: "Osmolaridad" },
             i: { meaning: "Factor de van't Hoff" },
@@ -1359,7 +1359,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.conjugate": {
         name: "Relación ácido-base conjugada",
         description: "Las constantes del ácido y de su base conjugada están relacionadas.",
-        conditions: "Disolución acuosa; par conjugado",
+        conditions: "Solución acuosa; par conjugado",
         variables: {
             K: { meaning: "Constante de equilibrio" },
         },
@@ -1367,7 +1367,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.pka": {
         name: "pKa",
         description: "Logaritmo negativo de la constante de acidez.",
-        conditions: "Disolución acuosa diluida",
+        conditions: "Solución acuosa diluida",
         variables: {
             K: { meaning: "Constante de acidez" },
         },
@@ -1375,7 +1375,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.ph-poh": {
         name: "pH y pOH",
         description: "La suma de pH y pOH es pKw.",
-        conditions: "Disolución acuosa a cualquier temperatura",
+        conditions: "Solución acuosa a cualquier temperatura",
         variables: {
             pH: { meaning: "Valor de pH" },
             pOH: { meaning: "Valor de pOH" },
@@ -1444,7 +1444,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.salt-weak-acid": {
         name: "pH de una sal de ácido débil",
         description: "Hidrólisis de la base conjugada.",
-        conditions: "Disolución acuosa a 25 °C",
+        conditions: "Solución acuosa a 25 °C",
         variables: {
             pH: { meaning: "Valor de pH" },
             K: { meaning: "Constante de acidez del ácido conjugado" },
@@ -1464,7 +1464,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.molar-solubility": {
         name: "Solubilidad molar de una sal AB2",
         description: "Solubilidad a partir del producto de solubilidad.",
-        conditions: "Disolución saturada de AB₂",
+        conditions: "Solución saturada de AB₂",
         variables: {
             s: { meaning: "Solubilidad molar" },
             K: { meaning: "Producto de solubilidad" },
@@ -1472,8 +1472,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.eq.ionic-strength": {
         name: "Fuerza iónica",
-        description: "Medida del campo eléctrico en disolución.",
-        conditions: "Disolución de electrolito",
+        description: "Medida del campo eléctrico en solución.",
+        conditions: "Solución de electrolito",
         variables: {
             I: { meaning: "Fuerza iónica" },
             c: { meaning: "Concentración" },
@@ -1495,7 +1495,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.eq.activity": {
         name: "Actividad",
         description: "Concentración efectiva de una especie.",
-        conditions: "Disolución real",
+        conditions: "Solución real",
         variables: {
             a: { meaning: "Actividad" },
             γ: { meaning: "Coeficiente de actividad" },
@@ -1530,12 +1530,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.eq.buffer-capacity": {
-        name: "Capacidad tamponadora",
-        description: "Resistencia de un tampón al cambio de pH.",
-        conditions: "Zona tampón",
+        name: "Capacidad amortiguadora",
+        description: "Resistencia de una solución amortiguadora al cambio de pH.",
+        conditions: "Zona amortiguadora",
         variables: {
-            β: { meaning: "Capacidad tamponadora" },
-            n: { meaning: "Cantidad de ácido fuerte o base fuerte añadida" },
+            β: { meaning: "Capacidad amortiguadora" },
+            n: { meaning: "Cantidad de ácido fuerte o base fuerte agregada" },
             pH: { meaning: "Valor de pH" },
         },
     },
@@ -1640,7 +1640,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.electro.molar-conductivity": {
         name: "Conductividad molar",
         description: "Conductividad por unidad de concentración.",
-        conditions: "Disolución de electrolito",
+        conditions: "Solución de electrolito",
         variables: {
             Λ: { meaning: "Conductividad molar" },
             κ: { meaning: "Conductividad" },
@@ -1678,7 +1678,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.electro.ionic-mobility": {
         name: "Movilidad iónica",
         description: "Velocidad de deriva por unidad de campo eléctrico.",
-        conditions: "Régimen lineal; disolución diluida",
+        conditions: "Régimen lineal; solución diluida",
         variables: {
             u: { meaning: "Movilidad iónica" },
             v: { meaning: "Velocidad de deriva" },
@@ -1926,7 +1926,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.spec.beer-lambert": {
         name: "Ley de Beer-Lambert",
         description: "Absorbancia proporcional a la concentración y al camino óptico.",
-        conditions: "Disolución diluida; luz monocromática",
+        conditions: "Solución diluida; luz monocromática",
         variables: {
             A: { meaning: "Absorbancia" },
             ε: { meaning: "Absortividad molar" },

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Button } from "@fluentui/react-components";
+import { Button, Text } from "@fluentui/react-components";
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
 import type { MathfieldElement } from "mathlive";
 import "mathlive/fonts.css";
@@ -395,7 +395,7 @@ export function EquationEditor({
                 aria-label={t("solve.editorLabel")}
             />
             <div className="equation-editor__actions">
-                <span className="equation-editor__hint">{t("solve.editorHint")}</span>
+                <Text className="equation-editor__hint">{t("solve.editorHint")}</Text>
                 <div className="equation-editor__buttons">
                     <Button appearance="subtle" size="small" onClick={onClose}>
                         {t("solve.editorClose")}

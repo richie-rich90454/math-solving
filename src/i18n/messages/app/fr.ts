@@ -1,19 +1,19 @@
 export default {
     "meta.solve.title": "Résolveur de maths avec étapes - Kalveriel",
     "meta.solve.description":
-        "Résolvez des équations, des systèmes, du calcul différentiel et plus encore avec des explications pas à pas, entièrement hors ligne.",
+        "Résolvez des équations, des systèmes, du calcul différentiel et intégral et plus encore avec des explications pas à pas, entièrement hors ligne.",
     "meta.graph.title": "Calculatrice graphique - Kalveriel",
     "meta.graph.description":
-        "Tracez des fonctions, des équations implicites, des inégalités, des courbes polaires et paramétriques avec abscisses à l'origine, extremums et intersections.",
+        "Tracez des fonctions, des équations implicites, des inéquations, des courbes polaires et paramétriques avec abscisses et ordonnées à l'origine, extremums et intersections.",
     "meta.practice.title": "Entraînement en maths - Kalveriel",
     "meta.practice.description":
-        "Entraînez-vous en algèbre, arithmétique, trigonométrie et analyse avec des indices, la répétition espacée et la révision des erreurs.",
-    "meta.formulas.title": "Formulaire - Kalveriel",
+        "Entraînez-vous en algèbre, arithmétique, trigonométrie et calcul avec des indices, la répétition espacée et la révision des erreurs.",
+    "meta.formulas.title": "Formules - Kalveriel",
     "meta.formulas.description":
         "Parcourez plus de 1 500 formules de mathématiques, physique, chimie, statistiques, finance et ingénierie avec unités et conditions.",
     "meta.tools.title": "Outils mathématiques - Kalveriel",
     "meta.tools.description":
-        "Convertissez des unités historiques et modernes, résolvez des matrices, des systèmes, des triangles, de la géométrie, de la théorie des nombres, des distributions et de la finance.",
+        "Convertissez des unités historiques et modernes, résolvez des matrices, des systèmes, des triangles et des problèmes de géométrie, de théorie des nombres, de distributions ou de finance.",
     "meta.science.title": "Calculateurs scientifiques - Kalveriel",
     "meta.science.description":
         "Tableau périodique, masse molaire, constantes, calculs de chimie, pH, gaz parfait et dilution, entièrement hors ligne.",
@@ -44,5 +44,5 @@ export default {
     "nav.settings": "Paramètres",
     "nav.about": "À propos",
     "nav.more": "Plus",
-    "split.toggle": "Vue partagée",
+    "split.toggle": "Vue fractionnée",
 } as const;

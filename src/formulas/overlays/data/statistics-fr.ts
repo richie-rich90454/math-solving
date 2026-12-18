@@ -27,17 +27,17 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Estimation sans biais de la variance.",
         conditions: "n ≥ 2",
         variables: {
-            s: { meaning: "Écart type" },
+            s: { meaning: "Écart-type" },
             x: { meaning: "Observation" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
     "stats.desc.std-sample": {
-        name: "Écart type de l'échantillon",
+        name: "Écart-type de l'échantillon",
         description: "Racine carrée de la variance de l'échantillon.",
         conditions: "n ≥ 2",
         variables: {
-            s: { meaning: "Écart type" },
+            s: { meaning: "Écart-type" },
         },
     },
     "stats.desc.variance-population": {
@@ -45,7 +45,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Variance d'une population complète.",
         conditions: "Population complète connue",
         variables: {
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             N: { meaning: "Taille de la population" },
             x: { meaning: "Observation" },
             μ: { meaning: "Moyenne de la population" },
@@ -71,7 +71,7 @@ const formulas: Record<string, FormulaOverlay> = {
             r: { meaning: "Coefficient de corrélation" },
             X: { meaning: "Première variable" },
             Y: { meaning: "Deuxième variable" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
         },
     },
     "stats.desc.range": {
@@ -101,7 +101,7 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "Statistique t" },
             x: { meaning: "Moyenne de l'échantillon" },
             μ: { meaning: "Moyenne hypothétique" },
-            s: { meaning: "Écart type de l'échantillon" },
+            s: { meaning: "Écart-type de l'échantillon" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -120,7 +120,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Échantillons normaux indépendants",
         variables: {
             F: { meaning: "Statistique F" },
-            s: { meaning: "Écart type" },
+            s: { meaning: "Écart-type" },
         },
     },
     "stats.inf.margin-error": {
@@ -130,7 +130,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             E: { meaning: "Marge d'erreur" },
             z: { meaning: "Valeur critique" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -141,7 +141,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             x: { meaning: "Moyenne de l'échantillon" },
             z: { meaning: "Valeur critique" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -152,7 +152,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             n: { meaning: "Taille de l'échantillon" },
             z: { meaning: "Valeur critique" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             E: { meaning: "Marge d'erreur" },
         },
     },
@@ -162,7 +162,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "n ≥ 2",
         variables: {
             SE: { meaning: "Erreur type" },
-            s: { meaning: "Écart type de l'échantillon" },
+            s: { meaning: "Écart-type de l'échantillon" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -171,7 +171,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Variance commune de deux échantillons.",
         conditions: "Deux échantillons normaux indépendants",
         variables: {
-            s: { meaning: "Écart type de l'échantillon" },
+            s: { meaning: "Écart-type de l'échantillon" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -182,7 +182,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             t: { meaning: "Statistique t" },
             x: { meaning: "Moyenne de l'échantillon" },
-            s: { meaning: "Écart type combiné" },
+            s: { meaning: "Écart-type combiné" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -276,7 +276,7 @@ const formulas: Record<string, FormulaOverlay> = {
             f: { meaning: "Densité" },
             x: { meaning: "Valeur" },
             μ: { meaning: "Moyenne logarithmique" },
-            σ: { meaning: "Écart type logarithmique" },
+            σ: { meaning: "Écart-type logarithmique" },
         },
     },
     "stats.dist.weibull-density": {
@@ -352,7 +352,7 @@ const formulas: Record<string, FormulaOverlay> = {
             M: { meaning: "Fonction génératrice des moments" },
             t: { meaning: "Argument" },
             μ: { meaning: "Moyenne" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
         },
     },
     "stats.dist.exponential-mean": {
@@ -416,7 +416,7 @@ const formulas: Record<string, FormulaOverlay> = {
             F: { meaning: "Probabilité cumulée" },
             x: { meaning: "Valeur" },
             μ: { meaning: "Moyenne" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
         },
     },
     "stats.dist.bernoulli-pmf": {
@@ -446,8 +446,8 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Échantillon indépendant et identiquement distribué",
         variables: {
             E: { meaning: "Espérance" },
-            s: { meaning: "Écart type de l'échantillon" },
-            σ: { meaning: "Écart type de la population" },
+            s: { meaning: "Écart-type de l'échantillon" },
+            σ: { meaning: "Écart-type de la population" },
         },
     },
     "stats.est.mle-normal-mean": {
@@ -464,7 +464,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Variance du maximum de vraisemblance, biaisée.",
         conditions: "n ≥ 1 ; modèle normal",
         variables: {
-            σ: { meaning: "Écart type estimé" },
+            σ: { meaning: "Écart-type estimé" },
             n: { meaning: "Taille de l'échantillon" },
             x: { meaning: "Observation" },
         },
@@ -532,10 +532,10 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Population normale",
         variables: {
             n: { meaning: "Taille de l'échantillon" },
-            s: { meaning: "Écart type de l'échantillon" },
+            s: { meaning: "Écart-type de l'échantillon" },
             χ: { meaning: "Quantile du chi-deux" },
             α: { meaning: "Niveau de signification" },
-            σ: { meaning: "Écart type de la population" },
+            σ: { meaning: "Écart-type de la population" },
         },
     },
     "stats.est.mle-exponential": {
@@ -605,7 +605,7 @@ const formulas: Record<string, FormulaOverlay> = {
             z: { meaning: "Statistique z" },
             x: { meaning: "Moyenne de l'échantillon" },
             μ: { meaning: "Moyenne hypothétique" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -617,7 +617,7 @@ const formulas: Record<string, FormulaOverlay> = {
             t: { meaning: "Statistique t" },
             x: { meaning: "Moyenne de l'échantillon" },
             μ: { meaning: "Moyenne hypothétique" },
-            s: { meaning: "Écart type de l'échantillon" },
+            s: { meaning: "Écart-type de l'échantillon" },
             n: { meaning: "Taille de l'échantillon" },
         },
     },
@@ -648,7 +648,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             t: { meaning: "Statistique t" },
             d: { meaning: "Différence moyenne" },
-            s: { meaning: "Écart type des différences" },
+            s: { meaning: "Écart-type des différences" },
             n: { meaning: "Nombre de paires" },
         },
     },
@@ -790,7 +790,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             d: { meaning: "Taille d'effet" },
             x: { meaning: "Moyenne du groupe" },
-            s: { meaning: "Écart type combiné" },
+            s: { meaning: "Écart-type combiné" },
         },
     },
     "stats.test.odds-ratio": {
@@ -874,7 +874,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             SE: { meaning: "Erreur type" },
             b: { meaning: "Pente" },
-            s: { meaning: "Écart type résiduel" },
+            s: { meaning: "Écart-type résiduel" },
             x: { meaning: "Prédicteur" },
         },
     },
@@ -937,7 +937,7 @@ const formulas: Record<string, FormulaOverlay> = {
             y: { meaning: "Réponse prédite" },
             t: { meaning: "Valeur critique" },
             α: { meaning: "Niveau de signification" },
-            s: { meaning: "Écart type résiduel" },
+            s: { meaning: "Écart-type résiduel" },
             n: { meaning: "Taille de l'échantillon" },
             x: { meaning: "Valeur du prédicteur" },
             S: { meaning: "Somme des carrés des prédicteurs" },
@@ -1004,7 +1004,7 @@ const formulas: Record<string, FormulaOverlay> = {
             D: { meaning: "Distance de Cook" },
             e: { meaning: "Résidu" },
             p: { meaning: "Nombre de paramètres" },
-            s: { meaning: "Écart type résiduel" },
+            s: { meaning: "Écart-type résiduel" },
             h: { meaning: "Levier" },
         },
     },
@@ -1044,7 +1044,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Loi a priori normale et vraisemblance normale",
         variables: {
             μ: { meaning: "Moyenne" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             n: { meaning: "Taille de l'échantillon" },
             x: { meaning: "Moyenne de l'échantillon" },
         },
@@ -1118,7 +1118,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "stats.bayes.posterior-odds": {
         name: "Cotes a posteriori",
-        description: "Cotes a priori actualisées par le facteur de Bayes.",
+        description: "Cotes a priori mises à jour par le facteur de Bayes.",
         conditions: "Deux hypothèses concurrentes",
         variables: {
             p: { meaning: "Probabilité" },
@@ -1155,7 +1155,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             x: { meaning: "Moyenne de strate" },
             W: { meaning: "Poids de strate" },
-            s: { meaning: "Écart type de strate" },
+            s: { meaning: "Écart-type de strate" },
             n: { meaning: "Taille de l'échantillon par strate" },
             h: { meaning: "Indice de strate" },
             H: { meaning: "Strates" },
@@ -1177,7 +1177,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Échantillonnage aléatoire simple ; n < N",
         variables: {
             SE: { meaning: "Erreur type" },
-            s: { meaning: "Écart type de l'échantillon" },
+            s: { meaning: "Écart-type de l'échantillon" },
             n: { meaning: "Taille de l'échantillon" },
             N: { meaning: "Taille de la population" },
         },
@@ -1233,7 +1233,7 @@ const formulas: Record<string, FormulaOverlay> = {
             y: { meaning: "Moyenne de l'échantillon" },
             n: { meaning: "Taille de l'échantillon" },
             N: { meaning: "Taille de la population" },
-            S: { meaning: "Écart type de la population" },
+            S: { meaning: "Écart-type de la population" },
         },
     },
     "stats.sample.cluster-mean": {
@@ -1456,7 +1456,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "|φ| < 1",
         variables: {
             y: { meaning: "Observation" },
-            σ: { meaning: "Écart type du bruit" },
+            σ: { meaning: "Écart-type du bruit" },
             φ: { meaning: "Coefficient autorégressif" },
         },
     },

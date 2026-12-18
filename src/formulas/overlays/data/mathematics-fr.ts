@@ -759,7 +759,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             f: { meaning: "Densité" },
             x: { meaning: "Valeur" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             μ: { meaning: "Moyenne" },
         },
     },
@@ -1291,7 +1291,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "Probabilité" },
             X: { meaning: "Variable aléatoire" },
             μ: { meaning: "Moyenne" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             k: { meaning: "Facteur d'écart" },
         },
     },
@@ -2605,11 +2605,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.probability.standard-deviation": {
-        name: "Écart type",
+        name: "Écart-type",
         description: "Racine carrée de la variance.",
         conditions: "Variance finie",
         variables: {
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
             X: { meaning: "Variable aléatoire" },
         },
     },
@@ -2632,7 +2632,7 @@ const formulas: Record<string, FormulaOverlay> = {
             ρ: { meaning: "Corrélation" },
             X: { meaning: "Première variable" },
             Y: { meaning: "Deuxième variable" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
         },
     },
     "math.probability.geometric": {
@@ -2686,7 +2686,7 @@ const formulas: Record<string, FormulaOverlay> = {
             Z: { meaning: "Écart réduit" },
             X: { meaning: "Variable aléatoire" },
             μ: { meaning: "Moyenne" },
-            σ: { meaning: "Écart type" },
+            σ: { meaning: "Écart-type" },
         },
     },
     "math.probability.uniform-mean": {

@@ -120,18 +120,18 @@
     cursor: default;
 }
 
-/* Element-category accents, declared once and reused by the tiles. */
+/* Element-category accents, drawn from the Fluent palette so they follow the theme. */
 :root {
-    --element-accent-alkali-metal: #e45756;
-    --element-accent-alkaline-earth-metal: #f2a541;
-    --element-accent-transition-metal: #b388eb;
-    --element-accent-post-transition-metal: #4c9be8;
-    --element-accent-metalloid: #3fb98a;
-    --element-accent-nonmetal: #7bc96f;
-    --element-accent-halogen: #f2d43c;
-    --element-accent-noble-gas: #d16bd1;
-    --element-accent-lanthanide: #f28cb1;
-    --element-accent-actinide: #b07aa1;
+    --element-accent-alkali-metal: var(--colorPaletteRedBackground3);
+    --element-accent-alkaline-earth-metal: var(--colorPaletteMarigoldBackground3);
+    --element-accent-transition-metal: var(--colorPalettePurpleBackground3);
+    --element-accent-post-transition-metal: var(--colorPaletteBlueBackground3);
+    --element-accent-metalloid: var(--colorPaletteTealBackground3);
+    --element-accent-nonmetal: var(--colorPaletteGreenBackground3);
+    --element-accent-halogen: var(--colorPaletteYellowBackground3);
+    --element-accent-noble-gas: var(--colorPaletteGrapeBackground3);
+    --element-accent-lanthanide: var(--colorPalettePinkBackground3);
+    --element-accent-actinide: var(--colorPalettePlumBackground3);
 }
 
 .element-tile--alkali-metal {

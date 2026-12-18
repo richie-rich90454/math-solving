@@ -1,15 +1,4 @@
-import {
-    Body1,
-    Caption1,
-    Card,
-    Link,
-    Subtitle2,
-    Table,
-    TableBody,
-    TableCell,
-    TableRow,
-    Title2,
-} from "@fluentui/react-components";
+import { Body1, Caption1, Card, Link, Subtitle2, Text, Title2 } from "@fluentui/react-components";
 import { OpenRegular } from "@fluentui/react-icons";
 import pkg from "../../../package.json";
 import { PageHeader } from "../components/PageHeader.js";
@@ -43,18 +32,21 @@ export function AboutPage(): React.ReactElement {
             </Card>
             <Card appearance="outline" className="about-card">
                 <Subtitle2 as="h2">{t("content.about.license.title")}</Subtitle2>
-                <Table aria-label={t("content.about.facts.aria")} className="about-facts">
-                    <TableBody>
-                        <TableRow>
-                            <TableCell>{t("content.about.facts.author")}</TableCell>
-                            <TableCell>{t("content.about.facts.authorName")}</TableCell>
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>{t("content.about.facts.license")}</TableCell>
-                            <TableCell>{t("content.about.facts.licenseValue")}</TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
+                <dl className="about-facts">
+                    {[
+                        [t("content.about.facts.author"), t("content.about.facts.authorName")],
+                        [t("content.about.facts.license"), t("content.about.facts.licenseValue")],
+                    ].map(([label, value]) => (
+                        <div className="about-facts__row" key={label}>
+                            <dt>
+                                <Text className="about-facts__label">{label}</Text>
+                            </dt>
+                            <dd>
+                                <Text>{value}</Text>
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
             </Card>
             <Card appearance="outline" className="about-card">
                 <Subtitle2 as="h2">{t("content.about.links.title")}</Subtitle2>

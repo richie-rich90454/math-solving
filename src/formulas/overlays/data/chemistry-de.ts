@@ -136,7 +136,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.gas.dalton": {
-        name: "Gesetz von Dalton über Partialdrücke",
+        name: "Daltonsches Gesetz der Partialdrücke",
         description: "Gesamtdruck eines nicht reagierenden Gemischs.",
         conditions: "Ideales Gasgemisch",
         variables: {
@@ -1141,7 +1141,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "chem.thermo.born-haber": {
         name: "Born-Haber-Kreisprozess",
         description: "Bildungsenthalpie in Ionenschritte zerlegt.",
-        conditions: "Bildung eines Ionengitters; alle Terme pro Mol Formeleinheiten",
+        conditions: "Bildung eines Ionengitters; alle Terme pro Mol Formeleinheit",
         variables: {
             H: { meaning: "Enthalpie" },
             I: { meaning: "Ionisierungsenergie" },
@@ -1635,11 +1635,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "chem.electro.molar-conductivity": {
-        name: "Molleitfähigkeit",
+        name: "Molare Leitfähigkeit",
         description: "Leitfähigkeit pro Konzentrationseinheit.",
         conditions: "Elektrolytlösung",
         variables: {
-            Λ: { meaning: "Molleitfähigkeit" },
+            Λ: { meaning: "Molare Leitfähigkeit" },
             κ: { meaning: "Leitfähigkeit" },
             c: { meaning: "Konzentration" },
         },
@@ -1650,15 +1650,15 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Schwacher Elektrolyt; Grenzleitfähigkeit bekannt",
         variables: {
             α: { meaning: "Dissoziationsgrad" },
-            Λ: { meaning: "Molleitfähigkeit" },
+            Λ: { meaning: "Molare Leitfähigkeit" },
         },
     },
     "chem.electro.kohlrausch": {
         name: "Kohlrauschsches Gesetz",
-        description: "Grenz-Molleitfähigkeit aus Ionenwerten.",
+        description: "Grenzleitfähigkeit aus Ionenwerten.",
         conditions: "Unendliche Verdünnung",
         variables: {
-            Λ: { meaning: "Grenz-Molleitfähigkeit" },
+            Λ: { meaning: "Grenzleitfähigkeit" },
             ν: { meaning: "Anzahl der Ionen pro Formeleinheit" },
             λ: { meaning: "Grenz-Ionenleitfähigkeit" },
         },

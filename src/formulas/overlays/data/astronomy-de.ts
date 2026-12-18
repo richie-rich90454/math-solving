@@ -142,7 +142,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.hubble": {
         name: "Hubble-Gesetz",
-        description: "Fluchtgeschwindigkeit mit der Entfernung.",
+        description: "Fluchtgeschwindigkeit proportional zur Entfernung.",
         conditions: "Geringe Rotverschiebung; lokales Universum",
         variables: {
             v: { meaning: "Expansionsgeschwindigkeit" },
@@ -223,7 +223,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.cosmo.deceleration": {
         name: "Verzögerungsparameter",
-        description: "Ob die Expansion beschleunigt.",
+        description: "Gibt an, ob die Expansion beschleunigt.",
         conditions: "q < 0 bedeutet Beschleunigung",
         variables: {
             q: { meaning: "Verzögerungsparameter" },
@@ -371,7 +371,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.orbit.sphere-of-influence": {
         name: "Einflusssphäre",
-        description: "Bereich, in dem ein Körper die Patched-Conics dominiert.",
+        description:
+            "Bereich, in dem die Gravitation eines Körpers die Bahn dominiert (Patched-Conics-Näherung).",
         conditions: "m viel kleiner als M",
         variables: {
             r: { meaning: "Radius" },
@@ -733,7 +734,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Charakteristische Länge der Expansion.",
         conditions: "Konstant H_0",
         variables: {
-            d: { meaning: "Hubble-Abstand" },
+            d: { meaning: "Hubble-Entfernung" },
             c: { meaning: "Lichtgeschwindigkeit" },
             H: { meaning: "Hubble-Konstante" },
         },
@@ -1018,7 +1019,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.exo.equilibrium-temp": {
         name: "Gleichgewichtstemperatur eines Planeten",
-        description: "Null-Albedo-Gleichgewicht mit Sternheizung.",
+        description: "Gleichgewichtstemperatur bei Albedo null unter Einstrahlung des Sterns.",
         conditions: "Schneller Rotator; gleichmäßige Wärmeverteilung",
         variables: {
             T: { meaning: "Temperatur" },
@@ -1207,7 +1208,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.ism.excitation": {
         name: "Boltzmann-Besetzung",
-        description: "Niveau-Besetzungen im thermischen Gleichgewicht.",
+        description: "Besetzung der Niveaus im thermischen Gleichgewicht.",
         conditions: "Lokales thermodynamisches Gleichgewicht",
         variables: {
             n: { meaning: "Besetzung" },

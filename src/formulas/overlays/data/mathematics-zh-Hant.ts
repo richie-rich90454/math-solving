@@ -405,7 +405,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.product-rule": {
         name: "乘積法則",
         description: "乘積的導數。",
-        conditions: "u 與 v 可導",
+        conditions: "u 與 v 可微分",
         variables: {
             u: { meaning: "第一個因子" },
             v: { meaning: "第二個因子" },
@@ -414,7 +414,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.quotient-rule": {
         name: "商法則",
         description: "商的導數。",
-        conditions: "v \\neq 0；u 與 v 可導",
+        conditions: "v \\neq 0；u 與 v 可微分",
         variables: {
             u: { meaning: "分子" },
             v: { meaning: "分母" },
@@ -423,7 +423,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.chain-rule": {
         name: "連鎖法則",
         description: "複合函數的導數。",
-        conditions: "y 對 u 可導，u 對 x 可導",
+        conditions: "y 對 u 可微分，u 對 x 可微分",
         variables: {
             y: { meaning: "外層函數值" },
             x: { meaning: "輸入" },
@@ -467,7 +467,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.integration-by-parts": {
         name: "分部積分法",
         description: "反過來使用乘積法則。",
-        conditions: "u 與 v 連續可導",
+        conditions: "u 與 v 連續可微分",
         variables: {
             u: { meaning: "第一個函數" },
             v: { meaning: "第二個函數" },
@@ -488,7 +488,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.taylor": {
         name: "泰勒級數",
         description: "光滑函數在某點附近的展開式。",
-        conditions: "f 在 a 附近無窮次可導",
+        conditions: "f 在 a 附近無窮次可微分",
         variables: {
             f: { meaning: "函數" },
             x: { meaning: "求值點" },
@@ -987,7 +987,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.algebra.axis-symmetry": {
         name: "對稱軸",
-        description: "拋物線的豎直對稱軸。",
+        description: "拋物線的鉛直對稱軸。",
         conditions: "a \\neq 0",
         variables: {
             x: { meaning: "對稱軸位置" },
@@ -2113,20 +2113,20 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "math.calculus.newton-raphson": {
-        name: "牛頓-拉夫森迭代",
+        name: "牛頓-拉夫森疊代",
         description: "由線性化得到的二次收斂求根法。",
-        conditions: "f 可導；f'(x_n) \\neq 0；初值接近單根",
+        conditions: "f 可微分；f'(x_n) \\neq 0；初值接近單根",
         variables: {
-            "x_{n+1}": { meaning: "下一次迭代值" },
-            x_n: { meaning: "當前迭代值" },
+            "x_{n+1}": { meaning: "下一次疊代值" },
+            x_n: { meaning: "目前疊代值" },
             f: { meaning: "函數" },
-            n: { meaning: "迭代索引" },
+            n: { meaning: "疊代索引" },
         },
     },
     "math.calculus.mean-value": {
         name: "均值定理",
         description: "平均斜率在區間內部某點取到。",
-        conditions: "f 在 [a, b] 上連續，在 (a, b) 內可導",
+        conditions: "f 在 [a, b] 上連續，在 (a, b) 內可微分",
         variables: {
             f: { meaning: "函數" },
             c: { meaning: "中間點" },
@@ -2137,7 +2137,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.rolle": {
         name: "羅爾定理",
         description: "兩端點函數值相等時必有水平切線。",
-        conditions: "f 在 [a, b] 上連續，在 (a, b) 內可導",
+        conditions: "f 在 [a, b] 上連續，在 (a, b) 內可微分",
         variables: {
             f: { meaning: "函數" },
             a: { meaning: "左端點" },
@@ -2163,7 +2163,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.arc-length": {
         name: "曲線的弧長",
         description: "曲線 y = f(x) 的長度。",
-        conditions: "f 在 [a, b] 上連續可導",
+        conditions: "f 在 [a, b] 上連續可微分",
         variables: {
             L: { meaning: "弧長" },
             a: { meaning: "下限" },
@@ -2175,7 +2175,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.surface-revolution": {
         name: "旋轉曲面面積",
         description: "曲線繞 x 軸旋轉掃出的曲面面積。",
-        conditions: "f \\geq 0 且連續可導",
+        conditions: "f \\geq 0 且連續可微分",
         variables: {
             S: { meaning: "表面積" },
             a: { meaning: "下限" },
@@ -2224,7 +2224,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.inverse-derivative": {
         name: "反函數的導數",
         description: "函數與其反函數的斜率互為倒數。",
-        conditions: "f 可導且 f'(x) \\neq 0；y = f(x)",
+        conditions: "f 可微分且 f'(x) \\neq 0；y = f(x)",
         variables: {
             f: { meaning: "可逆函數" },
             y: { meaning: "輸出值" },
@@ -2234,7 +2234,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.implicit-derivative": {
         name: "隱函數微分",
         description: "等值線 F(x, y) = 0 的斜率。",
-        conditions: "F 可導；F_y \\neq 0",
+        conditions: "F 可微分；F_y \\neq 0",
         variables: {
             x: { meaning: "第一個變數" },
             y: { meaning: "第二個變數" },
@@ -2245,7 +2245,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.gradient": {
         name: "純量場的梯度",
         description: "平面內偏導數構成的向量。",
-        conditions: "f 可導",
+        conditions: "f 可微分",
         variables: {
             f: { meaning: "純量場" },
             x: { meaning: "第一個座標" },
@@ -2257,7 +2257,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.directional-derivative": {
         name: "方向導數",
         description: "沿單位方向的變化率。",
-        conditions: "\\lVert u \\rVert = 1；f 可導",
+        conditions: "\\lVert u \\rVert = 1；f 可微分",
         variables: {
             D: { meaning: "方向導數" },
             u: { meaning: "單位方向" },
@@ -2267,7 +2267,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.divergence": {
         name: "向量場的散度",
         description: "度量源密度的純量場。",
-        conditions: "F 連續可導",
+        conditions: "F 連續可微分",
         variables: {
             F: { meaning: "向量場" },
             x: { meaning: "第一個座標" },
@@ -2278,7 +2278,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.laplacian": {
         name: "拉普拉斯算子",
         description: "各純二階偏導數之和。",
-        conditions: "f 二階可導",
+        conditions: "f 二階可微分",
         variables: {
             f: { meaning: "純量場" },
             x: { meaning: "第一個座標" },
@@ -2298,7 +2298,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.calculus.lagrange-multiplier": {
         name: "拉格朗日乘子條件",
-        description: "約束最優解的駐點條件。",
+        description: "約束最佳解的駐點條件。",
         conditions: "在約束 g = 0 上 \\nabla g \\neq 0",
         variables: {
             f: { meaning: "目標函數" },
@@ -2309,7 +2309,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.calculus.substitution": {
         name: "代換積分法",
         description: "反過來使用連鎖法則。",
-        conditions: "g 連續可導",
+        conditions: "g 連續可微分",
         variables: {
             f: { meaning: "外層函數" },
             g: { meaning: "內層函數" },
@@ -2487,7 +2487,7 @@ const formulas: Record<string, FormulaOverlay> = {
             L: { meaning: "比值的極限" },
             n: { meaning: "索引" },
             "a_{n+1}": { meaning: "下一項" },
-            a_n: { meaning: "當前項" },
+            a_n: { meaning: "目前項" },
         },
     },
     "math.series.root-test": {
@@ -2558,7 +2558,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.probability.empty-event": {
         name: "空事件的機率",
         description: "不可能事件的機率為零。",
-        conditions: "科莫格洛夫公理",
+        conditions: "柯爾莫哥洛夫公理",
         variables: {
             P: { meaning: "機率" },
         },
@@ -2566,7 +2566,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.probability.unit-bound": {
         name: "機率的上界",
         description: "任何事件的機率都不超過 1。",
-        conditions: "科莫格洛夫公理",
+        conditions: "柯爾莫哥洛夫公理",
         variables: {
             P: { meaning: "機率" },
             A: { meaning: "事件" },
@@ -2662,11 +2662,11 @@ const formulas: Record<string, FormulaOverlay> = {
             k: { meaning: "觀測到的成功次數" },
             K: { meaning: "母體中的成功數" },
             N: { meaning: "母體大小" },
-            n: { meaning: "樣本量" },
+            n: { meaning: "樣本數" },
         },
     },
     "math.probability.exponential-cdf": {
-        name: "指數分布函數",
+        name: "指數累積分布函數",
         description: "等待時間的累積分布。",
         conditions: "\\lambda > 0，x \\geq 0",
         variables: {
@@ -2866,7 +2866,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "把 n 元集合分成 k 個非空區塊的劃分數。",
         conditions: "0 \\leq k \\leq n，且為整數",
         variables: {
-            S: { meaning: "斯特林數" },
+            S: { meaning: "史特林數" },
             n: { meaning: "集合大小" },
             k: { meaning: "區塊數" },
             j: { meaning: "索引" },
@@ -3035,7 +3035,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.linalg.cramer": {
         name: "克拉默法則",
-        description: "用行列式求解方陣線性方程組。",
+        description: "用行列式求解方陣線性聯立方程式。",
         conditions: "\\det(A) \\neq 0",
         variables: {
             x_i: { meaning: "解的分量" },
@@ -3167,8 +3167,8 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             A: { meaning: "第一個矩陣" },
             B: { meaning: "第二個矩陣" },
-            i: { meaning: "行索引" },
-            j: { meaning: "列索引" },
+            i: { meaning: "列索引" },
+            j: { meaning: "欄索引" },
             "a_{ij}": { meaning: "A 的元素" },
             "b_{ij}": { meaning: "B 的元素" },
         },
@@ -3180,8 +3180,8 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             A: { meaning: "第一個矩陣" },
             B: { meaning: "第二個矩陣" },
-            i: { meaning: "行索引" },
-            j: { meaning: "列索引" },
+            i: { meaning: "列索引" },
+            j: { meaning: "欄索引" },
             k: { meaning: "求和索引" },
             "a_{ik}": { meaning: "A 的元素" },
             "b_{kj}": { meaning: "B 的元素" },
@@ -3283,8 +3283,8 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "任意實矩陣或複矩陣",
         variables: {
             A: { meaning: "矩陣" },
-            i: { meaning: "行索引" },
-            j: { meaning: "列索引" },
+            i: { meaning: "列索引" },
+            j: { meaning: "欄索引" },
             "a_{ij}": { meaning: "矩陣元素" },
         },
     },
@@ -3296,8 +3296,8 @@ const formulas: Record<string, FormulaOverlay> = {
             x_1: { meaning: "第一個節點" },
             x_2: { meaning: "第二個節點" },
             x_3: { meaning: "第三個節點" },
-            i: { meaning: "行索引" },
-            j: { meaning: "列索引" },
+            i: { meaning: "列索引" },
+            j: { meaning: "欄索引" },
         },
     },
     "math.vectors.dot-components": {
@@ -3603,7 +3603,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.analytic.slope-intercept": {
         name: "斜截式",
-        description: "非豎直直線的方程式。",
+        description: "非鉛直直線的方程式。",
         conditions: "所有實數 x",
         variables: {
             y: { meaning: "因變數座標" },
@@ -3719,7 +3719,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.analytic.perpendicular-lines": {
         name: "互相垂直的直線",
         description: "兩條互相垂直直線的斜率之積。",
-        conditions: "兩條直線都不豎直",
+        conditions: "兩條直線都不鉛直",
         variables: {
             m_1: { meaning: "第一條直線的斜率" },
             m_2: { meaning: "第二條直線的斜率" },
@@ -3752,7 +3752,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.diffeq.characteristic": {
         name: "特徵方程式",
-        description: "二階線性常微分方程的輔助方程式。",
+        description: "二階線性常微分方程式的輔助方程式。",
         conditions: "a \\neq 0；常係數",
         variables: {
             a: { meaning: "二階導數係數" },
@@ -3840,7 +3840,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.diffeq.wronskian": {
         name: "朗斯基行列式",
         description: "檢驗解是否線性無關的行列式。",
-        conditions: "各解可導",
+        conditions: "各解可微分",
         variables: {
             W: { meaning: "朗斯基行列式" },
             y_1: { meaning: "第一個解" },
@@ -3849,7 +3849,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "math.diffeq.integrating-factor": {
         name: "積分因子",
-        description: "使線性常微分方程成為恰當方程的因子。",
+        description: "使線性常微分方程式成為恰當方程式的因數。",
         conditions: "p 連續",
         variables: {
             μ: { meaning: "積分因子" },
@@ -3860,7 +3860,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "math.diffeq.exact": {
         name: "恰當微分方程式",
         description: "勢函數存在的可積性條件。",
-        conditions: "M 與 N 在單連通區域上連續可導",
+        conditions: "M 與 N 在單連通區域上連續可微分",
         variables: {
             M: { meaning: "第一個分量" },
             N: { meaning: "第二個分量" },

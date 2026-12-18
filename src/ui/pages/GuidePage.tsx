@@ -40,7 +40,7 @@ function Rich({ text }: { text: string }): React.ReactElement {
                     part.startsWith("`") && part.endsWith("`") ? (
                         <code key={index}>{part.slice(1, -1)}</code>
                     ) : (
-                        <span key={index}>{part}</span>
+                        <Text key={index}>{part}</Text>
                     ),
                 )}
         </>

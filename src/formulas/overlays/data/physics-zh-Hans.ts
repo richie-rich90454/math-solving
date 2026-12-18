@@ -328,7 +328,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "以一摩尔为基准；经验参数",
         variables: {
             P: { meaning: "压强" },
-            a: { meaning: "引力参数" },
+            a: { meaning: "吸引参数" },
             n: { meaning: "物质的量" },
             V: { meaning: "体积" },
             b: { meaning: "排除体积" },
@@ -554,7 +554,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "以屈光度表示的光焦度。",
         conditions: "f 以米为单位",
         variables: {
-            P: { meaning: "功率" },
+            P: { meaning: "光焦度" },
             f: { meaning: "焦距" },
         },
     },
@@ -1259,7 +1259,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.energy.conservation": {
         name: "机械能守恒",
         description: "无非保守力做功时机械能保持不变。",
-        conditions: "无摩擦或外力做功",
+        conditions: "无摩擦、无外力做功",
         variables: {
             K: { meaning: "动能" },
             U: { meaning: "势能" },
@@ -1579,7 +1579,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "单位质量的势。",
         conditions: "无穷远处为零",
         variables: {
-            φ: { meaning: "电势" },
+            φ: { meaning: "引力势" },
             G: { meaning: "引力常数" },
             M: { meaning: "源质量" },
             r: { meaning: "距离" },
@@ -1595,11 +1595,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.grav.eccentricity": {
-        name: "轨道离心率",
-        description: "由拱点距离求离心率。",
+        name: "轨道偏心率",
+        description: "由拱点距离求偏心率。",
         conditions: "椭圆轨道",
         variables: {
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
             r: { meaning: "拱点距离" },
         },
     },
@@ -1610,7 +1610,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             r: { meaning: "近拱点距离" },
             a: { meaning: "半长轴" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "phys.grav.apoapsis": {
@@ -1620,7 +1620,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             r: { meaning: "远拱点距离" },
             a: { meaning: "半长轴" },
-            e: { meaning: "离心率" },
+            e: { meaning: "偏心率" },
         },
     },
     "phys.grav.effective-g": {
@@ -1635,7 +1635,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.grav.tidal": {
         name: "潮汐加速度",
-        description: "跨过天体的差动加速度。",
+        description: "天体两侧因引力差而产生的加速度差。",
         conditions: "d ≪ r",
         variables: {
             a: { meaning: "潮汐加速度" },
@@ -1977,8 +1977,8 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "理想气体",
         variables: {
             γ: { meaning: "热容比" },
-            C_p: { meaning: "定压热量" },
-            C_V: { meaning: "定容热量" },
+            C_p: { meaning: "定压热容" },
+            C_V: { meaning: "定容热容" },
         },
     },
     "phys.thermo.efficiency-real": {
@@ -2565,7 +2565,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.optics.lens-maker": {
-        name: "透镜制作者公式",
+        name: "透镜制造者公式",
         description: "由表面曲率求焦距。",
         conditions: "空气中的薄透镜；傍轴光线",
         variables: {
@@ -3824,11 +3824,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.nuc.equivalent-dose": {
-        name: "等效剂量",
+        name: "当量剂量",
         description: "经生物加权的吸收剂量。",
         conditions: "全身估计",
         variables: {
-            H: { meaning: "等效剂量" },
+            H: { meaning: "当量剂量" },
             D: { meaning: "吸收剂量" },
             w: { meaning: "辐射权重因子" },
         },

@@ -1,7 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
+    Accordion,
+    AccordionHeader,
+    AccordionItem,
+    AccordionPanel,
     Badge,
+    Breadcrumb,
+    BreadcrumbDivider,
+    BreadcrumbItem,
     Button,
     Card,
     Checkbox,
@@ -14,6 +21,8 @@ import {
     Dropdown,
     Field,
     Input,
+    List,
+    ListItem,
     MessageBar,
     MessageBarActions,
     MessageBarBody,
@@ -146,14 +155,14 @@ function ExplanationList({
 }): React.ReactElement {
     const steps = limit ? explanation.steps.slice(0, limit) : explanation.steps;
     return (
-        <ol className="practice-explanation">
+        <List as="ol" className="practice-explanation">
             {steps.map((step, index) => (
-                <li key={index}>
+                <ListItem as="li" key={index}>
                     <Text as="span">{step.description}</Text>
                     {step.latex ? <MathBlock latex={step.latex} display={false} /> : null}
-                </li>
+                </ListItem>
             ))}
-        </ol>
+        </List>
     );
 }
 
@@ -492,23 +501,21 @@ export function PracticePage(): React.ReactElement {
         <div className="page practice-page">
             <PageHeader title={t("practice.title")} subtitle={t("practice.subtitle")} />
 
-            <ol className="practice-flow" aria-label={t("practice.title")}>
-                {(["setup", "session", "summary"] as const).map((step) => (
-                    <li
-                        key={step}
-                        className="practice-flow__step"
-                        aria-current={phase === step ? "step" : undefined}
-                    >
-                        <Badge
-                            appearance={phase === step ? "filled" : "tint"}
-                            color={phase === step ? "brand" : "informative"}
-                            size="large"
+            <Breadcrumb className="practice-flow" aria-label={t("practice.title")}>
+                {(["setup", "session", "summary"] as const).map((step, index) => (
+                    <BreadcrumbItem key={step}>
+                        {index > 0 ? <BreadcrumbDivider /> : null}
+                        <Text
+                            weight={phase === step ? "semibold" : "regular"}
+                            className={
+                                phase === step ? "practice-flow__current" : "practice-flow__step"
+                            }
                         >
                             {t(`practice.flow.${step}`)}
-                        </Badge>
-                    </li>
+                        </Text>
+                    </BreadcrumbItem>
                 ))}
-            </ol>
+            </Breadcrumb>
 
             {pendingSeed ? (
                 <MessageBar className="practice-pending" intent="info">
@@ -629,102 +636,113 @@ export function PracticePage(): React.ReactElement {
                     </div>
 
                     {studyQueue.length > 0 ? (
-                        <details className="practice-study" open>
-                            <summary className="practice-subheading">
-                                <Text weight="semibold">{t("practice.study.heading")}</Text>
-                            </summary>
-                            <Text className="practice-study__due">
-                                {t("practice.study.due", { count: due })}
-                            </Text>
-                            <ul className="practice-study__list">
-                                {studyQueue.slice(0, 5).map((card: SrsCard) => {
-                                    const text = localizedProblem(card.problem, t);
-                                    return (
-                                        <li key={card.id} className="practice-study__item">
-                                            <Text className="practice-study__question">
-                                                {text.question}
-                                            </Text>
-                                            <Text className="practice-study__meta">
-                                                {card.intervalDays > 0
-                                                    ? t("practice.study.interval", {
-                                                          count: card.intervalDays,
-                                                      })
-                                                    : t("practice.study.new")}
-                                                {" · "}
-                                                {card.dueAt <= now
-                                                    ? t("practice.study.dueNow")
-                                                    : t("practice.study.dueIn", {
-                                                          count: daysUntil(card.dueAt, now),
-                                                      })}
-                                            </Text>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                            {due > 0 ? (
-                                <div>
-                                    <Button
-                                        size="small"
-                                        onClick={() =>
-                                            startWith(dueList.map((card) => card.problem))
-                                        }
-                                    >
-                                        {t("practice.study.review")}
-                                    </Button>
-                                </div>
-                            ) : null}
-                        </details>
+                        <Accordion className="practice-study" collapsible defaultOpenItems="study">
+                            <AccordionItem value="study">
+                                <AccordionHeader>
+                                    <Text weight="semibold">{t("practice.study.heading")}</Text>
+                                </AccordionHeader>
+                                <AccordionPanel>
+                                    <Text className="practice-study__due">
+                                        {t("practice.study.due", { count: due })}
+                                    </Text>
+                                    <ul className="practice-study__list">
+                                        {studyQueue.slice(0, 5).map((card: SrsCard) => {
+                                            const text = localizedProblem(card.problem, t);
+                                            return (
+                                                <li key={card.id} className="practice-study__item">
+                                                    <Text className="practice-study__question">
+                                                        {text.question}
+                                                    </Text>
+                                                    <Text className="practice-study__meta">
+                                                        {card.intervalDays > 0
+                                                            ? t("practice.study.interval", {
+                                                                  count: card.intervalDays,
+                                                              })
+                                                            : t("practice.study.new")}
+                                                        {" · "}
+                                                        {card.dueAt <= now
+                                                            ? t("practice.study.dueNow")
+                                                            : t("practice.study.dueIn", {
+                                                                  count: daysUntil(card.dueAt, now),
+                                                              })}
+                                                    </Text>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                    {due > 0 ? (
+                                        <div>
+                                            <Button
+                                                size="small"
+                                                onClick={() =>
+                                                    startWith(dueList.map((card) => card.problem))
+                                                }
+                                            >
+                                                {t("practice.study.review")}
+                                            </Button>
+                                        </div>
+                                    ) : null}
+                                </AccordionPanel>
+                            </AccordionItem>
+                        </Accordion>
                     ) : null}
 
-                    <details className="practice-sets" open>
-                        <summary className="practice-subheading">
-                            <Text weight="semibold">{t("practice.sets.heading")}</Text>
-                        </summary>
-                        <div className="practice-sets__row">
-                            <Input
-                                value={setName}
-                                placeholder={t("practice.sets.name")}
-                                aria-label={t("practice.sets.name")}
-                                onChange={(_, data) => setSetName(data.value)}
-                                onKeyDown={(event) => {
-                                    if (event.key === "Enter") {
-                                        event.preventDefault();
-                                        saveCurrentSet();
-                                    }
-                                }}
-                            />
-                            <Button onClick={saveCurrentSet} disabled={!setName.trim()}>
-                                {t("practice.sets.save")}
-                            </Button>
-                        </div>
-                        {sets.length > 0 ? (
-                            <ul className="practice-sets__list">
-                                {sets.map((set) => (
-                                    <li key={set.id} className="practice-sets__item">
-                                        <Text className="practice-sets__name" weight="semibold">
-                                            {set.name}
-                                        </Text>
-                                        <Text className="practice-sets__meta">
-                                            {t("practice.sets.meta", {
-                                                count: set.count,
-                                                level: difficultyLabel(set.difficulty),
-                                            })}
-                                        </Text>
-                                        <Button size="small" onClick={() => loadSet(set)}>
-                                            {t("practice.sets.load")}
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            appearance="subtle"
-                                            onClick={() => setSets(deleteSet(set.id))}
-                                        >
-                                            {t("practice.sets.delete")}
-                                        </Button>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : null}
-                    </details>
+                    <Accordion className="practice-sets" collapsible defaultOpenItems="sets">
+                        <AccordionItem value="sets">
+                            <AccordionHeader>
+                                <Text weight="semibold">{t("practice.sets.heading")}</Text>
+                            </AccordionHeader>
+                            <AccordionPanel>
+                                <div className="practice-sets__row">
+                                    <Input
+                                        value={setName}
+                                        placeholder={t("practice.sets.name")}
+                                        aria-label={t("practice.sets.name")}
+                                        onChange={(_, data) => setSetName(data.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter") {
+                                                event.preventDefault();
+                                                saveCurrentSet();
+                                            }
+                                        }}
+                                    />
+                                    <Button onClick={saveCurrentSet} disabled={!setName.trim()}>
+                                        {t("practice.sets.save")}
+                                    </Button>
+                                </div>
+                                {sets.length > 0 ? (
+                                    <ul className="practice-sets__list">
+                                        {sets.map((set) => (
+                                            <li key={set.id} className="practice-sets__item">
+                                                <Text
+                                                    className="practice-sets__name"
+                                                    weight="semibold"
+                                                >
+                                                    {set.name}
+                                                </Text>
+                                                <Text className="practice-sets__meta">
+                                                    {t("practice.sets.meta", {
+                                                        count: set.count,
+                                                        level: difficultyLabel(set.difficulty),
+                                                    })}
+                                                </Text>
+                                                <Button size="small" onClick={() => loadSet(set)}>
+                                                    {t("practice.sets.load")}
+                                                </Button>
+                                                <Button
+                                                    size="small"
+                                                    appearance="subtle"
+                                                    onClick={() => setSets(deleteSet(set.id))}
+                                                >
+                                                    {t("practice.sets.delete")}
+                                                </Button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : null}
+                            </AccordionPanel>
+                        </AccordionItem>
+                    </Accordion>
 
                     <div className="practice-setup__actions">
                         <Button appearance="subtle" onClick={() => setWorksheetOpen(true)}>
@@ -769,20 +787,25 @@ export function PracticePage(): React.ReactElement {
                         </header>
                         {worksheetPages.map((page, pageIndex) => (
                             <div key={pageIndex} className="practice-worksheet__page">
-                                <ol
+                                <List
+                                    as="ol"
                                     className="practice-worksheet__list"
                                     start={pageIndex * WORKSHEET_PAGE_SIZE + 1}
                                 >
                                     {page.map((item) => (
-                                        <li key={item.id} className="practice-worksheet__item">
+                                        <ListItem
+                                            key={item.id}
+                                            as="li"
+                                            className="practice-worksheet__item"
+                                        >
                                             <Text>{localizedProblem(item, t).question}</Text>
                                             <span
                                                 className="practice-worksheet__space"
                                                 aria-hidden
                                             />
-                                        </li>
+                                        </ListItem>
                                     ))}
-                                </ol>
+                                </List>
                             </div>
                         ))}
                         {worksheetAnswers ? (

@@ -833,7 +833,7 @@ const formulas: Record<string, FormulaOverlay> = {
             P: { meaning: "Pression à l'altitude h" },
             P_0: { meaning: "Pression au niveau de la mer" },
             M: { meaning: "Masse molaire de l'air" },
-            g: { meaning: "Accélération de la pesanteur" },
+            g: { meaning: "Accélération gravitationnelle" },
             h: { meaning: "Altitude" },
             R: { meaning: "Constante des gaz parfaits" },
             T: { meaning: "Température" },
@@ -913,7 +913,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "chem.thermo.first-law": {
         name: "Premier principe (forme chimique)",
-        description: "Variation de l'énergie interne due à la chaleur et au travail.",
+        description: "Variation de l'énergie interne causée par la chaleur et le travail.",
         conditions: "Système fermé ; convention de signe avec le travail reçu par le système",
         variables: {
             U: { meaning: "Énergie interne" },

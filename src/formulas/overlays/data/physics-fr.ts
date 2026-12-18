@@ -77,7 +77,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.mech.impulse": {
         name: "Impulsion",
-        description: "Variation de la quantité de mouvement due à une force dans le temps.",
+        description: "Variation de la quantité de mouvement causée par une force dans le temps.",
         conditions: "Force constante",
         variables: {
             J: { meaning: "Impulsion" },
@@ -1137,7 +1137,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.dyn.angular-impulse": {
         name: "Impulsion angulaire",
-        description: "Variation du moment cinétique due à un couple dans le temps.",
+        description: "Variation du moment cinétique causée par un couple dans le temps.",
         conditions: "Axe fixe ; couple constant",
         variables: {
             L: { meaning: "Moment cinétique" },
@@ -2254,7 +2254,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.phase-difference": {
-        name: "Déphasage dû à la différence de marche",
+        name: "Déphasage causé par la différence de marche",
         description: "Déphasage correspondant à une différence de marche.",
         conditions: "Onde monochromatique",
         variables: {
@@ -3115,7 +3115,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.mag.inductance": {
         name: "Force électromotrice induite dans une inductance",
-        description: "Tension due à un courant variable.",
+        description: "Tension induite par un courant variable.",
         conditions: "Inductance idéale",
         variables: {
             ε: { meaning: "Force électromotrice induite" },
@@ -3347,7 +3347,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.emc.maxwell-faraday": {
         name: "Loi de Faraday (forme intégrale)",
-        description: "Circulation de E due à un flux magnétique variable.",
+        description: "Circulation de E induite par un flux magnétique variable.",
         conditions: "Chemin fermé ; vide",
         variables: {
             E: { meaning: "Champ électrique" },
@@ -3377,7 +3377,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.emc.motional-emf": {
         name: "Force électromotrice de mouvement",
-        description: "Force électromotrice due à un conducteur en mouvement dans un champ.",
+        description: "Force électromotrice induite par un conducteur en mouvement dans un champ.",
         conditions: "B, ℓ et v mutuellement perpendiculaires",
         variables: {
             ε: { meaning: "Force électromotrice induite" },

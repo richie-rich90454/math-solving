@@ -8,7 +8,7 @@ export default {
     "meta.practice.title": "Práctica de matemáticas - Kalveriel",
     "meta.practice.description":
         "Practica álgebra, aritmética, trigonometría y cálculo con pistas, repetición espaciada y revisión de errores.",
-    "meta.formulas.title": "Formulario - Kalveriel",
+    "meta.formulas.title": "Fórmulas - Kalveriel",
     "meta.formulas.description":
         "Explora más de 1500 fórmulas de matemáticas, física, química, estadística, finanzas e ingeniería con unidades y condiciones.",
     "meta.tools.title": "Herramientas matemáticas - Kalveriel",
@@ -24,8 +24,7 @@ export default {
     "meta.guide.description":
         "Cómo funciona cada parte de Kalveriel, además de la sintaxis de gráficas, atajos de teclado y consejos de OCR.",
     "meta.settings.title": "Ajustes - Kalveriel",
-    "meta.settings.description":
-        "Apariencia, idioma, copia de seguridad y borrado de datos locales.",
+    "meta.settings.description": "Apariencia, idioma, respaldo y borrado de datos locales.",
     "meta.about.title": "Acerca de - Kalveriel",
     "meta.about.description":
         "Acerca del resolvedor de matemáticas sin conexión: qué hace, quién lo creó y por qué.",

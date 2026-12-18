@@ -353,7 +353,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.orbit.rocket": {
         name: "Équation de la fusée",
-        description: "Changement de vitesse dû à la consommation d'ergol.",
+        description: "Changement de vitesse causé par la consommation d'ergol.",
         conditions: "Bilan delta-v ; v_e est la vitesse d'éjection effective",
         variables: {
             v: { meaning: "Vitesse" },
@@ -1177,7 +1177,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.ism.extinction": {
         name: "Extinction interstellaire",
-        description: "Perte de magnitude due à la profondeur optique.",
+        description: "Perte de magnitude causée par la profondeur optique.",
         conditions: "Absorption et diffusion par les poussières",
         variables: {
             A: { meaning: "Extinction" },
@@ -1279,7 +1279,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "astro.solar.radiation-pressure": {
         name: "Force de pression de radiation",
-        description: "Force due à la lumière solaire absorbée.",
+        description: "Force exercée par la lumière solaire absorbée.",
         conditions: "Absorption parfaite ; source ponctuelle",
         variables: {
             F: { meaning: "Force" },

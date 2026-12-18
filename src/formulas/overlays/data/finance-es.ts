@@ -9,7 +9,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Tasa y tiempo en el mismo período",
         variables: {
             I: { meaning: "Intereses" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             r: { meaning: "Tasa anual" },
             t: { meaning: "Tiempo" },
         },
@@ -20,9 +20,9 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Tasa constante",
         variables: {
             A: { meaning: "Monto acumulado" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             r: { meaning: "Tasa anual" },
-            n: { meaning: "Capitalizaciones por año" },
+            n: { meaning: "Periodos de capitalización por año" },
             t: { meaning: "Tiempo" },
         },
     },
@@ -32,7 +32,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Tasa continua constante",
         variables: {
             A: { meaning: "Monto acumulado" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             r: { meaning: "Tasa anual" },
             t: { meaning: "Tiempo" },
         },
@@ -43,12 +43,12 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Tasa nominal expresada como tasa anual",
         variables: {
             r: { meaning: "Tasa nominal" },
-            n: { meaning: "Capitalizaciones por año" },
+            n: { meaning: "Periodos de capitalización por año" },
         },
     },
     "fin.tv.present-value": {
         name: "Valor actual",
-        description: "Valor descontado de un importe futuro.",
+        description: "Valor descontado de un monto futuro.",
         conditions: "Tasa constante",
         variables: {
             PV: { meaning: "Valor actual" },
@@ -90,12 +90,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.payment": {
-        name: "Cuota del préstamo",
-        description: "Cuota de amortización fija.",
+        name: "Pago del préstamo",
+        description: "Pago de amortización fijo.",
         conditions: "r > 0; pagos al final del período",
         variables: {
             PMT: { meaning: "Pago" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             r: { meaning: "Tasa por período" },
             n: { meaning: "Número de pagos" },
         },
@@ -129,7 +129,7 @@ const formulas: Record<string, FormulaOverlay> = {
             I: { meaning: "Intereses totales" },
             PMT: { meaning: "Pago" },
             n: { meaning: "Número de pagos" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
         },
     },
     "fin.loan.interest-portion": {
@@ -147,7 +147,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Parte del pago que reduce el saldo.",
         conditions: "Préstamo amortizable",
         variables: {
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             PMT: { meaning: "Pago" },
             I: { meaning: "Intereses" },
         },
@@ -163,7 +163,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.lease": {
-        name: "Cuota de arrendamiento",
+        name: "Pago de arrendamiento",
         description: "Pago por un activo arrendado con valor residual.",
         conditions: "r > 0",
         variables: {
@@ -199,7 +199,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Dividendo anual por precio de la acción.",
         conditions: "P > 0",
         variables: {
-            DY: { meaning: "Rentabilidad por dividendo" },
+            DY: { meaning: "Rendimiento por dividendo" },
             D: { meaning: "Dividendo anual" },
             P: { meaning: "Precio" },
         },
@@ -220,8 +220,8 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "σ > 0; R_p cartera, R_f libre de riesgo",
         variables: {
             S: { meaning: "Ratio de Sharpe" },
-            R: { meaning: "Rentabilidad" },
-            σ: { meaning: "Desviación típica" },
+            R: { meaning: "Rendimiento" },
+            σ: { meaning: "Desviación estándar" },
         },
     },
     "fin.inv.beta": {
@@ -230,7 +230,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Varianza de mercado distinta de cero",
         variables: {
             β: { meaning: "Beta" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
         },
     },
     "fin.inv.npv": {
@@ -293,8 +293,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Rendimiento ponderado por probabilidad.",
         conditions: "Las probabilidades suman 1",
         variables: {
-            E: { meaning: "Esperanza" },
-            R: { meaning: "Rentabilidad" },
+            E: { meaning: "Valor esperado" },
+            R: { meaning: "Rendimiento" },
             p: { meaning: "Probabilidad" },
             i: { meaning: "Índice de escenario" },
         },
@@ -437,13 +437,13 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.loan.number-payments": {
-        name: "Número de cuotas",
+        name: "Número de pagos",
         description: "Pagos necesarios para amortizar un préstamo.",
         conditions: "PMT > Pr; r > 0",
         variables: {
             n: { meaning: "Número de pagos" },
             PMT: { meaning: "Pago" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             r: { meaning: "Tasa por período" },
         },
     },
@@ -453,7 +453,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "r > 0",
         variables: {
             B: { meaning: "Saldo" },
-            P: { meaning: "Principal" },
+            P: { meaning: "Capital" },
             r: { meaning: "Tasa por período" },
             n: { meaning: "Pagos" },
             PMT: { meaning: "Pago" },
@@ -470,11 +470,11 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "fin.loan.ltv": {
         name: "Relación préstamo-valor",
-        description: "Importe del préstamo en relación con el valor de la garantía.",
+        description: "Monto del préstamo en relación con el valor de la garantía.",
         conditions: "V > 0",
         variables: {
             LTV: { meaning: "Relación préstamo-valor" },
-            L: { meaning: "Importe del préstamo" },
+            L: { meaning: "Monto del préstamo" },
             V: { meaning: "Valor de la garantía" },
         },
     },
@@ -485,7 +485,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             DP: { meaning: "Pago inicial" },
             P: { meaning: "Precio de compra" },
-            L: { meaning: "Importe del préstamo" },
+            L: { meaning: "Monto del préstamo" },
         },
     },
     "fin.loan.closing-costs": {
@@ -505,11 +505,11 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             C: { meaning: "Coste de los puntos" },
             pts: { meaning: "Puntos" },
-            L: { meaning: "Importe del préstamo" },
+            L: { meaning: "Monto del préstamo" },
         },
     },
     "fin.bond.ytm-approx": {
-        name: "Rentabilidad aproximada al vencimiento",
+        name: "Rendimiento aproximada al vencimiento",
         description: "Estimación rápida del rendimiento de un bono.",
         conditions: "Cupón fijo; mantenido hasta el vencimiento",
         variables: {
@@ -572,8 +572,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.bond.tbill-discount": {
-        name: "Tasa de descuento de letras del Tesoro",
-        description: "Cotización con descuento bancario de una letra del Tesoro.",
+        name: "Tasa de descuento de Cetes",
+        description: "Cotización con descuento bancario de una Cete.",
         conditions: "Convención del mercado monetario; año de 360 días",
         variables: {
             D: { meaning: "Tasa de descuento" },
@@ -583,11 +583,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.bond.tbill-yield": {
-        name: "Rentabilidad de inversión de letras del Tesoro",
+        name: "Rendimiento de inversión de Cetes",
         description: "Rendimiento sobre el precio invertido.",
         conditions: "Año de 365 días",
         variables: {
-            Y: { meaning: "Rentabilidad de inversión" },
+            Y: { meaning: "Rendimiento de inversión" },
             F: { meaning: "Valor nominal" },
             P: { meaning: "Precio" },
             n: { meaning: "Días hasta el vencimiento" },
@@ -746,13 +746,13 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Vega distinto de cero; función de precio suave",
         variables: {
             σ: { meaning: "Volatilidad" },
-            C: { meaning: "Precio del call según el modelo" },
+            C: { meaning: "Precio de la opción de compra según el modelo" },
             ν: { meaning: "Vega" },
         },
     },
     "fin.opt.binomial": {
         name: "Precio de opción binomial de un paso",
-        description: "Esperanza neutral al riesgo descontada.",
+        description: "Valor esperado neutral al riesgo descontado.",
         conditions: "Cartera de réplica; sin arbitraje",
         variables: {
             C: { meaning: "Valor de la opción" },
@@ -783,7 +783,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "r_f extranjera, r_d nacional; volatilidad constante",
         variables: {
             C: { meaning: "Precio de la opción de compra" },
-            S: { meaning: "Tipo de cambio al contado" },
+            S: { meaning: "Tipo de cambio de contado" },
             r: { meaning: "Tasa de interés" },
             T: { meaning: "Tiempo hasta el vencimiento" },
             Φ: { meaning: "Función de distribución normal estándar" },
@@ -800,7 +800,7 @@ const formulas: Record<string, FormulaOverlay> = {
             α: { meaning: "Nivel de confianza" },
             μ: { meaning: "Rendimiento esperado" },
             z: { meaning: "Cuantil normal" },
-            σ: { meaning: "Volatilidad de la rentabilidad" },
+            σ: { meaning: "Volatilidad del rendimiento" },
         },
     },
     "fin.risk.cvar": {
@@ -813,7 +813,7 @@ const formulas: Record<string, FormulaOverlay> = {
             μ: { meaning: "Rendimiento esperado" },
             φ: { meaning: "Densidad normal" },
             z: { meaning: "Cuantil normal" },
-            σ: { meaning: "Volatilidad de la rentabilidad" },
+            σ: { meaning: "Volatilidad del rendimiento" },
         },
     },
     "fin.risk.max-drawdown": {
@@ -840,7 +840,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             DD: { meaning: "Desviación a la baja" },
             n: { meaning: "Observaciones" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
             MAR: { meaning: "Rendimiento mínimo aceptable" },
         },
     },
@@ -850,7 +850,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "DD > 0",
         variables: {
             S: { meaning: "Ratio de Sortino" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
             DD: { meaning: "Desviación a la baja" },
         },
     },
@@ -860,7 +860,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "β > 0",
         variables: {
             T: { meaning: "Ratio de Treynor" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
             β: { meaning: "Beta" },
         },
     },
@@ -870,7 +870,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Referencia CAPM",
         variables: {
             α: { meaning: "Alfa" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
             β: { meaning: "Beta" },
         },
     },
@@ -880,7 +880,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "TE > 0",
         variables: {
             IR: { meaning: "Ratio de información" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
             TE: { meaning: "Error de seguimiento" },
         },
     },
@@ -890,7 +890,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Rendimientos de referencia disponibles",
         variables: {
             TE: { meaning: "Error de seguimiento" },
-            R: { meaning: "Rentabilidad" },
+            R: { meaning: "Rendimiento" },
         },
     },
     "fin.risk.calmar": {
@@ -911,7 +911,7 @@ const formulas: Record<string, FormulaOverlay> = {
             Ω: { meaning: "Ratio Omega" },
             L: { meaning: "Rendimiento umbral" },
             F: { meaning: "Distribución de rendimientos" },
-            r: { meaning: "Rentabilidad" },
+            r: { meaning: "Rendimiento" },
         },
     },
     "fin.corp.wacc": {
@@ -956,8 +956,8 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Rendimiento requerido a partir del riesgo sistemático.",
         conditions: "Mercado eficiente; un solo factor",
         variables: {
-            E: { meaning: "Esperanza" },
-            R: { meaning: "Rentabilidad" },
+            E: { meaning: "Valor esperado" },
+            R: { meaning: "Rendimiento" },
             β: { meaning: "Beta" },
         },
     },
@@ -1007,7 +1007,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Apalancamiento y márgenes constantes",
         variables: {
             g: { meaning: "Tasa de crecimiento" },
-            ROE: { meaning: "Rentabilidad sobre recursos propios" },
+            ROE: { meaning: "Rendimiento sobre capital propio" },
             b: { meaning: "Tasa de retención" },
         },
     },
@@ -1054,11 +1054,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.corp.dupont": {
-        name: "Rentabilidad sobre recursos propios de DuPont",
+        name: "Rendimiento sobre capital propio de DuPont",
         description: "Descomposición en margen, rotación y apalancamiento.",
         conditions: "E > 0",
         variables: {
-            ROE: { meaning: "Rentabilidad sobre recursos propios" },
+            ROE: { meaning: "Rendimiento sobre capital propio" },
             NI: { meaning: "Beneficio neto" },
             S: { meaning: "Ventas" },
             A: { meaning: "Activos" },
@@ -1066,11 +1066,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "fin.corp.roic": {
-        name: "Rentabilidad del capital invertido",
+        name: "Rendimiento del capital invertido",
         description: "Beneficio operativo después de impuestos sobre el capital.",
         conditions: "IC > 0",
         variables: {
-            ROIC: { meaning: "Rentabilidad del capital invertido" },
+            ROIC: { meaning: "Rendimiento del capital invertido" },
             NOPAT: { meaning: "Beneficio operativo neto después de impuestos" },
             IC: { meaning: "Capital invertido" },
         },
@@ -1367,7 +1367,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Rendimiento neto de impuestos.",
         conditions: "Ganancias gravadas a la tasa τ",
         variables: {
-            r: { meaning: "Rentabilidad" },
+            r: { meaning: "Rendimiento" },
             τ: { meaning: "Tasa impositiva" },
         },
     },
@@ -1419,7 +1419,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Frecuencia por severidad.",
         conditions: "Frecuencia y severidad independientes",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             L: { meaning: "Pérdida" },
             q: { meaning: "Probabilidad de siniestro" },
             S: { meaning: "Severidad" },
@@ -1495,7 +1495,7 @@ const formulas: Record<string, FormulaOverlay> = {
         description: "Exceso de pérdida esperado por encima de la franquicia.",
         conditions: "Distribución continua de pérdidas; media finita",
         variables: {
-            E: { meaning: "Esperanza" },
+            E: { meaning: "Valor esperado" },
             X: { meaning: "Pérdida" },
             d: { meaning: "Franquicia" },
             x: { meaning: "Valor de la pérdida" },

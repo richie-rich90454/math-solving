@@ -171,21 +171,21 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "eng.mat.poisson": {
-        name: "泊松比",
+        name: "蒲松比",
         description: "橫向應變與軸向應變之比。",
         conditions: "單軸彈性載重",
-        variables: { ν: { meaning: "泊松比" }, ε: { meaning: "應變" } },
+        variables: { ν: { meaning: "蒲松比" }, ε: { meaning: "應變" } },
     },
     "eng.mat.fracture": {
         name: "斷裂韌性",
-        description: "裂紋尖端的應力強度。",
+        description: "裂縫尖端的應力強度。",
         conditions: "線彈性斷裂力學",
         variables: {
             K: { meaning: "應力強度" },
             Y: { meaning: "幾何因數" },
             σ: { meaning: "外加應力" },
             π: { meaning: "圓周率" },
-            a: { meaning: "裂紋長度" },
+            a: { meaning: "裂縫長度" },
         },
     },
     "eng.mat.rectangle-inertia": {
@@ -195,11 +195,11 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: { I: { meaning: "面積慣性矩" }, b: { meaning: "寬度" }, h: { meaning: "高度" } },
     },
     "eng.mat.section-modulus": {
-        name: "剖面模數",
-        description: "彈性剖面模數。",
+        name: "斷面模數",
+        description: "彈性斷面模數。",
         conditions: "繞主軸的彎曲",
         variables: {
-            Z: { meaning: "剖面模數" },
+            Z: { meaning: "斷面模數" },
             I: { meaning: "面積慣性矩" },
             c: { meaning: "到最外緣纖維的距離" },
         },
@@ -249,7 +249,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.mech.torsion-angle": {
         name: "扭轉角",
         description: "圓軸在扭矩作用下的轉角。",
-        conditions: "彈性；截面與扭矩恆定",
+        conditions: "彈性；截面與扭矩固定",
         variables: {
             θ: { meaning: "扭轉角" },
             T: { meaning: "扭矩" },
@@ -338,13 +338,13 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: { M: { meaning: "彎矩" }, F: { meaning: "載重" }, L: { meaning: "跨度" } },
     },
     "eng.elec.kvl": {
-        name: "基爾霍夫電壓定律",
+        name: "克希荷夫電壓定律",
         description: "迴路中各電壓降之和為零。",
         conditions: "集總電路；閉合迴路",
         variables: { V: { meaning: "電壓降" }, k: { meaning: "元件索引" } },
     },
     "eng.elec.kcl": {
-        name: "基爾霍夫電流定律",
+        name: "克希荷夫電流定律",
         description: "流入節點的電流之和為零。",
         conditions: "集總電路；帶符號電流",
         variables: { I: { meaning: "電流" }, k: { meaning: "支路索引" } },
@@ -444,7 +444,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.elec.battery-energy": {
         name: "電池能量",
         description: "由儲存電荷可獲得的能量。",
-        conditions: "理想電池；電壓恆定",
+        conditions: "理想電池；電壓固定",
         variables: { E: { meaning: "能量" }, V: { meaning: "電壓" }, Q: { meaning: "電荷" } },
     },
     "eng.elec.faraday": {
@@ -574,7 +574,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "eng.ctrl.nyquist": {
-        name: "奈奎斯特穩定判據",
+        name: "奈奎斯特穩定準則",
         description: "包圍圈數等於不穩定極點數減去零點數。",
         conditions: "逆時針包圍約定",
         variables: {
@@ -668,13 +668,13 @@ const formulas: Record<string, FormulaOverlay> = {
         name: "量化雜訊功率",
         description: "均勻量化誤差的變異數。",
         conditions: "均勻誤差；精細量化",
-        variables: { σ: { meaning: "雜訊標準差" }, Δ: { meaning: "量化步長" } },
+        variables: { σ: { meaning: "雜訊標準差" }, Δ: { meaning: "量化間距" } },
     },
     "eng.sig.enob": {
         name: "有效位數",
         description: "由 SINAD 推出的解析度。",
         conditions: "滿量程正弦輸入",
-        variables: { ENOB: { meaning: "有效位數" }, SINAD: { meaning: "訊納比" } },
+        variables: { ENOB: { meaning: "有效位數" }, SINAD: { meaning: "訊號對雜訊及失真比" } },
     },
     "eng.sig.window-hann": {
         name: "漢寧窗",
@@ -683,7 +683,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             w: { meaning: "窗函數值" },
             n: { meaning: "索引" },
-            N: { meaning: "窗長" },
+            N: { meaning: "窗長度" },
             π: { meaning: "圓周率" },
         },
     },
@@ -718,7 +718,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.fluid.bernoulli": {
         name: "伯努利方程式",
         description: "沿流線的單位重量能量。",
-        conditions: "定常、不可壓縮、無黏流動",
+        conditions: "穩態、不可壓縮、無黏流動",
         variables: {
             p: { meaning: "壓力" },
             ρ: { meaning: "密度" },
@@ -734,7 +734,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "充分發展的管流",
         variables: {
             h: { meaning: "水頭損失" },
-            f: { meaning: "摩擦因子" },
+            f: { meaning: "摩擦因數" },
             L: { meaning: "長度" },
             D: { meaning: "直徑" },
             v: { meaning: "速度" },
@@ -744,7 +744,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.fluid.hagen-poiseuille": {
         name: "哈根-泊肅葉定律",
         description: "管中的層流。",
-        conditions: "層流；牛頓流體；定常",
+        conditions: "層流；牛頓流體；穩態",
         variables: {
             Q: { meaning: "流率" },
             π: { meaning: "圓周率" },
@@ -768,7 +768,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.fluid.lift-force": {
         name: "升力",
         description: "物體所受的氣動升力。",
-        conditions: "流體密度恆定",
+        conditions: "流體密度固定",
         variables: {
             F: { meaning: "升力" },
             ρ: { meaning: "密度" },
@@ -795,7 +795,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: { Ma: { meaning: "馬赫數" }, v: { meaning: "速度" }, c: { meaning: "聲速" } },
     },
     "eng.fluid.pump-power": {
-        name: "泵的水力功率",
+        name: "幫浦的水力功率",
         description: "傳遞給流體的功率。",
         conditions: "僅水力功率；不含效率",
         variables: {
@@ -831,7 +831,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.heat.newton-cooling": {
         name: "牛頓冷卻定律",
         description: "對流熱傳速率。",
-        conditions: "h 恆定；小溫差",
+        conditions: "h 固定；小溫差",
         variables: {
             Q: { meaning: "熱流率" },
             h: { meaning: "對流熱傳係數" },
@@ -887,7 +887,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.heat.rayleigh": {
         name: "雷利數",
-        description: "自然對流起始判據。",
+        description: "自然對流起始準則。",
         conditions: "兩個數均已定義",
         variables: {
             Ra: { meaning: "雷利數" },
@@ -909,36 +909,36 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.heat.lmtd": {
         name: "對數平均溫差",
-        description: "換熱器中的推動力。",
+        description: "熱交換器中的推動力。",
         conditions: "逆流或順流；ΔT_1 ≠ ΔT_2",
         variables: { Δ: { meaning: "差值" }, T: { meaning: "端部溫差" } },
     },
     "eng.heat.effectiveness": {
-        name: "換熱器效能",
-        description: "實際換熱量與最大換熱量之比。",
+        name: "熱交換器效能",
+        description: "實際熱傳量與最大熱傳量之比。",
         conditions: "單程；C_min 流體混合或順流近似",
         variables: { ε: { meaning: "效能" }, NTU: { meaning: "傳熱單元數" } },
     },
     "eng.heat.ntu": {
         name: "傳熱單元數",
-        description: "換熱器尺寸相對於熱容流率。",
+        description: "熱交換器尺寸相對於熱容量流率。",
         conditions: "C_min > 0",
         variables: {
             NTU: { meaning: "傳熱單元" },
-            U: { meaning: "總傳熱係數" },
+            U: { meaning: "總熱傳係數" },
             A: { meaning: "面積" },
-            C: { meaning: "熱容流率" },
+            C: { meaning: "熱容量流率" },
         },
     },
     "eng.heat.overall-coefficient": {
-        name: "總傳熱係數",
+        name: "總熱傳係數",
         description: "串聯熱阻。",
         conditions: "壁面熱阻可忽略",
-        variables: { U: { meaning: "總傳熱係數" }, h: { meaning: "表面熱傳係數" } },
+        variables: { U: { meaning: "總熱傳係數" }, h: { meaning: "表面熱傳係數" } },
     },
     "eng.heat.fin-efficiency": {
         name: "鰭片效率",
-        description: "鰭片實際換熱量與理想換熱量之比。",
+        description: "鰭片實際熱傳量與理想熱傳量之比。",
         conditions: "等截面；絕熱鰭端",
         variables: {
             η: { meaning: "鰭片效率" },
@@ -977,7 +977,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "eng.thermo.polytropic": {
         name: "多變過程",
         description: "介於等溫與絕熱之間的一般過程。",
-        conditions: "準靜態；多變指數恆定",
+        conditions: "準靜態；多變指數固定",
         variables: {
             P: { meaning: "壓力" },
             V: { meaning: "體積" },
@@ -999,8 +999,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.mat.creep": {
         name: "潛變應變",
-        description: "冪律第二階段潛變。",
-        conditions: "應力與溫度恆定",
+        description: "冪次律第二階段潛變。",
+        conditions: "應力與溫度固定",
         variables: {
             ε: { meaning: "潛變應變" },
             B: { meaning: "材料常數" },
@@ -1011,12 +1011,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.mat.basquin": {
         name: "巴斯金疲勞定律",
-        description: "應力振幅與失效循環次數的關係。",
-        conditions: "高週疲勞；b < 0",
+        description: "應力振幅與破壞循環次數的關係。",
+        conditions: "高週期疲勞；b < 0",
         variables: {
             σ: { meaning: "應力振幅" },
             C: { meaning: "疲勞強度係數" },
-            N: { meaning: "失效循環次數" },
+            N: { meaning: "破壞循環次數" },
             b: { meaning: "疲勞指數" },
         },
     },
@@ -1027,8 +1027,8 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             D: { meaning: "損傷" },
             n: { meaning: "施加的循環次數" },
-            N: { meaning: "失效循環次數" },
-            i: { meaning: "負載塊索引" },
+            N: { meaning: "破壞循環次數" },
+            i: { meaning: "負載區塊索引" },
         },
     },
     "eng.mat.hall-petch": {
@@ -1047,7 +1047,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "單一活化過程",
         variables: {
             k: { meaning: "速率常數" },
-            A: { meaning: "指前因子" },
+            A: { meaning: "指前因數" },
             E: { meaning: "活化能" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
@@ -1055,14 +1055,14 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.mat.griffith": {
         name: "格里菲斯斷裂應力",
-        description: "裂紋擴展的臨界應力。",
+        description: "裂縫擴展的臨界應力。",
         conditions: "線彈性；脆性材料",
         variables: {
             σ: { meaning: "斷裂應力" },
             E: { meaning: "楊氏模數" },
             γ: { meaning: "表面能" },
             π: { meaning: "圓周率" },
-            a: { meaning: "裂紋半長" },
+            a: { meaning: "裂縫半長" },
         },
     },
     "eng.mat.composite": {
@@ -1185,10 +1185,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.fluid.colebrook": {
         name: "科爾布魯克-懷特方程式",
-        description: "紊流管流的隱式摩擦因子。",
+        description: "紊流管流的隱式摩擦因數。",
         conditions: "紊流；Re > 4000",
         variables: {
-            f: { meaning: "摩擦因子" },
+            f: { meaning: "摩擦因數" },
             ε: { meaning: "粗糙度" },
             D: { meaning: "直徑" },
             Re: { meaning: "雷諾數" },
@@ -1206,7 +1206,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.thermo.clausius": {
         name: "克勞修斯不等式",
-        description: "循環中的熵產。",
+        description: "循環中的熵產生。",
         conditions: "任意熱力學循環",
         variables: { Q: { meaning: "熱量" }, T: { meaning: "溫度" } },
     },

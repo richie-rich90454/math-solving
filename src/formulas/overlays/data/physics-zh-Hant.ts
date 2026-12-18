@@ -46,7 +46,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.mech.potential": {
         name: "重力位能",
         description: "天體表面附近的位能。",
-        conditions: "均勻引力場",
+        conditions: "均勻重力場",
         variables: {
             U: { meaning: "位能" },
             m: { meaning: "質量" },
@@ -88,7 +88,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.mech.centripetal-accel": {
         name: "向心加速度",
         description: "指向圓周路徑中心的加速度。",
-        conditions: "勻速圓周運動",
+        conditions: "等速圓周運動",
         variables: {
             a: { meaning: "加速度" },
             v: { meaning: "切向速度" },
@@ -98,7 +98,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.mech.centripetal-force": {
         name: "向心力",
         description: "圓周運動所需的合外力。",
-        conditions: "勻速圓周運動",
+        conditions: "等速圓周運動",
         variables: {
             F: { meaning: "力" },
             m: { meaning: "質量" },
@@ -207,12 +207,12 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.thermo.ideal-gas": {
         name: "理想氣體定律",
-        description: "理想氣體的狀態方程。",
-        conditions: "理想氣體；T 為開爾文溫度",
+        description: "理想氣體的狀態方程式。",
+        conditions: "理想氣體；T 為克耳文溫度",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
         },
@@ -230,7 +230,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.entropy": {
         name: "熵變",
         description: "可逆傳熱過程的熵變。",
-        conditions: "可逆過程；T 為開爾文溫度",
+        conditions: "可逆過程；T 為克耳文溫度",
         variables: {
             S: { meaning: "熵" },
             Q: { meaning: "熱量" },
@@ -253,7 +253,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             Q: { meaning: "熱量" },
             m: { meaning: "質量" },
-            c: { meaning: "比熱容" },
+            c: { meaning: "比熱" },
             T: { meaning: "溫度" },
         },
     },
@@ -273,30 +273,30 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "可逆等溫過程",
         variables: {
             W: { meaning: "功" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
             V: { meaning: "體積" },
         },
     },
     "phys.thermo.adiabatic": {
-        name: "絕熱關系",
-        description: "絕熱過程的壓強-體積關系。",
+        name: "絕熱關係",
+        description: "絕熱過程的壓力-體積關係。",
         conditions: "可逆絕熱；理想氣體",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積" },
             γ: { meaning: "熱容比" },
         },
     },
     "phys.thermo.stefan": {
-        name: "斯特藩-波茲曼定律",
+        name: "史蒂芬-波茲曼定律",
         description: "物體的輻射功率。",
-        conditions: "T 為開爾文溫度；0 ≤ ε ≤ 1",
+        conditions: "T 為克耳文溫度；0 ≤ ε ≤ 1",
         variables: {
             P: { meaning: "功率" },
             ε: { meaning: "發射率" },
-            σ: { meaning: "斯特藩-波茲曼常數" },
+            σ: { meaning: "史蒂芬-波茲曼常數" },
             A: { meaning: "表面積" },
             T: { meaning: "絕對溫度" },
         },
@@ -314,7 +314,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.gibbs": {
         name: "吉布斯自由能",
         description: "恆溫恆壓下的自由能。",
-        conditions: "T 與 P 恆定",
+        conditions: "T 與 P 固定",
         variables: {
             G: { meaning: "吉布斯自由能" },
             H: { meaning: "焓" },
@@ -323,13 +323,13 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.thermo.vdw": {
-        name: "范德瓦爾斯方程",
-        description: "真實氣體的狀態方程。",
+        name: "凡得瓦方程式",
+        description: "真實氣體的狀態方程式。",
         conditions: "以一莫耳為基準；經驗參數",
         variables: {
-            P: { meaning: "壓強" },
-            a: { meaning: "引力參數" },
-            n: { meaning: "物質的量" },
+            P: { meaning: "壓力" },
+            a: { meaning: "重力參數" },
+            n: { meaning: "莫耳數" },
             V: { meaning: "體積" },
             b: { meaning: "排除體積" },
             R: { meaning: "氣體常數" },
@@ -349,7 +349,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.waves.period": {
         name: "週期與頻率",
         description: "週期是頻率的倒數。",
-        conditions: "週期信號",
+        conditions: "週期訊號",
         variables: {
             T: { meaning: "週期" },
             f: { meaning: "頻率" },
@@ -376,7 +376,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.doppler": {
-        name: "多普勒效應",
+        name: "都卜勒效應",
         description: "由相對運動引起的觀測頻率。",
         conditions: "觀察者與聲源沿視線方向運動",
         variables: {
@@ -387,7 +387,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.waves.intensity": {
         name: "波的強度",
         description: "單位面積上傳輸的功率。",
-        conditions: "在面積上均勻分佈",
+        conditions: "在面積上均勻分布",
         variables: {
             I: { meaning: "強度" },
             P: { meaning: "功率" },
@@ -471,9 +471,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.optics.lens": {
-        name: "薄透鏡方程",
+        name: "薄透鏡方程式",
         description: "薄透鏡的像距。",
-        conditions: "薄透鏡；傍軸近似",
+        conditions: "薄透鏡；近軸近似",
         variables: {
             f: { meaning: "焦距" },
             d: { meaning: "物距或像距" },
@@ -491,7 +491,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.mirror-focal": {
         name: "球面鏡焦距",
         description: "球面鏡的焦距。",
-        conditions: "傍軸球面鏡",
+        conditions: "近軸球面鏡",
         variables: {
             f: { meaning: "焦距" },
             R: { meaning: "曲率半徑" },
@@ -499,7 +499,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.optics.thin-film": {
         name: "薄膜干涉",
-        description: "薄膜中的相長干涉。",
+        description: "薄膜中的建設性干涉。",
         conditions: "垂直入射；m 為整數",
         variables: {
             n: { meaning: "折射率" },
@@ -509,33 +509,33 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.optics.grating": {
-        name: "衍射光柵",
+        name: "繞射光柵",
         description: "光柵的主極大。",
         conditions: "平面波；m 為整數",
         variables: {
             d: { meaning: "縫間距" },
-            θ: { meaning: "衍射角" },
+            θ: { meaning: "繞射角" },
             m: { meaning: "級次" },
             λ: { meaning: "波長" },
         },
     },
     "phys.optics.single-slit": {
-        name: "單縫極小",
-        description: "單縫衍射極小值的位置。",
-        conditions: "夫琅禾費衍射；m ≠ 0",
+        name: "單狹縫極小",
+        description: "單狹縫繞射極小值的位置。",
+        conditions: "夫朗和斐繞射；m ≠ 0",
         variables: {
-            a: { meaning: "縫寬" },
-            θ: { meaning: "衍射角" },
+            a: { meaning: "狹縫寬度" },
+            θ: { meaning: "繞射角" },
             m: { meaning: "級次" },
             λ: { meaning: "波長" },
         },
     },
     "phys.optics.rayleigh": {
-        name: "瑞利分辨極限",
-        description: "圓孔的角分辨極限。",
-        conditions: "受衍射限制",
+        name: "瑞利解析極限",
+        description: "圓孔的角解析極限。",
+        conditions: "受繞射限制",
         variables: {
-            θ: { meaning: "角分辨率" },
+            θ: { meaning: "角解析度" },
             λ: { meaning: "波長" },
             D: { meaning: "孔徑" },
         },
@@ -543,7 +543,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.brewster": {
         name: "布儒斯特角",
         description: "反射時完全偏振的角度。",
-        conditions: "兩種電介質",
+        conditions: "兩種介電質",
         variables: {
             θ: { meaning: "起偏角" },
             n: { meaning: "折射率" },
@@ -552,7 +552,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.lens-power": {
         name: "透鏡光焦度",
         description: "以屈光度表示的光焦度。",
-        conditions: "f 以米為單位",
+        conditions: "f 以公尺為單位",
         variables: {
             P: { meaning: "功率" },
             f: { meaning: "焦距" },
@@ -620,7 +620,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.em.lorentz": {
-        name: "洛倫茲力",
+        name: "勞倫茲力",
         description: "電荷在電磁場中受到的力。",
         conditions: "經典電動力學",
         variables: {
@@ -646,7 +646,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.em.faraday": {
         name: "法拉第定律",
         description: "磁通量變化產生的感應電動勢。",
-        conditions: "閉合導體回路",
+        conditions: "閉合導體迴路",
         variables: {
             ε: { meaning: "感應電動勢" },
             Φ: { meaning: "磁通量" },
@@ -665,11 +665,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.em.potential": {
-        name: "電勢",
-        description: "點電荷的電勢。",
+        name: "電位",
+        description: "點電荷的電位。",
         conditions: "點電荷；無窮遠處為零",
         variables: {
-            V: { meaning: "電勢" },
+            V: { meaning: "電位" },
             k: { meaning: "庫侖常數" },
             q: { meaning: "電荷" },
             r: { meaning: "距離" },
@@ -693,8 +693,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.em.flux": {
         name: "磁通量",
-        description: "穿過平面回路的磁通量。",
-        conditions: "平面回路上均勻的場",
+        description: "穿過平面迴路的磁通量。",
+        conditions: "平面迴路上均勻的場",
         variables: {
             Φ: { meaning: "磁通量" },
             B: { meaning: "磁場" },
@@ -703,12 +703,12 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.rel.lorentz-factor": {
-        name: "洛倫茲因子",
+        name: "勞倫茲因子",
         description: "時間與長度的縮放因子。",
         conditions: "v < c",
         variables: {
-            γ: { meaning: "洛倫茲因子" },
-            v: { meaning: "相對速率" },
+            γ: { meaning: "勞倫茲因子" },
+            v: { meaning: "相對速度" },
             c: { meaning: "光速" },
         },
     },
@@ -728,8 +728,8 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "沿被測長度方向運動",
         variables: {
             L: { meaning: "觀測長度" },
-            L_0: { meaning: "固有長度" },
-            v: { meaning: "相對速率" },
+            L_0: { meaning: "原長" },
+            v: { meaning: "相對速度" },
             c: { meaning: "光速" },
         },
     },
@@ -739,7 +739,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "相對觀察者運動的鐘",
         variables: {
             t: { meaning: "觀測時間" },
-            γ: { meaning: "洛倫茲因子" },
+            γ: { meaning: "勞倫茲因子" },
         },
     },
     "phys.rel.momentum": {
@@ -748,8 +748,8 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "v < c",
         variables: {
             p: { meaning: "動量" },
-            γ: { meaning: "洛倫茲因子" },
-            m: { meaning: "靜質量" },
+            γ: { meaning: "勞倫茲因子" },
+            m: { meaning: "靜止質量" },
             v: { meaning: "速度" },
         },
     },
@@ -785,9 +785,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.velocity-time": {
-        name: "勻加速運動的速度",
-        description: "恆定加速度下經過時間 t 後的速度。",
-        conditions: "恆定加速度；v_0 為初速度",
+        name: "等加速運動的速度",
+        description: "等加速度下經過時間 t 後的速度。",
+        conditions: "等加速度；v_0 為初速度",
         variables: {
             v: { meaning: "末速度" },
             a: { meaning: "加速度" },
@@ -795,9 +795,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.position-time": {
-        name: "勻加速運動的位置",
-        description: "恆定加速度下經過時間 t 的位移。",
-        conditions: "恆定加速度",
+        name: "等加速運動的位置",
+        description: "等加速度下經過時間 t 的位移。",
+        conditions: "等加速度",
         variables: {
             x: { meaning: "位置" },
             v: { meaning: "初速度" },
@@ -806,9 +806,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.velocity-squared": {
-        name: "速度-位移關系",
+        name: "速度-位移關係",
         description: "與時間無關的、經過一段位移後的速率。",
-        conditions: "恆定加速度",
+        conditions: "等加速度",
         variables: {
             v: { meaning: "末速度" },
             a: { meaning: "加速度" },
@@ -818,7 +818,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.kine.avg-speed": {
         name: "平均速率",
         description: "單位時間內通過的路程。",
-        conditions: "標量平均值；路徑長度為 d",
+        conditions: "純量平均值；路徑長度為 d",
         variables: {
             s: { meaning: "平均速率" },
             d: { meaning: "路程" },
@@ -881,7 +881,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.kine.projectile-x": {
         name: "拋體的水平位置",
         description: "拋體的水平位移。",
-        conditions: "水平方向速度恆定",
+        conditions: "水平方向速度固定",
         variables: {
             x: { meaning: "水平位置" },
             v: { meaning: "發射速率" },
@@ -890,11 +890,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.projectile-y": {
-        name: "拋體的豎直位置",
-        description: "拋體的豎直位移。",
+        name: "拋體的鉛直位置",
+        description: "拋體的鉛直位移。",
         conditions: "忽略空氣阻力",
         variables: {
-            y: { meaning: "豎直位置" },
+            y: { meaning: "鉛直位置" },
             v: { meaning: "發射速率" },
             t: { meaning: "時間" },
             θ: { meaning: "發射角" },
@@ -922,9 +922,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.rot-velocity": {
-        name: "勻角加速運動的角速度",
+        name: "等角加速運動的角速度",
         description: "經過時間 t 後的角速度。",
-        conditions: "恆定角加速度",
+        conditions: "等角加速度",
         variables: {
             ω: { meaning: "末角速度" },
             α: { meaning: "角加速度" },
@@ -932,9 +932,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.rot-angle": {
-        name: "勻角加速運動的角位置",
+        name: "等角加速運動的角位置",
         description: "經過時間 t 的角位移。",
-        conditions: "恆定角加速度",
+        conditions: "等角加速度",
         variables: {
             θ: { meaning: "角位移" },
             ω: { meaning: "初角速度" },
@@ -943,9 +943,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.kine.rot-velocity-squared": {
-        name: "角速度-角位移關系",
+        name: "角速度-角位移關係",
         description: "與時間無關的、轉過一定角度後的角速度。",
-        conditions: "恆定角加速度",
+        conditions: "等角加速度",
         variables: {
             ω: { meaning: "末角速度" },
             α: { meaning: "角加速度" },
@@ -965,7 +965,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.kine.instant-velocity": {
         name: "瞬時速度",
         description: "位置對時間的導數。",
-        conditions: "可導的位置函數",
+        conditions: "可微分的位置函數",
         variables: {
             v: { meaning: "瞬時速度" },
             x: { meaning: "位置" },
@@ -975,7 +975,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.kine.instant-acceleration": {
         name: "瞬時加速度",
         description: "速度對時間的導數。",
-        conditions: "可導的速度函數",
+        conditions: "可微分的速度函數",
         variables: {
             a: { meaning: "瞬時加速度" },
             v: { meaning: "速度" },
@@ -985,7 +985,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.kine.radial-accel": {
         name: "徑向加速度",
         description: "用角量表示的向心加速度。",
-        conditions: "勻速圓周運動",
+        conditions: "等速圓周運動",
         variables: {
             a: { meaning: "徑向加速度" },
             ω: { meaning: "角速度" },
@@ -994,7 +994,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.dyn.newton-first": {
         name: "牛頓第一定律",
-        description: "合外力為零時，物體保持靜止或勻速直線運動。",
+        description: "合外力為零時，物體保持靜止或等速直線運動。",
         conditions: "慣性參考系",
         variables: {
             F: { meaning: "力" },
@@ -1003,14 +1003,14 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.dyn.newton-third": {
         name: "牛頓第三定律",
         description: "作用力與反作用力大小相等、方向相反。",
-        conditions: "兩物體間的接觸或場相互作用",
+        conditions: "兩物體間的接觸或場交互作用",
         variables: {
             F: { meaning: "力" },
         },
     },
     "phys.dyn.net-force": {
         name: "合力",
-        description: "物體所受各力的矢量和。",
+        description: "物體所受各力的向量和。",
         conditions: "力的疊加",
         variables: {
             F: { meaning: "力的分量" },
@@ -1051,7 +1051,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.dyn.drag": {
         name: "二次阻力",
         description: "高雷諾數下的空氣阻力。",
-        conditions: "湍流；阻力係數恆定",
+        conditions: "湍流；阻力係數固定",
         variables: {
             F: { meaning: "阻力" },
             ρ: { meaning: "流體密度" },
@@ -1061,11 +1061,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.dyn.terminal-velocity": {
-        name: "收尾速度",
+        name: "終端速度",
         description: "阻力與重力平衡時的穩定下落速率。",
         conditions: "二次阻力；忽略浮力",
         variables: {
-            v: { meaning: "收尾速度" },
+            v: { meaning: "終端速度" },
             m: { meaning: "質量" },
             g: { meaning: "表面重力加速度" },
             ρ: { meaning: "流體密度" },
@@ -1137,7 +1137,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.dyn.angular-impulse": {
         name: "角衝量",
         description: "力矩在一段時間內引起的角動量變化。",
-        conditions: "固定軸；恆定力矩",
+        conditions: "固定軸；定力矩",
         variables: {
             L: { meaning: "角動量" },
             τ: { meaning: "力矩" },
@@ -1219,7 +1219,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.dyn.radius-gyration": {
         name: "回轉半徑",
-        description: "用特征半徑表示的轉動慣量。",
+        description: "用特徵半徑表示的轉動慣量。",
         conditions: "剛體",
         variables: {
             I: { meaning: "轉動慣量" },
@@ -1240,7 +1240,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.energy.efficiency": {
         name: "能量效率",
         description: "有用輸出功與輸入能量之比。",
-        conditions: "無源器件 0 ≤ η ≤ 1",
+        conditions: "被動元件 0 ≤ η ≤ 1",
         variables: {
             η: { meaning: "效率" },
             W: { meaning: "功或能量" },
@@ -1271,15 +1271,15 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "任意低於 c 的速率",
         variables: {
             K: { meaning: "動能" },
-            γ: { meaning: "洛倫茲因子" },
-            m: { meaning: "靜質量" },
+            γ: { meaning: "勞倫茲因子" },
+            m: { meaning: "靜止質量" },
             c: { meaning: "光速" },
         },
     },
     "phys.energy.rotational-work": {
         name: "轉動功",
         description: "力矩轉過一定角度所做的功。",
-        conditions: "恆定力矩；剛體",
+        conditions: "定力矩；剛體",
         variables: {
             W: { meaning: "功" },
             τ: { meaning: "力矩" },
@@ -1299,7 +1299,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.energy.escape-velocity": {
         name: "逃逸速度",
-        description: "逃逸引力場所需的最小速率。",
+        description: "逃逸重力場所需的最小速率。",
         conditions: "無大氣；從半徑 r 處發射",
         variables: {
             v: { meaning: "逃逸速率" },
@@ -1322,7 +1322,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.energy.density": {
         name: "能量密度",
         description: "單位體積儲存的能量。",
-        conditions: "均勻分佈",
+        conditions: "均勻分布",
         variables: {
             u: { meaning: "能量密度" },
             U: { meaning: "能量" },
@@ -1331,8 +1331,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.energy.watt-hour": {
         name: "電能",
-        description: "恆定功率在一段時間內提供的能量。",
-        conditions: "恆定功率",
+        description: "定功率在一段時間內提供的能量。",
+        conditions: "定功率",
         variables: {
             E: { meaning: "能量" },
             P: { meaning: "功率" },
@@ -1361,7 +1361,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.energy.power-instant": {
         name: "瞬時功率",
         description: "以導數表示的做功速率。",
-        conditions: "可導的功函數",
+        conditions: "可微分的功函數",
         variables: {
             P: { meaning: "功率" },
             W: { meaning: "功" },
@@ -1408,7 +1408,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.momentum.inelastic": {
         name: "完全非彈性碰撞",
         description: "完全非彈性碰撞後的共同速度。",
-        conditions: "兩物體粘在一起",
+        conditions: "兩物體黏在一起",
         variables: {
             v: { meaning: "速度" },
             m: { meaning: "質量" },
@@ -1433,7 +1433,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.momentum.rocket": {
-        name: "火箭方程",
+        name: "火箭方程式",
         description: "由動量守恆得到的火箭運動。",
         conditions: "無外力；理想排氣",
         variables: {
@@ -1449,7 +1449,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "質點相對於選定原點",
         variables: {
             L: { meaning: "角動量" },
-            r: { meaning: "位置矢量" },
+            r: { meaning: "位置向量" },
             p: { meaning: "動量" },
         },
     },
@@ -1467,7 +1467,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.momentum.impact-force": {
         name: "平均衝擊力",
         description: "動量變化過程中的平均力。",
-        conditions: "短相互作用近似",
+        conditions: "短交互作用近似",
         variables: {
             F: { meaning: "平均力" },
             p: { meaning: "動量" },
@@ -1485,18 +1485,18 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.momentum.relativistic-energy": {
-        name: "相對論能量-動量關系",
-        description: "由動量和靜質量求總能量。",
+        name: "相對論能量-動量關係",
+        description: "由動量和靜止質量求總能量。",
         conditions: "狹義相對論",
         variables: {
             E: { meaning: "總能量" },
             p: { meaning: "動量" },
-            m: { meaning: "靜質量" },
+            m: { meaning: "靜止質量" },
             c: { meaning: "光速" },
         },
     },
     "phys.grav.field": {
-        name: "引力場強度",
+        name: "重力場強度",
         description: "球形質量產生的場。",
         conditions: "球對稱天體外部",
         variables: {
@@ -1507,9 +1507,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.grav.kepler-third": {
-        name: "開普勒第三定律",
-        description: "軌道週期與半長軸的關系。",
-        conditions: "二體軌道；M 佔主導",
+        name: "克卜勒第三定律",
+        description: "軌道週期與半長軸的關係。",
+        conditions: "二體軌道；M 占主導",
         variables: {
             T: { meaning: "軌道週期" },
             G: { meaning: "重力常數" },
@@ -1518,7 +1518,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.grav.kepler-second": {
-        name: "開普勒第二定律",
+        name: "克卜勒第二定律",
         description: "面積速度為常數。",
         conditions: "中心力；角動量守恆",
         variables: {
@@ -1553,7 +1553,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.grav.vis-viva": {
         name: "活力公式",
         description: "橢圓軌道上半徑 r 處的軌道速率。",
-        conditions: "二體開普勒軌道",
+        conditions: "二體克卜勒軌道",
         variables: {
             v: { meaning: "軌道速率" },
             G: { meaning: "重力常數" },
@@ -1575,11 +1575,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.grav.potential": {
-        name: "引力勢",
+        name: "重力位",
         description: "單位質量的勢。",
         conditions: "無窮遠處為零",
         variables: {
-            φ: { meaning: "電勢" },
+            φ: { meaning: "重力位" },
             G: { meaning: "重力常數" },
             M: { meaning: "源質量" },
             r: { meaning: "距離" },
@@ -1666,21 +1666,21 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.fluids.pressure": {
-        name: "壓強",
+        name: "壓力",
         description: "單位面積上的法向力。",
         conditions: "力垂直於表面",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             F: { meaning: "正向力" },
             A: { meaning: "面積" },
         },
     },
     "phys.fluids.hydrostatic": {
-        name: "流體靜壓強",
-        description: "靜止流體中某深度處的壓強。",
+        name: "流體靜壓力",
+        description: "靜止流體中某深度處的壓力。",
         conditions: "靜止不可壓縮流體",
         variables: {
-            P: { meaning: "絕對壓強" },
+            P: { meaning: "絕對壓力" },
             ρ: { meaning: "流體密度" },
             g: { meaning: "表面重力加速度" },
             h: { meaning: "深度" },
@@ -1688,7 +1688,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.fluids.gauge": {
         name: "表壓",
-        description: "深度 h 處高於大氣壓的壓強。",
+        description: "深度 h 處高於大氣壓的壓力。",
         conditions: "靜止不可壓縮流體",
         variables: {
             P: { meaning: "表壓" },
@@ -1709,20 +1709,20 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.fluids.continuity": {
-        name: "連續性方程",
+        name: "連續性方程式",
         description: "不可壓縮流動的質量守恆。",
-        conditions: "定常不可壓縮流動",
+        conditions: "穩定不可壓縮流動",
         variables: {
             A: { meaning: "橫截面積" },
             v: { meaning: "流速" },
         },
     },
     "phys.fluids.bernoulli": {
-        name: "伯努利方程",
+        name: "伯努利方程式",
         description: "沿流線的能量守恆。",
-        conditions: "定常、無黏、不可壓縮流動",
+        conditions: "穩定、無黏、不可壓縮流動",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             ρ: { meaning: "流體密度" },
             v: { meaning: "流速" },
             g: { meaning: "表面重力加速度" },
@@ -1730,7 +1730,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.fluids.torricelli": {
-        name: "託里拆利定律",
+        name: "托里拆利定律",
         description: "小孔出流速率。",
         conditions: "理想流體；大容器",
         variables: {
@@ -1742,17 +1742,17 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.fluids.poiseuille": {
         name: "泊肅葉流動",
         description: "通過圓柱形管的體積流量。",
-        conditions: "層流、定常的牛頓流體",
+        conditions: "層流、穩定的牛頓流體",
         variables: {
             Q: { meaning: "體積流量" },
             r: { meaning: "管道半徑" },
-            P: { meaning: "壓強差" },
+            P: { meaning: "壓力差" },
             η: { meaning: "動力黏度" },
             L: { meaning: "管長" },
         },
     },
     "phys.fluids.viscous-drag": {
-        name: "斯託克斯阻力",
+        name: "斯托克斯阻力",
         description: "小球所受的黏性阻力。",
         conditions: "低雷諾數；光滑球體",
         variables: {
@@ -1770,16 +1770,16 @@ const formulas: Record<string, FormulaOverlay> = {
             Re: { meaning: "雷諾數" },
             ρ: { meaning: "流體密度" },
             v: { meaning: "流速" },
-            d: { meaning: "特征長度" },
+            d: { meaning: "特徵長度" },
             η: { meaning: "動力黏度" },
         },
     },
     "phys.fluids.surface-tension-pressure": {
-        name: "拉普拉斯壓強",
-        description: "球形界面兩側的壓強差。",
+        name: "拉普拉斯壓力",
+        description: "球形界面兩側的壓力差。",
         conditions: "空氣中的球形液滴或氣泡",
         variables: {
-            P: { meaning: "壓強差" },
+            P: { meaning: "壓力差" },
             γ: { meaning: "表面張力" },
             r: { meaning: "半徑" },
         },
@@ -1800,7 +1800,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.fluids.flow-rate": {
         name: "體積流量",
         description: "單位時間內通過某一截面的體積。",
-        conditions: "均勻速度分佈",
+        conditions: "均勻速度分布",
         variables: {
             Q: { meaning: "體積流量" },
             A: { meaning: "橫截面積" },
@@ -1810,7 +1810,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.fluids.mass-flow": {
         name: "質量流量",
         description: "單位時間內通過某一截面的質量。",
-        conditions: "均勻速度分佈",
+        conditions: "均勻速度分布",
         variables: {
             m: { meaning: "質量流量" },
             ρ: { meaning: "流體密度" },
@@ -1829,36 +1829,36 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.fluids.speed-sound-fluid": {
         name: "流體中的聲速",
-        description: "由體積模量求聲速。",
+        description: "由體積模數求聲速。",
         conditions: "可壓縮波；絕熱過程",
         variables: {
             c: { meaning: "聲速" },
-            B: { meaning: "體積模量" },
+            B: { meaning: "體積模數" },
             ρ: { meaning: "密度" },
         },
     },
     "phys.fluids.bulk-modulus": {
-        name: "體積模量",
+        name: "體積模數",
         description: "對均勻壓縮的抵抗能力。",
         conditions: "小幅等溫或絕熱壓縮",
         variables: {
-            B: { meaning: "體積模量" },
+            B: { meaning: "體積模數" },
             V: { meaning: "體積" },
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
         },
     },
     "phys.fluids.compressibility": {
         name: "壓縮率",
-        description: "體積模量的倒數。",
+        description: "體積模數的倒數。",
         conditions: "均勻材料",
         variables: {
             κ: { meaning: "壓縮率" },
-            B: { meaning: "體積模量" },
+            B: { meaning: "體積模數" },
         },
     },
     "phys.fluids.hydraulic-press": {
         name: "液壓機",
-        description: "連通活塞間的壓強相等。",
+        description: "連通活塞間的壓力相等。",
         conditions: "不可壓縮流體；平衡",
         variables: {
             F: { meaning: "力" },
@@ -1877,7 +1877,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.fluids.settling": {
         name: "沉降速度",
         description: "小球的收尾下落速率。",
-        conditions: "斯託克斯區；低雷諾數",
+        conditions: "斯托克斯區；低雷諾數",
         variables: {
             v: { meaning: "沉降速率" },
             r: { meaning: "顆粒半徑" },
@@ -1887,11 +1887,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.fluids.pressure-gradient": {
-        name: "流體中的壓強梯度",
-        description: "靜止流體中壓強隨高度的變化。",
+        name: "流體中的壓力梯度",
+        description: "靜止流體中壓力隨高度的變化。",
         conditions: "靜止不可壓縮流體",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             z: { meaning: "高度" },
             ρ: { meaning: "流體密度" },
             g: { meaning: "表面重力加速度" },
@@ -1904,7 +1904,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "功率" },
             Q: { meaning: "體積流量" },
-            p: { meaning: "壓強差" },
+            p: { meaning: "壓力差" },
         },
     },
     "phys.fluids.lift": {
@@ -1925,7 +1925,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "恆壓",
         variables: {
             W: { meaning: "功" },
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積變化" },
         },
     },
@@ -1942,10 +1942,10 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.molar-heat": {
         name: "莫耳熱量",
         description: "氣體溫度變化所需的熱量。",
-        conditions: "理想氣體；莫耳熱容恆定",
+        conditions: "理想氣體；莫耳熱容固定",
         variables: {
             Q: { meaning: "熱量" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             C: { meaning: "莫耳熱容" },
             T: { meaning: "溫度" },
         },
@@ -1956,13 +1956,13 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "單原子理想氣體",
         variables: {
             U: { meaning: "內能" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
         },
     },
     "phys.thermo.mayer": {
-        name: "邁耶關系",
+        name: "邁耶關係",
         description: "理想氣體莫耳熱容之差。",
         conditions: "理想氣體",
         variables: {
@@ -1984,7 +1984,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.efficiency-real": {
         name: "熱機效率",
         description: "輸出功與輸入熱量之比。",
-        conditions: "循環發動機",
+        conditions: "循環引擎",
         variables: {
             η: { meaning: "效率" },
             W: { meaning: "輸出功" },
@@ -1993,8 +1993,8 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.thermo.cop-fridge": {
         name: "性能係數",
-        description: "單位功提供的制冷量。",
-        conditions: "制冷循環",
+        description: "單位功提供的製冷量。",
+        conditions: "製冷循環",
         variables: {
             COP: { meaning: "性能係數" },
             Q_C: { meaning: "移走的熱量" },
@@ -2002,8 +2002,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.thermo.carnot-cop": {
-        name: "卡諾制冷機制冷係數",
-        description: "制冷機的最大性能。",
+        name: "卡諾製冷機製冷係數",
+        description: "製冷機的最大性能。",
         conditions: "可逆循環",
         variables: {
             COP: { meaning: "性能係數" },
@@ -2012,9 +2012,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.thermo.otto": {
-        name: "奧託循環效率",
-        description: "理想奧託發動機的效率。",
-        conditions: "理想氣體；可逆奧託循環",
+        name: "奧托循環效率",
+        description: "理想奧托引擎的效率。",
+        conditions: "理想氣體；可逆奧托循環",
         variables: {
             η: { meaning: "效率" },
             r: { meaning: "壓縮比" },
@@ -2024,7 +2024,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.clausius": {
         name: "克勞修斯不等式",
         description: "循環過程的熵界。",
-        conditions: "任意循環過程；T 為開爾文溫度",
+        conditions: "任意循環過程；T 為克耳文溫度",
         variables: {
             Q: { meaning: "傳熱量" },
             T: { meaning: "熱源溫度" },
@@ -2064,7 +2064,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.avg-speed": {
         name: "分子平均速率",
         description: "氣體分子的平均速率。",
-        conditions: "理想氣體；麥克斯韋分佈",
+        conditions: "理想氣體；馬克士威分布",
         variables: {
             v: { meaning: "平均速率" },
             R: { meaning: "氣體常數" },
@@ -2075,7 +2075,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.thermo.thermal-conductivity": {
         name: "熱傳導",
         description: "通過平板傳導的熱量。",
-        conditions: "穩態；熱導率恆定",
+        conditions: "穩態；熱導率固定",
         variables: {
             Q: { meaning: "熱量" },
             k: { meaning: "熱導率" },
@@ -2092,19 +2092,19 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "淨功率" },
             ε: { meaning: "發射率" },
-            σ: { meaning: "斯特藩-波茲曼常數" },
+            σ: { meaning: "史蒂芬-波茲曼常數" },
             A: { meaning: "表面積" },
             T: { meaning: "物體溫度" },
         },
     },
     "phys.thermo.relative-humidity": {
         name: "相對濕度",
-        description: "蒸氣壓相對於飽和壓強。",
+        description: "蒸氣壓相對於飽和蒸氣壓。",
         conditions: "空氣與水蒸氣的理想混合物",
         variables: {
             φ: { meaning: "相對濕度" },
             P_v: { meaning: "蒸氣壓" },
-            P_s: { meaning: "飽和壓強" },
+            P_s: { meaning: "飽和蒸氣壓" },
         },
     },
     "phys.thermo.enthalpy": {
@@ -2114,14 +2114,14 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             H: { meaning: "焓" },
             U: { meaning: "內能" },
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積" },
         },
     },
     "phys.thermo.helmholtz": {
         name: "亥姆霍茲自由能",
         description: "恆溫恆容下的自由能。",
-        conditions: "T 與 V 恆定",
+        conditions: "T 與 V 固定",
         variables: {
             A: { meaning: "亥姆霍茲自由能" },
             U: { meaning: "內能" },
@@ -2130,51 +2130,51 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.thermo.compressibility-factor": {
-        name: "壓縮因子",
+        name: "壓縮因數",
         description: "對理想氣體行為的偏離。",
         conditions: "真實氣體；理想氣體 Z = 1",
         variables: {
-            Z: { meaning: "壓縮因子" },
-            P: { meaning: "壓強" },
+            Z: { meaning: "壓縮因數" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積" },
-            n: { meaning: "物質的量" },
+            n: { meaning: "莫耳數" },
             R: { meaning: "氣體常數" },
             T: { meaning: "溫度" },
         },
     },
     "phys.thermo.boyle": {
-        name: "玻意耳定律",
-        description: "恆溫下壓強與體積的乘積。",
-        conditions: "氣體量固定；T 恆定",
+        name: "波以耳定律",
+        description: "恆溫下壓力與體積的乘積。",
+        conditions: "氣體量固定；T 固定",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積" },
         },
     },
     "phys.thermo.charles": {
         name: "查理定律",
         description: "恆壓時體積與溫度成正比。",
-        conditions: "氣體量固定；P 恆定；T 為開爾文溫度",
+        conditions: "氣體量固定；P 固定；T 為克耳文溫度",
         variables: {
             V: { meaning: "體積" },
             T: { meaning: "溫度" },
         },
     },
     "phys.thermo.gay-lussac": {
-        name: "蓋-呂薩克定律",
-        description: "恆容時壓強與溫度成正比。",
-        conditions: "氣體量固定；V 恆定；T 為開爾文溫度",
+        name: "給呂薩克定律",
+        description: "恆容時壓力與溫度成正比。",
+        conditions: "氣體量固定；V 固定；T 為克耳文溫度",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             T: { meaning: "溫度" },
         },
     },
     "phys.thermo.combined": {
         name: "聯合氣體定律",
-        description: "壓強、體積與溫度之間的關系。",
-        conditions: "氣體量固定；T 為開爾文溫度",
+        description: "壓力、體積與溫度之間的關係。",
+        conditions: "氣體量固定；T 為克耳文溫度",
         variables: {
-            P: { meaning: "壓強" },
+            P: { meaning: "壓力" },
             V: { meaning: "體積" },
             T: { meaning: "溫度" },
         },
@@ -2201,8 +2201,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.oscillator-energy": {
-        name: "簡諧振子的能量",
-        description: "簡諧振子的總能量。",
+        name: "簡共振子的能量",
+        description: "簡共振子的總能量。",
         conditions: "理想無阻尼振子",
         variables: {
             E: { meaning: "能量" },
@@ -2303,8 +2303,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.wave-equation": {
-        name: "波動方程",
-        description: "波的線性偏微分方程。",
+        name: "波動方程式",
+        description: "波的線性偏微分方程式。",
         conditions: "線性均勻介質",
         variables: {
             y: { meaning: "位移" },
@@ -2327,8 +2327,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.oscillator-position": {
-        name: "簡諧振子的位置",
-        description: "簡諧振子的位置。",
+        name: "簡共振子的位置",
+        description: "簡共振子的位置。",
         conditions: "無阻尼簡諧運動",
         variables: {
             x: { meaning: "位置" },
@@ -2339,8 +2339,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.oscillator-velocity": {
-        name: "簡諧振子的速度",
-        description: "簡諧振子的速度。",
+        name: "簡共振子的速度",
+        description: "簡共振子的速度。",
         conditions: "無阻尼簡諧運動",
         variables: {
             v: { meaning: "速度" },
@@ -2351,8 +2351,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.waves.oscillator-accel": {
-        name: "簡諧振子的加速度",
-        description: "簡諧振子的加速度。",
+        name: "簡共振子的加速度",
+        description: "簡共振子的加速度。",
         conditions: "無阻尼簡諧運動",
         variables: {
             a: { meaning: "加速度" },
@@ -2384,7 +2384,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.waves.intensity-sphere": {
         name: "點源的強度",
-        description: "在球面上分佈的強度。",
+        description: "在球面上分布的強度。",
         conditions: "各向同性源；無吸收",
         variables: {
             I: { meaning: "強度" },
@@ -2414,7 +2414,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.sound.doppler-source": {
-        name: "多普勒頻移：運動聲源",
+        name: "都卜勒頻移：運動聲源",
         description: "聲源接近靜止觀察者時的觀測頻率。",
         conditions: "觀察者靜止；聲源朝向觀察者運動",
         variables: {
@@ -2425,7 +2425,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.sound.doppler-observer": {
-        name: "多普勒頻移：運動觀察者",
+        name: "都卜勒頻移：運動觀察者",
         description: "觀察者接近靜止聲源時的觀測頻率。",
         conditions: "聲源靜止；觀察者朝向聲源運動",
         variables: {
@@ -2465,7 +2465,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.sound.mach-angle": {
         name: "馬赫錐角",
         description: "馬赫錐的半頂角。",
-        conditions: "超聲速源；M > 1",
+        conditions: "超音速源；M > 1",
         variables: {
             θ: { meaning: "馬赫角" },
             M: { meaning: "馬赫數" },
@@ -2473,10 +2473,10 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.sound.pressure-amplitude": {
         name: "聲壓振幅",
-        description: "聲波的峰值壓強變化。",
+        description: "聲波的峰值壓力變化。",
         conditions: "平面簡諧波",
         variables: {
-            P: { meaning: "壓強振幅" },
+            P: { meaning: "壓力振幅" },
             ρ: { meaning: "介質密度" },
             v: { meaning: "聲速" },
             ω: { meaning: "角頻率" },
@@ -2489,7 +2489,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "平面簡諧波",
         variables: {
             I: { meaning: "強度" },
-            P: { meaning: "壓強振幅" },
+            P: { meaning: "壓力振幅" },
             ρ: { meaning: "介質密度" },
             v: { meaning: "聲速" },
         },
@@ -2500,17 +2500,17 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "細桿；縱波",
         variables: {
             v: { meaning: "聲速" },
-            E: { meaning: "楊氏模量" },
+            E: { meaning: "楊氏模數" },
             ρ: { meaning: "密度" },
         },
     },
     "phys.sound.speed-liquid": {
         name: "液體中的聲速",
-        description: "由體積模量求聲速。",
+        description: "由體積模數求聲速。",
         conditions: "液體；絕熱壓縮",
         variables: {
             v: { meaning: "聲速" },
-            K: { meaning: "體積模量" },
+            K: { meaning: "體積模數" },
             ρ: { meaning: "密度" },
         },
     },
@@ -2539,10 +2539,10 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.sound.pressure-level": {
         name: "聲壓級",
         description: "兩個聲壓振幅之間的分貝差。",
-        conditions: "壓強比；P > 0",
+        conditions: "壓力比；P > 0",
         variables: {
             L: { meaning: "聲級差" },
-            P: { meaning: "壓強振幅" },
+            P: { meaning: "壓力振幅" },
         },
     },
     "phys.optics.refractive-index": {
@@ -2565,9 +2565,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.optics.lens-maker": {
-        name: "透鏡制作者公式",
+        name: "造鏡者公式",
         description: "由表面曲率求焦距。",
-        conditions: "空氣中的薄透鏡；傍軸光線",
+        conditions: "空氣中的薄透鏡；近軸光線",
         variables: {
             f: { meaning: "焦距" },
             n: { meaning: "透鏡折射率" },
@@ -2605,11 +2605,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.optics.abbe": {
-        name: "阿貝分辨極限",
+        name: "阿貝解析極限",
         description: "顯微鏡下可分辨的最小細節。",
-        conditions: "非相干照明；衍射極限",
+        conditions: "非相干照明；繞射極限",
         variables: {
-            d: { meaning: "分辨率" },
+            d: { meaning: "解析度" },
             λ: { meaning: "波長" },
             NA: { meaning: "數值孔徑" },
         },
@@ -2617,7 +2617,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.lens-combination": {
         name: "緊貼的薄透鏡",
         description: "兩個透鏡的組合焦距。",
-        conditions: "透鏡緊貼；傍軸",
+        conditions: "透鏡緊貼；近軸",
         variables: {
             f: { meaning: "焦距" },
         },
@@ -2646,14 +2646,14 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.optics.photoelectric": {
-        name: "光電方程",
+        name: "光電方程式",
         description: "光電子的最大動能。",
         conditions: "單光子吸收；金屬表面",
         variables: {
             K: { meaning: "最大動能" },
             h: { meaning: "普朗克常數" },
             f: { meaning: "頻率" },
-            φ: { meaning: "逸出功" },
+            φ: { meaning: "功函數" },
         },
     },
     "phys.optics.threshold": {
@@ -2662,20 +2662,20 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "光電效應",
         variables: {
             f: { meaning: "截止頻率" },
-            φ: { meaning: "逸出功" },
+            φ: { meaning: "功函數" },
             h: { meaning: "普朗克常數" },
         },
     },
     "phys.optics.stopping-potential": {
-        name: "遏止電壓",
-        description: "使光電子停止的遏止電壓。",
+        name: "遏止電位",
+        description: "使光電子停止的遏止電位。",
         conditions: "光電效應；無空間電荷",
         variables: {
             e: { meaning: "基本電荷" },
-            V: { meaning: "遏止電壓" },
+            V: { meaning: "遏止電位" },
             h: { meaning: "普朗克常數" },
             f: { meaning: "頻率" },
-            φ: { meaning: "逸出功" },
+            φ: { meaning: "功函數" },
         },
     },
     "phys.optics.beer-lambert": {
@@ -2703,7 +2703,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.numerical-aperture": {
         name: "數值孔徑",
         description: "透鏡的聚光能力。",
-        conditions: "傍軸光錐",
+        conditions: "近軸光錐",
         variables: {
             NA: { meaning: "數值孔徑" },
             n: { meaning: "介質折射率" },
@@ -2721,7 +2721,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.optics.prism-deviation": {
         name: "薄稜鏡偏向",
         description: "薄稜鏡的偏向角。",
-        conditions: "小頂角；傍軸",
+        conditions: "小頂角；近軸",
         variables: {
             δ: { meaning: "偏向角" },
             n: { meaning: "稜鏡折射率" },
@@ -2730,7 +2730,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.optics.etalon": {
         name: "法布里-珀羅條件",
-        description: "平行平面板中的相長干涉。",
+        description: "平行平面板中的建設性干涉。",
         conditions: "多次反射；m 為整數",
         variables: {
             n: { meaning: "折射率" },
@@ -2747,7 +2747,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             R: { meaning: "分辨本領" },
             λ: { meaning: "波長" },
-            m: { meaning: "衍射級次" },
+            m: { meaning: "繞射級次" },
             N: { meaning: "縫數" },
         },
     },
@@ -2786,7 +2786,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "平行板；均勻區域",
         variables: {
             E: { meaning: "電場" },
-            V: { meaning: "電勢差" },
+            V: { meaning: "電位差" },
             d: { meaning: "板間距" },
         },
     },
@@ -2879,7 +2879,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.elec.charge-density": {
         name: "體電荷密度",
         description: "單位體積的電荷。",
-        conditions: "均勻分佈",
+        conditions: "均勻分布",
         variables: {
             ρ: { meaning: "電荷密度" },
             Q: { meaning: "電荷" },
@@ -2889,7 +2889,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.elec.surface-density": {
         name: "面電荷密度",
         description: "單位面積的電荷。",
-        conditions: "均勻分佈",
+        conditions: "均勻分布",
         variables: {
             σ: { meaning: "面電荷密度" },
             Q: { meaning: "電荷" },
@@ -2899,7 +2899,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.elec.line-density": {
         name: "線電荷密度",
         description: "單位長度的電荷。",
-        conditions: "均勻分佈",
+        conditions: "均勻分布",
         variables: {
             λ: { meaning: "線電荷密度" },
             Q: { meaning: "電荷" },
@@ -2920,7 +2920,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.elec.dielectric": {
         name: "含介質的電容",
         description: "按介電常數縮放的電容。",
-        conditions: "線性電介質；C_0 為真空值",
+        conditions: "線性介電質；C_0 為真空值",
         variables: {
             C: { meaning: "電容" },
             κ: { meaning: "介電常數" },
@@ -2978,7 +2978,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.elec.rc-time": {
         name: "RC 時間常數",
-        description: "RC 電路的特征時間。",
+        description: "RC 電路的特徵時間。",
         conditions: "線性電阻與電容",
         variables: {
             τ: { meaning: "時間常數" },
@@ -3023,7 +3023,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.mag.loop-center": {
         name: "圓環中心的磁場",
         description: "電流環中心的磁場。",
-        conditions: "圓環；恆定電流",
+        conditions: "圓環；固定電流",
         variables: {
             B: { meaning: "磁場" },
             μ: { meaning: "真空磁導率" },
@@ -3055,18 +3055,18 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.mag.hall": {
         name: "霍爾電壓",
         description: "載流板中的橫向電壓。",
-        conditions: "單一載流子類型；薄板",
+        conditions: "單一載子類型；薄板",
         variables: {
             V: { meaning: "霍爾電壓" },
             I: { meaning: "電流" },
             B: { meaning: "磁場" },
-            n: { meaning: "載流子密度" },
+            n: { meaning: "載子密度" },
             e: { meaning: "基本電荷" },
             d: { meaning: "厚度" },
         },
     },
     "phys.mag.cyclotron-radius": {
-        name: "回旋半徑",
+        name: "迴旋半徑",
         description: "帶電粒子軌道的半徑。",
         conditions: "速度垂直於 B",
         variables: {
@@ -3078,8 +3078,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.mag.cyclotron-frequency": {
-        name: "回旋頻率",
-        description: "磁場中的回旋頻率。",
+        name: "迴旋頻率",
+        description: "磁場中的迴旋頻率。",
         conditions: "非相對論；垂直運動",
         variables: {
             f: { meaning: "頻率" },
@@ -3103,7 +3103,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.mag.ampere": {
         name: "安培定律",
         description: "B 沿閉合路徑的環量。",
-        conditions: "恆定電流；靜磁學",
+        conditions: "固定電流；靜磁學",
         variables: {
             B: { meaning: "磁場" },
             l: { meaning: "路徑元" },
@@ -3154,7 +3154,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.circ.resistivity": {
         name: "由電阻率求電阻",
         description: "均勻導體的電阻。",
-        conditions: "均勻材料；溫度恆定",
+        conditions: "均勻材料；溫度固定",
         variables: {
             R: { meaning: "電阻" },
             ρ: { meaning: "電阻率" },
@@ -3193,7 +3193,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.circ.kirchhoff-current": {
-        name: "基爾霍夫電流定律",
+        name: "克希荷夫電流定律",
         description: "節點處的電荷守恆。",
         conditions: "穩態節點",
         variables: {
@@ -3201,11 +3201,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.circ.kirchhoff-voltage": {
-        name: "基爾霍夫電壓定律",
-        description: "沿閉合回路的電勢變化為零。",
-        conditions: "閉合回路；靜電場",
+        name: "克希荷夫電壓定律",
+        description: "沿閉合迴路的電位變化為零。",
+        conditions: "閉合迴路；靜電場",
         variables: {
-            V: { meaning: "電勢差" },
+            V: { meaning: "電位差" },
         },
     },
     "phys.circ.divider-voltage": {
@@ -3228,7 +3228,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.circ.rl-time": {
         name: "RL 時間常數",
-        description: "RL 電路的特征時間。",
+        description: "RL 電路的特徵時間。",
         conditions: "線性電感與電阻",
         variables: {
             τ: { meaning: "時間常數" },
@@ -3249,11 +3249,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.circ.rlc-resonance": {
-        name: "RLC 諧振頻率",
+        name: "RLC 共振頻率",
         description: "阻抗最小時的頻率。",
         conditions: "串聯 RLC 電路",
         variables: {
-            f: { meaning: "諧振頻率" },
+            f: { meaning: "共振頻率" },
             L: { meaning: "電感" },
             C: { meaning: "電容" },
         },
@@ -3309,7 +3309,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.circ.q-factor": {
         name: "品質因數",
-        description: "RLC 諧振的尖銳程度。",
+        description: "RLC 共振的尖銳程度。",
         conditions: "串聯 RLC 電路",
         variables: {
             Q: { meaning: "品質因數" },
@@ -3320,7 +3320,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.emc.displacement-current": {
         name: "位移電流",
-        description: "麥克斯韋對安培定律的補充。",
+        description: "馬克士威對安培定律的補充。",
         conditions: "真空；變化的電通量",
         variables: {
             I: { meaning: "位移電流" },
@@ -3330,7 +3330,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.emc.maxwell-ampere": {
-        name: "安培-麥克斯韋定律",
+        name: "安培-馬克士威定律",
         description: "由電流和變化磁通量決定的 B 的環量。",
         conditions: "真空；閉合路徑",
         variables: {
@@ -3356,7 +3356,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.emc.gauss-magnetic": {
         name: "磁場的高斯定律",
-        description: "不存在磁單極子。",
+        description: "不存在磁單極。",
         conditions: "閉合曲面",
         variables: {
             B: { meaning: "磁場" },
@@ -3406,34 +3406,34 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.emc.poynting": {
-        name: "坡印廷矢量",
+        name: "坡印廷向量",
         description: "電磁場的能流。",
         conditions: "真空；瞬時場",
         variables: {
-            S: { meaning: "坡印廷矢量" },
+            S: { meaning: "坡印廷向量" },
             μ: { meaning: "真空磁導率" },
             E: { meaning: "電場" },
             B: { meaning: "磁場" },
         },
     },
     "phys.emc.radiation-pressure": {
-        name: "輻射壓強",
-        description: "被吸收的光所施加的壓強。",
+        name: "輻射壓",
+        description: "被吸收的光所施加的壓力。",
         conditions: "完全吸收；垂直入射",
         variables: {
-            P: { meaning: "輻射壓強" },
+            P: { meaning: "輻射壓" },
             I: { meaning: "強度" },
             c: { meaning: "光速" },
         },
     },
     "phys.rel.proper-time": {
-        name: "固有時",
+        name: "原時",
         description: "與事件同行運動的鐘所測得的時間。",
         conditions: "慣性參考系",
         variables: {
-            τ: { meaning: "固有時" },
-            t: { meaning: "坐標時" },
-            γ: { meaning: "洛倫茲因子" },
+            τ: { meaning: "原時" },
+            t: { meaning: "座標時" },
+            γ: { meaning: "勞倫茲因子" },
         },
     },
     "phys.rel.relativistic-energy": {
@@ -3442,25 +3442,25 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "自由粒子；狹義相對論",
         variables: {
             E: { meaning: "總能量" },
-            γ: { meaning: "洛倫茲因子" },
-            m: { meaning: "靜質量" },
+            γ: { meaning: "勞倫茲因子" },
+            m: { meaning: "靜止質量" },
             c: { meaning: "光速" },
         },
     },
     "phys.rel.doppler": {
-        name: "相對論多普勒效應",
+        name: "相對論都卜勒效應",
         description: "相對運動引起的頻率偏移。",
         conditions: "光源遠離；真空中的光",
         variables: {
             f: { meaning: "觀測頻率" },
-            v: { meaning: "相對速率" },
+            v: { meaning: "相對速度" },
             c: { meaning: "光速" },
         },
     },
     "phys.rel.redshift": {
         name: "紅移",
         description: "相對波長偏移。",
-        conditions: "宇宙學紅移或多普勒頻移",
+        conditions: "宇宙學紅移或都卜勒頻移",
         variables: {
             z: { meaning: "紅移" },
             λ: { meaning: "波長" },
@@ -3480,7 +3480,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.rel.relativistic-mass": {
         name: "相對論質量",
         description: "運動物體的慣性。",
-        conditions: "v < c；m_0 為靜質量",
+        conditions: "v < c；m_0 為靜止質量",
         variables: {
             m: { meaning: "相對論質量" },
             v: { meaning: "速度" },
@@ -3490,45 +3490,45 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.rel.simultaneity": {
         name: "同時性的相對性",
         description: "運動參考系中事件之間的時間差。",
-        conditions: "洛倫茲變換；慣性參考系",
+        conditions: "勞倫茲變換；慣性參考系",
         variables: {
             t: { meaning: "時間差" },
-            γ: { meaning: "洛倫茲因子" },
+            γ: { meaning: "勞倫茲因子" },
             v: { meaning: "參考系速率" },
             x: { meaning: "空間間隔" },
             c: { meaning: "光速" },
         },
     },
     "phys.rel.lorentz-x": {
-        name: "位置的洛倫茲變換",
+        name: "位置的勞倫茲變換",
         description: "加速參考系中的位置。",
         conditions: "沿 x 方向加速；慣性參考系",
         variables: {
             x: { meaning: "位置" },
-            γ: { meaning: "洛倫茲因子" },
+            γ: { meaning: "勞倫茲因子" },
             v: { meaning: "參考系速率" },
             t: { meaning: "時間" },
         },
     },
     "phys.rel.lorentz-t": {
-        name: "時間的洛倫茲變換",
+        name: "時間的勞倫茲變換",
         description: "加速參考系中的時間。",
         conditions: "沿 x 方向加速；慣性參考系",
         variables: {
             t: { meaning: "時間" },
-            γ: { meaning: "洛倫茲因子" },
+            γ: { meaning: "勞倫茲因子" },
             v: { meaning: "參考系速率" },
             x: { meaning: "位置" },
             c: { meaning: "光速" },
         },
     },
     "phys.rel.gravitational-redshift": {
-        name: "引力紅移",
-        description: "引力場中的頻率偏移。",
+        name: "重力紅移",
+        description: "重力場中的頻率偏移。",
         conditions: "弱場；小高度",
         variables: {
             f: { meaning: "頻率" },
-            g: { meaning: "引力場" },
+            g: { meaning: "重力場" },
             h: { meaning: "高度差" },
             c: { meaning: "光速" },
         },
@@ -3545,7 +3545,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.heisenberg-position": {
-        name: "海森堡不確定關系（位置）",
+        name: "海森堡不確定關係（位置）",
         description: "位置與動量不能同時具有確定值。",
         conditions: "任意量子態",
         variables: {
@@ -3555,7 +3555,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.heisenberg-energy": {
-        name: "海森堡不確定關系（能量）",
+        name: "海森堡不確定關係（能量）",
         description: "能量與壽命之間的權衡。",
         conditions: "任意量子態",
         variables: {
@@ -3565,7 +3565,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.schrodinger": {
-        name: "含時薛定諤方程",
+        name: "含時薛丁格方程式",
         description: "量子態的演化。",
         conditions: "非相對論量子力學",
         variables: {
@@ -3576,13 +3576,13 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.time-independent": {
-        name: "定態薛定諤方程",
-        description: "定態的本征值方程。",
+        name: "定態薛丁格方程式",
+        description: "定態的特徵值方程式。",
         conditions: "定態；非相對論",
         variables: {
             H: { meaning: "哈密頓算符" },
             Ψ: { meaning: "波函數" },
-            E: { meaning: "能量本征值" },
+            E: { meaning: "能量特徵值" },
         },
     },
     "phys.qm.wavefunction": {
@@ -3618,19 +3618,19 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.qm.particle-box": {
         name: "盒中粒子的能量",
-        description: "勢阱中粒子的能級。",
-        conditions: "無限深方勢阱；n = 1, 2, …",
+        description: "位能井中粒子的能階。",
+        conditions: "無限深方位能井；n = 1, 2, …",
         variables: {
             E: { meaning: "能量" },
             n: { meaning: "量子數" },
             h: { meaning: "普朗克常數" },
             m: { meaning: "質量" },
-            L: { meaning: "勢阱寬度" },
+            L: { meaning: "位能井寬度" },
         },
     },
     "phys.qm.oscillator": {
-        name: "量子諧振子能量",
-        description: "諧振子的能級。",
+        name: "量子共振子能量",
+        description: "共振子的能階。",
         conditions: "一維振子；n = 0, 1, …",
         variables: {
             E: { meaning: "能量" },
@@ -3640,8 +3640,8 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.hydrogen-level": {
-        name: "氫原子能級",
-        description: "氫的玻爾能級。",
+        name: "氫原子能階",
+        description: "氫的波耳能階。",
         conditions: "氫原子；非相對論",
         variables: {
             E: { meaning: "能量" },
@@ -3649,11 +3649,11 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.bohr-radius": {
-        name: "玻爾半徑",
-        description: "氫原子的特征尺寸。",
+        name: "波耳半徑",
+        description: "氫原子的特徵尺寸。",
         conditions: "氫；非相對論",
         variables: {
-            a: { meaning: "玻爾半徑" },
+            a: { meaning: "波耳半徑" },
             ε: { meaning: "真空介電常數" },
             ℏ: { meaning: "約化普朗克常數" },
             m: { meaning: "電子質量" },
@@ -3662,7 +3662,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.qm.bragg": {
         name: "布拉格定律",
-        description: "晶面的相長衍射。",
+        description: "晶面的相長繞射。",
         conditions: "彈性散射；週期晶格",
         variables: {
             d: { meaning: "晶面間距" },
@@ -3682,9 +3682,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.zeeman": {
-        name: "塞曼能量移動",
-        description: "磁場中的能級分裂。",
-        conditions: "弱場；μ_B 為玻爾磁子",
+        name: "塞曼能量位移",
+        description: "磁場中的能階分裂。",
+        conditions: "弱場；μ_B 為波耳磁子",
         variables: {
             E: { meaning: "能量移動" },
             B: { meaning: "磁場" },
@@ -3692,19 +3692,19 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.qm.tunneling": {
-        name: "隧穿機率",
-        description: "穿過矩形勢壘的透射。",
-        conditions: "寬而高的勢壘；WKB 近似",
+        name: "穿隧機率",
+        description: "穿過矩形位能障壁的透射。",
+        conditions: "寬而高的位能障壁；WKB 近似",
         variables: {
             T: { meaning: "透射機率" },
             κ: { meaning: "衰變常數" },
-            L: { meaning: "勢壘寬度" },
+            L: { meaning: "位能障壁寬度" },
         },
     },
     "phys.qm.fermi-energy": {
         name: "費米能量",
-        description: "零溫下費米氣體的最高佔據能級。",
-        conditions: "無相互作用費米子；T = 0",
+        description: "零溫下費米氣體的最高占據能階。",
+        conditions: "無交互作用費米子；T = 0",
         variables: {
             E: { meaning: "費米能量" },
             ℏ: { meaning: "約化普朗克常數" },
@@ -3758,7 +3758,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "自由核子與束縛核比較",
         variables: {
             m: { meaning: "核子質量" },
-            Z: { meaning: "原子序數" },
+            Z: { meaning: "原子序" },
             A: { meaning: "質量數" },
             M: { meaning: "原子核質量" },
         },
@@ -3780,7 +3780,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             E: { meaning: "結合能" },
             A: { meaning: "質量數" },
-            Z: { meaning: "原子序數" },
+            Z: { meaning: "原子序" },
             δ: { meaning: "配對項" },
         },
     },
@@ -3795,7 +3795,7 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.nuc.age": {
-        name: "放射性年齡方程",
+        name: "放射性年齡方程式",
         description: "由剩餘核數求經過的時間。",
         conditions: "已知初始數目 N_0",
         variables: {
@@ -3815,7 +3815,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "phys.nuc.absorbed-dose": {
         name: "吸收劑量",
-        description: "單位質量的電離能量。",
+        description: "單位質量的游離能量。",
         conditions: "均勻能量沉積",
         variables: {
             D: { meaning: "吸收劑量" },
@@ -3855,7 +3855,7 @@ const formulas: Record<string, FormulaOverlay> = {
     "phys.nuc.reaction-rate": {
         name: "反應率",
         description: "靶中單位時間內的反應數。",
-        conditions: "薄靶；恆定通量",
+        conditions: "薄靶；固定通量",
         variables: {
             R: { meaning: "反應率" },
             σ: { meaning: "截面" },
@@ -3864,9 +3864,9 @@ const formulas: Record<string, FormulaOverlay> = {
         },
     },
     "phys.nuc.gamma-transition": {
-        name: "伽馬躍遷能量",
-        description: "發射的伽馬射線的能量。",
-        conditions: "兩個核能級；忽略反衝",
+        name: "伽瑪躍遷能量",
+        description: "發射的伽瑪射線的能量。",
+        conditions: "兩個核能階；忽略反衝",
         variables: {
             E: { meaning: "能量" },
         },

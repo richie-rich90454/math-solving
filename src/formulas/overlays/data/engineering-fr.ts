@@ -43,7 +43,7 @@ const formulas: Record<string, FormulaOverlay> = {
     },
     "eng.mech.bending-stress": {
         name: "Contrainte de flexion",
-        description: "Contrainte due à un moment fléchissant.",
+        description: "Contrainte causée par un moment fléchissant.",
         conditions: "Poutre élastique linéaire",
         variables: {
             σ: { meaning: "Contrainte" },
@@ -807,7 +807,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             p: { meaning: "Pression" },
             ρ: { meaning: "Masse volumique" },
-            g: { meaning: "Pesanteur" },
+            g: { meaning: "Accélération gravitationnelle" },
             v: { meaning: "Vitesse" },
             z: { meaning: "Altitude" },
             H: { meaning: "Charge totale" },
@@ -823,7 +823,7 @@ const formulas: Record<string, FormulaOverlay> = {
             L: { meaning: "Longueur" },
             D: { meaning: "Diamètre" },
             v: { meaning: "Vitesse" },
-            g: { meaning: "Pesanteur" },
+            g: { meaning: "Accélération gravitationnelle" },
         },
     },
     "eng.fluid.hagen-poiseuille": {
@@ -869,7 +869,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             p: { meaning: "Pression" },
             ρ: { meaning: "Masse volumique" },
-            g: { meaning: "Pesanteur" },
+            g: { meaning: "Accélération gravitationnelle" },
             h: { meaning: "Profondeur" },
         },
     },
@@ -890,7 +890,7 @@ const formulas: Record<string, FormulaOverlay> = {
         variables: {
             P: { meaning: "Puissance" },
             ρ: { meaning: "Masse volumique" },
-            g: { meaning: "Pesanteur" },
+            g: { meaning: "Accélération gravitationnelle" },
             Q: { meaning: "Débit volumique" },
             H: { meaning: "Hauteur manométrique" },
         },
@@ -967,7 +967,7 @@ const formulas: Record<string, FormulaOverlay> = {
         conditions: "Convection naturelle ; ν > 0",
         variables: {
             Gr: { meaning: "Nombre de Grashof" },
-            g: { meaning: "Pesanteur" },
+            g: { meaning: "Accélération gravitationnelle" },
             β: { meaning: "Coefficient de dilatation" },
             T: { meaning: "Température" },
             L: { meaning: "Longueur caractéristique" },

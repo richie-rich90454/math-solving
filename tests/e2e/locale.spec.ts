@@ -8,7 +8,7 @@ test.describe("locale routing", () => {
             page.locator(".sidebar").getByRole("link", { name: "Lösen" }).first(),
         ).toBeVisible();
 
-        await page.locator(".sidebar").getByRole("link", { name: "Formeln" }).first().click();
+        await page.locator('.sidebar a[href="/de/formulas"]').click();
         await expect(page).toHaveURL(/\/de\/formulas$/);
         await expect(page.locator("html")).toHaveAttribute("lang", "de");
     });
@@ -17,7 +17,7 @@ test.describe("locale routing", () => {
         await page.goto("/zh-Hant/solve");
         await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");
         await expect(
-            page.locator(".sidebar").getByRole("link", { name: "求解" }).first(),
+            page.locator(".sidebar").getByRole("link", { name: "解題" }).first(),
         ).toBeVisible();
 
         await page.goto("/es/solve");

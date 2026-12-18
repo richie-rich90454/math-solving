@@ -28,7 +28,7 @@ export default {
     "variables.title": "Glossaire des variables",
     solveFor: "Résoudre pour",
     "solveFor.all": "Formule entière",
-    openInSolve: "Ouvrir dans le solveur",
+    openInSolve: "Ouvrir dans Résoudre",
     plotInGraph: "Tracer dans le graphique",
     sendToNotebook: "Envoyer au carnet",
     "related.title": "Formules liées",

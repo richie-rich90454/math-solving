@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Input } from "@fluentui/react-components";
+import { Button, Input, Text } from "@fluentui/react-components";
 import { MathBlock } from "./MathBlock.js";
 import { toLatex } from "../lib/toLatex.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
@@ -453,9 +453,9 @@ export function MathKeyboard({
                                 ))}
                             </div>
                             <div className="math-keyboard__preview" aria-live="polite">
-                                <span className="math-keyboard__preview-label">
+                                <Text className="math-keyboard__preview-label">
                                     {t("solve.keyboardPreview")}
-                                </span>
+                                </Text>
                                 <MathBlock latex={toLatex(assembled)} />
                             </div>
                             <div className="math-keyboard__editor-actions">
