@@ -262,19 +262,12 @@ body {
     display: flex;
     align-items: flex-start;
     gap: var(--spacingHorizontalM);
-    padding: var(--spacingVerticalM) var(--spacingHorizontalL);
-    border-radius: var(--app-radius-md);
-    border: 1px solid var(--colorNeutralStroke2);
-    background: var(--colorNeutralBackground1);
 }
 
-.state-message--error {
-    border-color: var(--colorPaletteRedBorder2);
-    background: var(--colorPaletteRedBackground1);
-}
-
-.state-message--loading {
-    border-color: var(--colorBrandStroke1);
+.state-message__title {
+    display: flex;
+    align-items: center;
+    gap: var(--spacingHorizontalXS);
 }
 
 .state-message__title {
@@ -389,11 +382,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-    box-shadow: var(--shadow2);
 }
 
 .expression-input__field textarea {
@@ -447,10 +435,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 12px;
-    border: 1px dashed var(--colorNeutralStroke1);
-    border-radius: var(--app-radius-md);
-    background: var(--colorNeutralBackground2);
 }
 
 .scan-panel__row,
@@ -519,15 +503,7 @@ body {
 }
 
 .history-panel {
-    padding: 4px 16px 12px;
-    border: 1px solid var(--colorNeutralStroke2);
-    border-radius: var(--app-radius-lg);
-    background: var(--colorNeutralBackground1);
-}
-
-.history-panel > summary {
-    cursor: pointer;
-    padding: 10px 0;
+    width: 100%;
 }
 
 .history__count {
@@ -543,10 +519,9 @@ body {
 }
 
 .history__title {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin: 0;
     font-size: 16px;
     font-weight: 600;
 }
@@ -615,10 +590,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px;
-    border: 1px dashed var(--colorNeutralStroke1);
-    border-radius: var(--app-radius-md);
-    background: var(--colorNeutralBackground2);
 }
 
 .check-work__actions {

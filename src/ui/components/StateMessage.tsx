@@ -1,4 +1,10 @@
-import { Spinner, Text } from "@fluentui/react-components";
+import {
+    MessageBar,
+    MessageBarBody,
+    MessageBarTitle,
+    Spinner,
+    Text,
+} from "@fluentui/react-components";
 
 export type StateKind = "empty" | "error" | "loading";
 
@@ -12,21 +18,23 @@ export function StateMessage({
     detail?: string;
 }): React.ReactElement {
     return (
-        <div
+        <MessageBar
             className={`state-message state-message--${kind}`}
+            intent={kind === "error" ? "error" : "info"}
             role={kind === "error" ? "alert" : "status"}
+            layout="multiline"
         >
-            {kind === "loading" ? <Spinner size="tiny" aria-hidden /> : null}
-            <div>
-                <Text as="p" weight="semibold" className="state-message__title">
+            <MessageBarBody>
+                <MessageBarTitle className="state-message__title">
+                    {kind === "loading" ? <Spinner size="tiny" aria-hidden /> : null}
                     {title}
-                </Text>
+                </MessageBarTitle>
                 {detail ? (
-                    <Text as="p" size={200} className="state-message__detail">
+                    <Text as="p" className="state-message__detail">
                         {detail}
                     </Text>
                 ) : null}
-            </div>
-        </div>
+            </MessageBarBody>
+        </MessageBar>
     );
 }

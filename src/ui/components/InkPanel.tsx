@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@fluentui/react-components";
+import { Button, Card } from "@fluentui/react-components";
 import {
     ArrowRedoRegular,
     ArrowUndoRegular,
@@ -40,7 +40,7 @@ export function InkPanel({
     }, []);
 
     return (
-        <div className="ink-panel">
+        <Card className="ink-panel">
             <div
                 className="ink-panel__canvas"
                 ref={hostRef}
@@ -90,6 +90,6 @@ export function InkPanel({
                 />
             </div>
             {busy ? <span className="ink-panel__status">{t("solve.inkReading")}</span> : null}
-        </div>
+        </Card>
     );
 }
