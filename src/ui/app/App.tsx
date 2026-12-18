@@ -17,6 +17,7 @@ import { normalizePath, resolveLocation } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
 import { useServiceWorkerUpdate } from "../lib/useServiceWorkerUpdate.js";
 import { useDocumentMeta } from "../lib/useDocumentMeta.js";
+import { SITE_NAME } from "../lib/structuredData.js";
 import { useNotify } from "../lib/toast.js";
 import { darkTheme, lightTheme, scaledTheme } from "../theme.js";
 import { I18nProvider, useI18n } from "../../i18n/I18nProvider.js";
@@ -109,7 +110,8 @@ function AppView({
         [route.path],
     );
     useDocumentMeta({
-        title: metaKey ? t(`app.meta.${metaKey}.title`) : "",
+        // The brand lives once here instead of being repeated in every catalog.
+        title: metaKey ? `${t(`app.meta.${metaKey}.title`)} - ${SITE_NAME}` : "",
         description: metaKey ? t(`app.meta.${metaKey}.description`) : "",
         path: localePath(locale, route.path),
         enabled: Boolean(metaKey),

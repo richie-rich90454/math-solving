@@ -114,6 +114,13 @@ body {
     background: var(--colorNeutralBackground1);
 }
 
+/* Fluent's default nav gap is tuned for wide drawers; align the icon and
+   label tightly and on the same line in this narrow sidebar. */
+.sidebar .fui-NavItem {
+    align-items: center;
+    gap: var(--spacingHorizontalS);
+}
+
 .theme-controls {
     display: flex;
     align-items: center;

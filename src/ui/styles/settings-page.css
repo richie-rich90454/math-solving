@@ -37,15 +37,31 @@
 }
 
 .about-facts {
-    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
 }
 
-.about-facts td {
-    overflow-wrap: anywhere;
+.about-facts__row {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--spacingHorizontalL);
+    padding: var(--spacingVerticalS) 0;
+    border-bottom: 1px solid var(--colorNeutralStroke3);
 }
 
-.about-facts td:first-child {
+.about-facts__row:last-child {
+    border-bottom: 0;
+}
+
+.about-facts__label {
     color: var(--colorNeutralForeground2);
+}
+
+.about-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .about-links {

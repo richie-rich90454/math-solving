@@ -1,19 +1,13 @@
 .practice-flow {
-    display: flex;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    align-self: flex-start;
+}
+
+.practice-flow__current {
+    color: var(--colorNeutralForeground1);
 }
 
 .practice-flow__step {
-    display: flex;
-}
-
-.practice-subheading {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
+    color: var(--colorNeutralForeground3);
 }
 
 .practice-setup,
@@ -257,10 +251,6 @@
 }
 
 .practice-sets {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 12px;
     border-top: 1px solid var(--colorNeutralStroke2);
 }
 
@@ -354,10 +344,6 @@
 }
 
 .practice-study {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 12px;
     border-top: 1px solid var(--colorNeutralStroke2);
 }
 

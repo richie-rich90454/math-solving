@@ -8,7 +8,7 @@ test.describe("locale routing", () => {
             page.locator(".sidebar").getByRole("link", { name: "Lösen" }).first(),
         ).toBeVisible();
 
-        await page.locator(".sidebar").getByRole("link", { name: "Formeln" }).first().click();
+        await page.locator('.sidebar a[href="/de/formulas"]').click();
         await expect(page).toHaveURL(/\/de\/formulas$/);
         await expect(page.locator("html")).toHaveAttribute("lang", "de");
     });
