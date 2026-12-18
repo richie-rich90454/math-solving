@@ -22,8 +22,7 @@ export const SCIENCE_MESSAGES_EN: Record<string, string> = {
     "science.chemistry.empirical.noMasses": "Enter at least one element mass.",
     "science.chemistry.empirical.unknownElement": 'Unknown element "{symbol}".',
     "science.chemistry.empirical.positiveMass": "Mass of {symbol} must be a positive number.",
-    "science.chemistry.empirical.noRatio":
-        "These masses do not give a simple whole-number ratio.",
+    "science.chemistry.empirical.noRatio": "These masses do not give a simple whole-number ratio.",
 
     "science.molarMass.empty": "Enter a chemical formula.",
     "science.molarMass.invalidCount": 'Invalid count "{count}" in {formula}.',
@@ -57,8 +56,7 @@ export const SCIENCE_MESSAGES_EN: Record<string, string> = {
     "science.unit.unknownUnit": 'Unknown unit "{unit}".',
     "science.unit.noQuantity": "Enter at least one quantity.",
     "science.unit.badNumber": 'Could not read the number in "{term}".',
-    "science.unit.mixedCategories":
-        "Cannot mix {first} and {second}. Use units of one category.",
+    "science.unit.mixedCategories": "Cannot mix {first} and {second}. Use units of one category.",
 
     "science.numberTheory.factorRange": "Prime factorization needs n >= 2.",
     "science.numberTheory.modulusPositive": "Modulus must be positive.",
@@ -141,9 +139,7 @@ export function scienceStep(code: string, params?: ScienceParams): string {
     return `${STEP_PREFIX}${JSON.stringify({ code, params: params ?? {} })}`;
 }
 
-export function parseScienceStep(
-    step: string,
-): { code: string; params: ScienceParams } | null {
+export function parseScienceStep(step: string): { code: string; params: ScienceParams } | null {
     if (!step.startsWith(STEP_PREFIX)) return null;
     try {
         const parsed = JSON.parse(step.slice(STEP_PREFIX.length)) as {

@@ -161,8 +161,7 @@ export function binomialCdf(k: number, n: number, p: number): number {
 }
 
 const assertLambda = (lambda: number): void => {
-    if (!Number.isFinite(lambda) || lambda <= 0)
-        throw scienceError("science.distributions.lambda");
+    if (!Number.isFinite(lambda) || lambda <= 0) throw scienceError("science.distributions.lambda");
 };
 
 const assertTrial = (k: number): void => {

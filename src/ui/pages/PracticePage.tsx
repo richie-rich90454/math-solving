@@ -719,10 +719,7 @@ export function PracticePage(): React.ReactElement {
                                 {sets.length > 0 ? (
                                     <List className="practice-sets__list">
                                         {sets.map((set) => (
-                                            <ListItem
-                                                key={set.id}
-                                                className="practice-sets__item"
-                                            >
+                                            <ListItem key={set.id} className="practice-sets__item">
                                                 <Text
                                                     className="practice-sets__name"
                                                     weight="semibold"
@@ -1076,10 +1073,7 @@ export function PracticePage(): React.ReactElement {
                         ) : (
                             <List className="practice-history__list">
                                 {history.map((session) => (
-                                    <ListItem
-                                        key={session.id}
-                                        className="practice-history__item"
-                                    >
+                                    <ListItem key={session.id} className="practice-history__item">
                                         <Text>
                                             {new Date(session.date).toLocaleDateString(locale)}
                                         </Text>

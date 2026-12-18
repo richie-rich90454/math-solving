@@ -1286,8 +1286,7 @@ export function evaluateUnitExpression(expression: string): UnitArithmeticResult
         const sign = match[1] === "-" ? -1 : 1;
         const amount = match[2] === undefined ? 1 : Number(match[2]);
         const unitToken = match[3]!.trim();
-        if (!Number.isFinite(amount))
-            throw scienceError("science.unit.badNumber", { term });
+        if (!Number.isFinite(amount)) throw scienceError("science.unit.badNumber", { term });
 
         const found = findUnitAnywhere(unitToken);
         if (!found) throw scienceError("science.unit.unknownUnit", { unit: unitToken });
