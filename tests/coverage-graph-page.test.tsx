@@ -192,9 +192,15 @@ describe("Graph page coverage", () => {
         expect(screen.getByLabelText("Expression 2")).toHaveValue("sin(x)");
         expect(screen.getByLabelText("Expression 3")).toHaveValue("cos(x)");
 
-        fireEvent.change(screen.getByLabelText("Color expression 3"), {
-            target: { value: "#123456" },
+        const swatch = screen.getByRole("button", { name: "Color expression 3" });
+        const before = swatch.style.backgroundColor;
+        await user.click(swatch);
+        fireEvent.change(document.querySelector(".fui-ColorSlider__input")!, {
+            target: { value: "120" },
         });
+        expect(
+            screen.getByRole("button", { name: "Color expression 3" }).style.backgroundColor,
+        ).not.toBe(before);
         const visibility = screen.getByRole("checkbox", { name: "Show expression 3" });
         await user.click(visibility);
         expect(visibility).not.toBeChecked();

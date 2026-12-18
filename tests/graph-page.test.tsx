@@ -371,7 +371,17 @@ describe("graph expression parsing", () => {
     });
 
     it("round-trips hex colours through hsv", () => {
-        for (const hex of ["#00A6A6", "#FF8C00", "#000000", "#FFFFFF", "#C42B1C"]) {
+        for (const hex of [
+            "#00A6A6",
+            "#FF8C00",
+            "#000000",
+            "#FFFFFF",
+            "#C42B1C",
+            "#0000FF",
+            "#80FF00",
+            "#00FF80",
+            "#FF00FF",
+        ]) {
             expect(hsvToHex(hexToHsv(hex)).toLowerCase()).toBe(hex.toLowerCase());
         }
         expect(hexToHsv("#FF0000")).toEqual({ h: 0, s: 1, v: 1 });
