@@ -27,6 +27,8 @@ export interface ChemicalElement {
     phase: ElementPhase;
     /** Year of discovery, or null for elements known since antiquity. */
     discovered: number | null;
+    /** Electrons per shell (K, L, M, ...), derived from the configuration. */
+    shells: number[];
 }
 
 type ElementRow = readonly [
@@ -42,6 +44,34 @@ type ElementRow = readonly [
     phase: ElementPhase,
     discovered: number | null,
 ];
+
+const NOBLE_GAS_SHELLS: Record<string, readonly number[]> = {
+    He: [2],
+    Ne: [2, 8],
+    Ar: [2, 8, 8],
+    Kr: [2, 8, 18, 8],
+    Xe: [2, 8, 18, 18, 8],
+    Rn: [2, 8, 18, 32, 18, 8],
+};
+
+/** Electrons per shell, expanded from a configuration that may use a noble-gas core. */
+export function electronShells(configuration: string): number[] {
+    const shells: number[] = [];
+    for (const token of configuration.split(/\s+/)) {
+        const core = /^\[([A-Za-z]+)\]$/.exec(token);
+        if (core) {
+            (NOBLE_GAS_SHELLS[core[1]!] ?? []).forEach((count, index) => {
+                shells[index] = (shells[index] ?? 0) + count;
+            });
+            continue;
+        }
+        const part = /^(\d)([spdf])(\d+)$/.exec(token);
+        if (!part) continue;
+        const index = Number(part[1]) - 1;
+        shells[index] = (shells[index] ?? 0) + Number(part[3]);
+    }
+    return shells;
+}
 
 // Atomic masses are standard atomic weights where they exist; elements without
 // one use the mass number of their most stable isotope.
@@ -551,6 +581,7 @@ export const ELEMENTS: ChemicalElement[] = ELEMENT_ROWS.map(
         electronConfiguration,
         phase,
         discovered,
+        shells: electronShells(electronConfiguration),
     }),
 );
 

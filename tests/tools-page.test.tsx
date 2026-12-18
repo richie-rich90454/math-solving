@@ -89,6 +89,30 @@ describe("Tools page", () => {
         expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
     }, 30000);
 
+    it("classifies every element family in the detail panel", async () => {
+        const user = userEvent.setup();
+        render(
+            <I18nProvider>
+                <SciencePage />
+            </I18nProvider>,
+        );
+        const cases: [string, string][] = [
+            ["Boron, B, atomic number 5", "Metalloid"],
+            ["Hydrogen, H, atomic number 1", "Nonmetal"],
+            ["Fluorine, F, atomic number 9", "Nonmetal"],
+            ["Helium, He, atomic number 2", "Nonmetal"],
+            ["Iron, Fe, atomic number 26", "Metal"],
+        ];
+        for (const [name, classification] of cases) {
+            await user.click(screen.getByRole("button", { name }));
+            const detail = document.querySelector(".element-detail")!;
+            expect(within(detail as HTMLElement).getByText("Classification")).toBeInTheDocument();
+            expect(
+                within(detail as HTMLElement).getAllByText(classification).length,
+            ).toBeGreaterThan(0);
+        }
+    }, 30000);
+
     it("computes a geometry result", async () => {
         const user = userEvent.setup();
         renderPage();

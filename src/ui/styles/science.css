@@ -41,7 +41,7 @@
 }
 
 .science-table-wrap {
-    overflow-x: auto;
+    max-width: 100%;
     padding-bottom: 4px;
 }
 
@@ -50,10 +50,14 @@
     grid-template-columns: repeat(18, minmax(0, 1fr));
     grid-template-rows: repeat(9, auto);
     gap: 6px 4px;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
 }
 
 .science-table .element-tile {
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
     min-height: 62px;
     padding: 4px 2px;
@@ -71,10 +75,11 @@
     border: 1px solid var(--colorNeutralStroke2);
     border-top: 3px solid var(--element-accent, var(--colorNeutralStroke2));
     border-radius: 6px;
-    background: var(--colorNeutralBackground1);
+    background: var(--element-fill, var(--colorNeutralBackground1));
     color: var(--colorNeutralForeground1);
     font: inherit;
     text-align: center;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 
@@ -92,12 +97,14 @@
 }
 
 .element-tile__number {
+    max-width: 100%;
     font-size: 10px;
     line-height: 1;
-    color: var(--colorNeutralForeground3);
+    color: var(--colorNeutralForeground2);
 }
 
 .element-tile__symbol {
+    max-width: 100%;
     font-size: 16px;
     font-weight: 600;
     line-height: 1.1;
@@ -105,6 +112,7 @@
 
 .element-tile__name {
     width: 100%;
+    max-width: 100%;
     font-size: 9px;
     line-height: 1.15;
     overflow-wrap: anywhere;
@@ -120,58 +128,43 @@
     cursor: default;
 }
 
-/* Element-category accents, drawn from the Fluent palette so they follow the theme. */
-:root {
-    --element-accent-alkali-metal: var(--colorPaletteRedBackground3);
-    --element-accent-alkaline-earth-metal: var(--colorPaletteMarigoldBackground3);
-    --element-accent-transition-metal: var(--colorPalettePurpleBackground3);
-    --element-accent-post-transition-metal: var(--colorPaletteBlueBackground3);
-    --element-accent-metalloid: var(--colorPaletteTealBackground3);
-    --element-accent-nonmetal: var(--colorPaletteGreenBackground3);
-    --element-accent-halogen: var(--colorPaletteYellowBackground3);
-    --element-accent-noble-gas: var(--colorPaletteGrapeBackground3);
-    --element-accent-lanthanide: var(--colorPalettePinkBackground3);
-    --element-accent-actinide: var(--colorPalettePlumBackground3);
+/* Period colours, drawn from the Fluent palette so they follow the theme.
+   Lanthanides are period 6 and actinides period 7: they sit in the f-block
+   rows of those periods. The palette tokens live on the Fluent provider, so
+   they are referenced here rather than on :root. */
+.element-tile--period-1 {
+    --element-fill: var(--colorPaletteYellowBackground2);
+    --element-accent: var(--colorPaletteYellowBackground3);
 }
 
-.element-tile--alkali-metal {
-    --element-accent: var(--element-accent-alkali-metal);
+.element-tile--period-2 {
+    --element-fill: var(--colorPaletteLightGreenBackground2);
+    --element-accent: var(--colorPaletteLightGreenBackground3);
 }
 
-.element-tile--alkaline-earth-metal {
-    --element-accent: var(--element-accent-alkaline-earth-metal);
+.element-tile--period-3 {
+    --element-fill: var(--colorPaletteGreenBackground2);
+    --element-accent: var(--colorPaletteGreenBackground3);
 }
 
-.element-tile--transition-metal {
-    --element-accent: var(--element-accent-transition-metal);
+.element-tile--period-4 {
+    --element-fill: var(--colorPaletteMarigoldBackground2);
+    --element-accent: var(--colorPaletteMarigoldBackground3);
 }
 
-.element-tile--post-transition-metal {
-    --element-accent: var(--element-accent-post-transition-metal);
+.element-tile--period-5 {
+    --element-fill: var(--colorPaletteDarkOrangeBackground2);
+    --element-accent: var(--colorPaletteDarkOrangeBackground3);
 }
 
-.element-tile--metalloid {
-    --element-accent: var(--element-accent-metalloid);
+.element-tile--period-6 {
+    --element-fill: var(--colorPaletteBerryBackground2);
+    --element-accent: var(--colorPaletteBerryBackground3);
 }
 
-.element-tile--nonmetal {
-    --element-accent: var(--element-accent-nonmetal);
-}
-
-.element-tile--halogen {
-    --element-accent: var(--element-accent-halogen);
-}
-
-.element-tile--noble-gas {
-    --element-accent: var(--element-accent-noble-gas);
-}
-
-.element-tile--lanthanide {
-    --element-accent: var(--element-accent-lanthanide);
-}
-
-.element-tile--actinide {
-    --element-accent: var(--element-accent-actinide);
+.element-tile--period-7 {
+    --element-fill: var(--colorPaletteRedBackground2);
+    --element-accent: var(--colorPaletteRedBackground3);
 }
 
 .element-detail {
@@ -424,5 +417,27 @@
 
     .element-detail__symbol {
         font-size: 32px;
+    }
+}
+
+@media (max-width: 420px) {
+    .science-table {
+        gap: 2px 1px;
+    }
+
+    .science-table .element-tile {
+        min-height: 28px;
+    }
+
+    .science-table .element-tile__symbol {
+        font-size: 9px;
+    }
+
+    .science-table .element-tile__number {
+        font-size: 7px;
+    }
+
+    .science-table .element-tile--placeholder {
+        font-size: 5px;
     }
 }

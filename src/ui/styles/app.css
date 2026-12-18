@@ -77,6 +77,15 @@ body {
     padding: var(--spacingVerticalL) var(--spacingHorizontalL) var(--spacingVerticalXXXL);
 }
 
+/* Route chunk loading: a calm, centered Fluent spinner instead of a bar. */
+.page-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: var(--spacingVerticalXXXL) 0;
+}
+
 @media (min-width: 900px) {
     .app-content {
         padding: var(--spacingVerticalXXXL) var(--spacingHorizontalXXXL);

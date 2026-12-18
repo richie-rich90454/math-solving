@@ -1,11 +1,13 @@
 /** Number-theory helpers. Every function rejects non-integers. */
 
+import { scienceError } from "../science/errors.js";
+
 export const assertInteger = (value: number, name: string): void => {
     if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value)) {
-        throw new Error(`${name} must be an integer.`);
+        throw scienceError("science.integer", { name });
     }
     if (Math.abs(value) > Number.MAX_SAFE_INTEGER) {
-        throw new Error(`${name} must be a safe integer (|n| <= 2^53 - 1).`);
+        throw scienceError("science.safeInteger", { name });
     }
 };
 
@@ -126,7 +128,7 @@ function factorBig(n: bigint, out: bigint[]): void {
 /** Prime factors with multiplicity, ascending. Throws for n < 2. */
 export function primeFactors(n: number): number[] {
     assertInteger(n, "n");
-    if (n < 2) throw new Error("Prime factorization needs n >= 2.");
+    if (n < 2) throw scienceError("science.numberTheory.factorRange");
     const found: bigint[] = [];
     let rest = BigInt(n);
     for (const small of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]) {
@@ -163,8 +165,8 @@ export function modPow(base: number, exponent: number, modulus: number): number 
     assertInteger(base, "Base");
     assertInteger(exponent, "Exponent");
     assertInteger(modulus, "Modulus");
-    if (modulus <= 0) throw new Error("Modulus must be positive.");
-    if (exponent < 0) throw new Error("Exponent must be non-negative.");
+    if (modulus <= 0) throw scienceError("science.numberTheory.modulusPositive");
+    if (exponent < 0) throw scienceError("science.numberTheory.exponentNegative");
     // BigInt keeps every intermediate product exact; a double loses precision
     // once result * base exceeds 2^53 (moduli around 1e9 and above).
     const m = BigInt(modulus);
@@ -183,11 +185,15 @@ export function modPow(base: number, exponent: number, modulus: number): number 
 export function modInverse(a: number, modulus: number): number {
     assertInteger(a, "a");
     assertInteger(modulus, "Modulus");
-    if (modulus <= 1) throw new Error("Modulus must be greater than 1.");
+    if (modulus <= 1) throw scienceError("science.numberTheory.modulusAboveOne");
     const bigModulus = BigInt(modulus);
     const common = gcdBigInt(BigInt(((a % modulus) + modulus) % modulus), bigModulus);
     if (common !== B1) {
-        throw new Error(`${a} has no inverse modulo ${modulus} (gcd is ${common}).`);
+        throw scienceError("science.numberTheory.noInverse", {
+            a: String(a),
+            modulus: String(modulus),
+            gcd: String(common),
+        });
     }
     // BigInt keeps the Bezout coefficients exact: the double form loses whole
     // units once the modulus nears 2^53.
@@ -200,7 +206,7 @@ export function modInverse(a: number, modulus: number): number {
  */
 export function chineseRemainder(residues: number[], moduli: number[]): number {
     if (residues.length === 0 || residues.length !== moduli.length) {
-        throw new Error("Residues and moduli must be non-empty lists of the same length.");
+        throw scienceError("science.numberTheory.crtLists");
     }
     // Every intermediate value is kept in BigInt; products of moduli above the
     // safe-integer range overflow plain numbers.
@@ -208,10 +214,10 @@ export function chineseRemainder(residues: number[], moduli: number[]): number {
     let product = B1;
     for (const m of moduli) {
         assertInteger(m, "Modulus");
-        if (m <= 1) throw new Error("Every modulus must be greater than 1.");
+        if (m <= 1) throw scienceError("science.numberTheory.crtModulus");
         const bm = BigInt(m);
         if (gcdBigInt(product, bm) !== B1) {
-            throw new Error("Moduli must be pairwise coprime.");
+            throw scienceError("science.numberTheory.crtCoprime");
         }
         product *= bm;
         bigModuli.push(bm);
@@ -227,7 +233,7 @@ export function chineseRemainder(residues: number[], moduli: number[]): number {
     }
     const solution = ((sum % product) + product) % product;
     if (solution > BigInt(Number.MAX_SAFE_INTEGER)) {
-        throw new Error("The Chinese remainder solution exceeds the safe integer range.");
+        throw scienceError("science.numberTheory.crtOverflow");
     }
     return Number(solution);
 }

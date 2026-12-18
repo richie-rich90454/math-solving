@@ -9,6 +9,8 @@
  * safe integers, so exact references (1 verst = 1066.8 m) stay reproducible.
  */
 
+import { scienceError } from "../science/errors.js";
+
 export type UnitSystem =
     | "SI"
     | "Imperial"
@@ -65,7 +67,7 @@ const gcd = (a: number, b: number): number => {
 };
 
 export function rat(num: number, den: number): Rational {
-    if (den === 0) throw new Error("A rational denominator cannot be zero.");
+    if (den === 0) throw scienceError("science.unit.zeroDenominator");
     const sign = den < 0 ? -1 : 1;
     const g = gcd(num, den);
     return { num: (sign * num) / g, den: Math.abs(den) / g };
@@ -1265,15 +1267,15 @@ function findUnitAnywhere(token: string): { category: UnitCategory; unit: Unit }
 export function evaluateUnitExpression(expression: string): UnitArithmeticResult {
     const text = expression.trim();
     const split = /^(.*\S)\s+in\s+(\S+)$/i.exec(text);
-    if (!split) throw new Error('Write an expression like "5 km + 300 m in miles".');
+    if (!split) throw scienceError("science.unit.badExpression");
     const [, body, targetToken] = split as unknown as [string, string, string];
 
     const target = findUnitAnywhere(targetToken);
-    if (!target) throw new Error(`Unknown unit "${targetToken}".`);
+    if (!target) throw scienceError("science.unit.unknownUnit", { unit: targetToken });
 
     // The exponent's sign stays inside its number ("1e-3 km" is one term).
     const tokens = body.match(/[+-]?\s*(?:\d*\.?\d+(?:[eE][-+]?\d+)?)?\s*[^+-]+/g);
-    if (!tokens || tokens.length === 0) throw new Error("Enter at least one quantity.");
+    if (!tokens || tokens.length === 0) throw scienceError("science.unit.noQuantity");
 
     const steps: string[] = [];
     let total = 0;
@@ -1284,14 +1286,15 @@ export function evaluateUnitExpression(expression: string): UnitArithmeticResult
         const sign = match[1] === "-" ? -1 : 1;
         const amount = match[2] === undefined ? 1 : Number(match[2]);
         const unitToken = match[3]!.trim();
-        if (!Number.isFinite(amount)) throw new Error(`Could not read the number in "${term}".`);
+        if (!Number.isFinite(amount)) throw scienceError("science.unit.badNumber", { term });
 
         const found = findUnitAnywhere(unitToken);
-        if (!found) throw new Error(`Unknown unit "${unitToken}".`);
+        if (!found) throw scienceError("science.unit.unknownUnit", { unit: unitToken });
         if (found.category.id !== target.category.id) {
-            throw new Error(
-                `Cannot mix ${found.category.name} and ${target.category.name}. Use units of one category.`,
-            );
+            throw scienceError("science.unit.mixedCategories", {
+                first: found.category.name,
+                second: target.category.name,
+            });
         }
         category = found.category;
         const converted = convertValue(category, found.unit.id, target.unit.id, amount) * sign;

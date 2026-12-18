@@ -20,6 +20,8 @@ import {
     sortElements,
     stoichiometry,
 } from "../src/science/index.js";
+import { electronShells } from "../src/science/elements.js";
+import { parseScienceStep, scienceError, scienceStep } from "../src/science/errors.js";
 
 describe("elements", () => {
     it("has 118 elements with unique numbers and symbols", () => {
@@ -246,5 +248,44 @@ describe("periodic trends", () => {
         expect(light.every((element) => element.atomicMass <= 4)).toBe(true);
         const period1 = filterElements({ period: 1 });
         expect(period1.map((element) => element.symbol)).toEqual(["H", "He"]);
+    });
+});
+
+describe("electron shells", () => {
+    it("expands a noble-gas core into full shells", () => {
+        expect(electronShells("[Ne] 3s1")).toEqual([2, 8, 1]);
+        expect(electronShells("1s2 2s2 2p6")).toEqual([2, 8]);
+    });
+
+    it("ignores an unknown core and malformed tokens", () => {
+        expect(electronShells("[Xx] 2p3")[1]).toBe(3);
+        expect(electronShells("not-an-orbital")).toEqual([]);
+    });
+});
+
+describe("science steps", () => {
+    it("round-trips an encoded step and rejects malformed ones", () => {
+        expect(parseScienceStep(scienceStep("science.x", { a: "1" }))).toEqual({
+            code: "science.x",
+            params: { a: "1" },
+        });
+        expect(parseScienceStep(scienceStep("science.x"))).toEqual({
+            code: "science.x",
+            params: {},
+        });
+        expect(parseScienceStep("2x = 4")).toBeNull();
+        expect(parseScienceStep("@science:{broken")).toBeNull();
+        expect(parseScienceStep('@science:{"code":42}')).toBeNull();
+        expect(parseScienceStep('@science:{"code":"science.x"}')).toEqual({
+            code: "science.x",
+            params: {},
+        });
+    });
+
+    it("keeps an unmatched placeholder in the English message", () => {
+        expect(scienceError("science.positiveNumber", {}).message).toBe(
+            "{name} must be a positive number.",
+        );
+        expect(scienceError("unknown.code").message).toBe("unknown.code");
     });
 });

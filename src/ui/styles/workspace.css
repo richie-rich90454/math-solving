@@ -19,6 +19,17 @@
     max-width: none;
 }
 
+/* A pane is far narrower than the viewport, so the graph's side-by-side
+   layout would squeeze the plot to nothing: stack its controls instead. */
+.workspace-split__pane .page.graph-page {
+    display: flex;
+    flex-direction: column;
+}
+
+.workspace-split__pane .graph-plot__actions {
+    justify-content: flex-start;
+}
+
 @media (max-width: 1199px) {
     .workspace-split {
         grid-template-columns: minmax(0, 1fr);

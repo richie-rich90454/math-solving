@@ -18,6 +18,7 @@ import {
 } from "@fluentui/react-components";
 import { PageHeader } from "../components/PageHeader.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
+import { translateError, translateStep, type Translate } from "../../i18n/scienceError.js";
 import {
     CONSTANTS,
     CONSTANT_DOMAINS,
@@ -70,8 +71,8 @@ function formatConstant(value: number): string {
     return value.toLocaleString("en-US", { maximumSignificantDigits: 10 });
 }
 
-function message(caught: unknown): string {
-    return (caught as Error).message;
+function message(caught: unknown, t: Translate): string {
+    return translateError(caught, t);
 }
 
 function parseOptionalNumber(text: string, label: string): number | undefined {
@@ -85,8 +86,14 @@ function capitalize(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function categorySlug(element: ChemicalElement): string {
-    return element.category.toLowerCase().replace(/\s+/g, "-");
+type ElementClass = "metal" | "metalloid" | "nonmetal";
+
+function elementClass(category: ElementCategory): ElementClass {
+    if (category === "Metalloid") return "metalloid";
+    if (category === "Nonmetal" || category === "Halogen" || category === "Noble gas") {
+        return "nonmetal";
+    }
+    return "metal";
 }
 
 function tablePlacement(element: ChemicalElement): { column: number; row: number } {
@@ -142,7 +149,7 @@ function ElementsTab(): React.ReactElement {
                             <Button
                                 key={element.number}
                                 appearance="subtle"
-                                className={`element-tile element-tile--${categorySlug(element)}`}
+                                className={`element-tile element-tile--period-${element.period}`}
                                 style={{
                                     gridColumn: placement.column,
                                     gridRow: placement.row,
@@ -179,15 +186,22 @@ function ElementsTab(): React.ReactElement {
 function ElementDetail({ element }: { element: ChemicalElement }): React.ReactElement {
     const { t } = useI18n();
     const facts: Array<[string, string]> = [
+        [t("elements.protons"), String(element.number)],
+        [t("elements.electrons"), String(element.number)],
         [
             t("tools.element.atomicMass"),
             t("tools.element.massUnit", { mass: String(element.atomicMass) }),
         ],
         [t("tools.element.category"), element.category],
+        [
+            t("elements.classification"),
+            t(`elements.classification.${elementClass(element.category)}`),
+        ],
         [t("tools.element.group"), String(element.group)],
         [t("tools.element.period"), String(element.period)],
         [t("tools.element.block"), t("tools.element.blockValue", { block: element.block })],
         [t("tools.element.electronConfiguration"), element.electronConfiguration],
+        [t("elements.shells"), element.shells.join(", ")],
         [t("tools.element.phase"), capitalize(element.phase)],
         [
             t("tools.element.discovered"),
@@ -234,7 +248,7 @@ function MolarMassTab(): React.ReactElement {
         try {
             setResult(computeMolarMass(formula));
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 
@@ -403,7 +417,7 @@ function DilutionCard(): React.ReactElement {
                 }),
             );
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 
@@ -488,7 +502,7 @@ function IdealGasCard(): React.ReactElement {
                 }),
             );
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 
@@ -581,7 +595,7 @@ function PhCard(): React.ReactElement {
             }
             setLines(next);
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 
@@ -662,7 +676,7 @@ function CompositionCard(): React.ReactElement {
         try {
             setShares(percentComposition(formula));
         } catch (caught) {
-            setShareError(message(caught));
+            setShareError(message(caught, t));
         }
     };
 
@@ -672,7 +686,7 @@ function CompositionCard(): React.ReactElement {
         try {
             setEmpirical(empiricalFormula(parseMassEntries(massText)));
         } catch (caught) {
-            setEmpiricalError(message(caught));
+            setEmpiricalError(message(caught, t));
         }
     };
 
@@ -780,7 +794,7 @@ function BalanceCard(): React.ReactElement {
         try {
             setResult(balanceEquation(equation));
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 
@@ -819,7 +833,7 @@ function BalanceCard(): React.ReactElement {
                         <List className="science-breakdown">
                             {result.steps.map((step, index) => (
                                 <ListItem key={`${index}-${step}`}>
-                                    <code>{step}</code>
+                                    <code>{translateStep(step, t)}</code>
                                 </ListItem>
                             ))}
                         </List>
@@ -850,7 +864,7 @@ function StoichiometryCard(): React.ReactElement {
             });
             setEntries(result.entries);
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 
@@ -928,7 +942,7 @@ function FormulaMassCard(): React.ReactElement {
         try {
             setResult(formulaMass(formula));
         } catch (caught) {
-            setError(message(caught));
+            setError(message(caught, t));
         }
     };
 

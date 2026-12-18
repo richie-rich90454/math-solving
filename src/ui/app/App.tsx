@@ -5,13 +5,13 @@ import {
     MessageBar,
     MessageBarActions,
     MessageBarBody,
+    Spinner,
     ToggleButton,
 } from "@fluentui/react-components";
 import { SplitHorizontalRegular } from "@fluentui/react-icons";
 import { AppShell } from "../layout/AppShell.js";
 import { NAV_ROUTES, ROUTES } from "../routes.js";
 import { ErrorBoundary } from "../components/ErrorBoundary.js";
-import { StateMessage } from "../components/StateMessage.js";
 import { usePathRoute } from "../hooks/usePathRoute.js";
 import { normalizePath, resolveLocation } from "../hooks/usePathRoute.js";
 import { usePreferences } from "../hooks/usePreferences.js";
@@ -156,8 +156,8 @@ function AppView({
         <ErrorBoundary key={key}>
             <Suspense
                 fallback={
-                    <div className="page">
-                        <StateMessage kind="loading" title={t("app.loading")} />
+                    <div className="page-loading" role="status" aria-live="polite">
+                        <Spinner size="large" label={t("app.loading")} />
                     </div>
                 }
             >

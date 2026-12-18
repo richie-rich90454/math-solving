@@ -40,7 +40,7 @@ vi.mock("../src/graph/export.js", async (importOriginal) => {
     return { ...actual, downloadCsv: downloadCsvSpy };
 });
 
-import { GraphPage } from "../src/ui/pages/GraphPage.js";
+import { GraphPage, hexToHsv, hsvToHex } from "../src/ui/pages/GraphPage.js";
 import { summarizeFeatures } from "../src/graph/features.js";
 import { regionIntervals, regionPath, shadingPath } from "../src/graph/inequality.js";
 import { parseCsv, toCsv } from "../src/graph/csv.js";
@@ -368,6 +368,23 @@ describe("graph expression parsing", () => {
         expect(createEvaluator(normalizeExpression("2pi"), "x")(0)).toBeCloseTo(2 * Math.PI);
         expect(createEvaluator(normalizeExpression("2x"), "x")(3)).toBe(6);
         expect(createEvaluator(normalizeExpression("x(x+1)"), "x")(2)).toBe(6);
+    });
+
+    it("round-trips hex colours through hsv", () => {
+        for (const hex of [
+            "#00A6A6",
+            "#FF8C00",
+            "#000000",
+            "#FFFFFF",
+            "#C42B1C",
+            "#0000FF",
+            "#80FF00",
+            "#00FF80",
+            "#FF00FF",
+        ]) {
+            expect(hsvToHex(hexToHsv(hex)).toLowerCase()).toBe(hex.toLowerCase());
+        }
+        expect(hexToHsv("#FF0000")).toEqual({ h: 0, s: 1, v: 1 });
     });
 
     it("keeps scientific notation intact", () => {

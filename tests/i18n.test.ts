@@ -23,6 +23,8 @@ import {
     loadLocaleMessages,
     namespaces,
 } from "../src/i18n/messages.js";
+import { translateError, translateStep } from "../src/i18n/scienceError.js";
+import { scienceError, scienceStep } from "../src/science/errors.js";
 
 // One font file fails to load so the loader's catch path runs.
 vi.mock("@fontsource/noto-sans-sc/400.css", () => {
@@ -229,5 +231,23 @@ describe("messages", () => {
         expect(german["app.nav.solve"]).toBe("Lösen");
         expect(hasLocaleNamespace("app", "de")).toBe(true);
         expect(hasLocaleNamespace("nope", "de")).toBe(false);
+    });
+});
+
+describe("science message helpers", () => {
+    const t = (key: string, params?: Record<string, string | number>): string =>
+        params && Object.keys(params).length ? `${key}:${JSON.stringify(params)}` : key;
+
+    it("translates science errors, plain errors and raw values", () => {
+        expect(translateError(scienceError("science.x", { a: "1" }), t)).toBe(
+            "science.x:" + JSON.stringify({ a: "1" }),
+        );
+        expect(translateError(new Error("boom"), t)).toBe("boom");
+        expect(translateError("raw", t)).toBe("raw");
+    });
+
+    it("translates encoded steps and leaves notation alone", () => {
+        expect(translateStep(scienceStep("science.y"), t)).toBe("science.y");
+        expect(translateStep("2x = 4", t)).toBe("2x = 4");
     });
 });
