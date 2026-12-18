@@ -1,3 +1,5 @@
+import { scienceError } from "../science/errors.js";
+
 export type Matrix = number[][];
 
 const EPS = 1e-10;
@@ -7,9 +9,10 @@ export class MatrixCalculator {
         this.#validate(a, "a");
         this.#validate(b, "b");
         if (a.length !== b.length || a[0]!.length !== b[0]!.length) {
-            throw new Error(
-                `Cannot add matrices of different dimensions: ${this.#dim(a)} and ${this.#dim(b)}.`,
-            );
+            throw scienceError("science.matrix.addDimensions", {
+                first: this.#dim(a),
+                second: this.#dim(b),
+            });
         }
         return a.map((row, i) => row.map((value, j) => value + b[i]![j]!));
     }
@@ -21,9 +24,12 @@ export class MatrixCalculator {
         const shared = a[0]!.length;
         const cols = b[0]!.length;
         if (shared !== b.length) {
-            throw new Error(
-                `Cannot multiply ${this.#dim(a)} by ${this.#dim(b)}: columns of a (${shared}) must match rows of b (${b.length}).`,
-            );
+            throw scienceError("science.matrix.multiplyDimensions", {
+                first: this.#dim(a),
+                second: this.#dim(b),
+                columns: String(shared),
+                rows: String(b.length),
+            });
         }
         const result: Matrix = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
         // i-k-j order scans each row of b once per k (cache friendly) and skips
@@ -98,7 +104,7 @@ export class MatrixCalculator {
                 if (Math.abs(aug[r]![col]!) > Math.abs(aug[pivot]![col]!)) pivot = r;
             }
             if (Math.abs(aug[pivot]![col]!) <= EPS) {
-                throw new Error("Cannot invert a singular matrix (determinant is zero).");
+                throw scienceError("science.matrix.singular");
             }
             if (pivot !== col) [aug[col], aug[pivot]] = [aug[pivot]!, aug[col]!];
             const pv = aug[col]![col]!;
@@ -144,9 +150,7 @@ export class MatrixCalculator {
                 : this.#eigen3(normalized);
         } else {
             if (!this.#isSymmetric(normalized)) {
-                throw new Error(
-                    `Eigenvalues of a ${n}x${n} matrix are only supported for symmetric matrices above 3x3.`,
-                );
+                throw scienceError("science.matrix.eigenSymmetric", { size: String(n) });
             }
             values = this.#jacobi(normalized);
         }
@@ -171,7 +175,7 @@ export class MatrixCalculator {
         const det = a * d - b * c;
         const disc = trace * trace - 4 * det;
         if (disc < -EPS) {
-            throw new Error("The matrix has complex eigenvalues, which are not supported.");
+            throw scienceError("science.matrix.complexEigenvalues");
         }
         const root = Math.sqrt(Math.max(0, disc));
         return [(trace - root) / 2, (trace + root) / 2];
@@ -253,21 +257,28 @@ export class MatrixCalculator {
 
     #validate(m: Matrix, name: string): void {
         if (!Array.isArray(m) || m.length === 0) {
-            throw new Error(`Matrix ${name} must be a non-empty array of rows.`);
+            throw scienceError("science.matrix.notEmpty", { name });
         }
         const width = m[0]!.length;
         if (width === 0) {
-            throw new Error(`Matrix ${name} must have at least one column.`);
+            throw scienceError("science.matrix.noColumns", { name });
         }
         m.forEach((row, i) => {
             if (!Array.isArray(row) || row.length !== width) {
-                throw new Error(
-                    `Matrix ${name} is ragged: row ${i} has length ${row?.length ?? 0}, expected ${width}.`,
-                );
+                throw scienceError("science.matrix.ragged", {
+                    name,
+                    row: String(i),
+                    length: String(row?.length ?? 0),
+                    width: String(width),
+                });
             }
             row.forEach((value, j) => {
                 if (typeof value !== "number" || !Number.isFinite(value)) {
-                    throw new Error(`Matrix ${name} contains a non-finite value at [${i}][${j}].`);
+                    throw scienceError("science.matrix.nonFinite", {
+                        name,
+                        row: String(i),
+                        column: String(j),
+                    });
                 }
             });
         });
@@ -275,7 +286,10 @@ export class MatrixCalculator {
 
     #assertSquare(m: Matrix, operation: string): void {
         if (m.length !== m[0]!.length) {
-            throw new Error(`Cannot compute ${operation} of a non-square matrix ${this.#dim(m)}.`);
+            throw scienceError("science.matrix.notSquare", {
+                operation,
+                dimensions: this.#dim(m),
+            });
         }
     }
 

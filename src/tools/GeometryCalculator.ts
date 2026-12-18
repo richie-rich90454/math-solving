@@ -1,3 +1,5 @@
+import { scienceError } from "../science/errors.js";
+
 export interface GeometryResult {
     area?: number;
     perimeter?: number;
@@ -8,7 +10,7 @@ export interface GeometryResult {
 
 const assertPositive = (value: number, name: string): void => {
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-        throw new Error(`${name} must be a positive number.`);
+        throw scienceError("science.positiveNumber", { name });
     }
 };
 
@@ -26,7 +28,7 @@ export class GeometryCalculator {
         assertPositive(b, "Side b");
         assertPositive(c, "Side c");
         if (a + b <= c || a + c <= b || b + c <= a) {
-            throw new Error("These sides do not form a triangle (triangle inequality fails).");
+            throw scienceError("science.geometry.triangleInequality");
         }
         const s = (a + b + c) / 2;
         return {

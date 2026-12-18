@@ -1,4 +1,5 @@
 import { elementBySymbol } from "./elements.js";
+import { ScienceError, type ScienceParams } from "./errors.js";
 
 export interface MolarMassComponent {
     symbol: string;
@@ -14,9 +15,9 @@ export interface MolarMassResult {
     components: MolarMassComponent[];
 }
 
-export class MolarMassError extends Error {
-    constructor(message: string) {
-        super(message);
+export class MolarMassError extends ScienceError {
+    constructor(code: string, params?: ScienceParams) {
+        super(code, params);
         this.name = "MolarMassError";
     }
 }
@@ -31,7 +32,7 @@ const isUpper = (char: string): boolean => char >= "A" && char <= "Z";
  */
 export function computeMolarMass(formula: string): MolarMassResult {
     const text = formula.trim();
-    if (!text) throw new MolarMassError("Enter a chemical formula.");
+    if (!text) throw new MolarMassError("science.molarMass.empty");
 
     let index = 0;
 
@@ -42,7 +43,10 @@ export function computeMolarMass(formula: string): MolarMassResult {
         const digits = text.slice(start, index);
         const count = Number(digits);
         if (!Number.isInteger(count) || count < 1) {
-            throw new MolarMassError(`Invalid count "${digits}" in ${text}.`);
+            throw new MolarMassError("science.molarMass.invalidCount", {
+                count: digits,
+                formula: text,
+            });
         }
         return count;
     };
@@ -53,7 +57,7 @@ export function computeMolarMass(formula: string): MolarMassResult {
             const char = text[index]!;
             if (char === ")") {
                 if (depth === 0) {
-                    throw new MolarMassError(`Unbalanced parentheses in ${text}.`);
+                    throw new MolarMassError("science.molarMass.unbalanced", { formula: text });
                 }
                 return group;
             }
@@ -73,22 +77,27 @@ export function computeMolarMass(formula: string): MolarMassResult {
                 while (index < text.length && isLower(text[index]!)) index++;
                 const symbol = text.slice(start, index);
                 if (!elementBySymbol(symbol)) {
-                    throw new MolarMassError(`Unknown element "${symbol}" in ${text}.`);
+                    throw new MolarMassError("science.molarMass.unknownElement", {
+                        symbol,
+                        formula: text,
+                    });
                 }
                 const count = parseCount();
                 group.set(symbol, (group.get(symbol) ?? 0) + count);
                 continue;
             }
-            throw new MolarMassError(
-                `Unexpected "${char}" in ${text}. Use element symbols, digits, and parentheses.`,
-            );
+            throw new MolarMassError("science.molarMass.unexpected", {
+                char,
+                formula: text,
+            });
         }
-        if (depth > 0) throw new MolarMassError(`Unbalanced parentheses in ${text}.`);
+        if (depth > 0) throw new MolarMassError("science.molarMass.unbalanced", { formula: text });
         return group;
     };
 
     const totals = parseGroup(0);
-    if (totals.size === 0) throw new MolarMassError(`No elements found in ${text}.`);
+    if (totals.size === 0)
+        throw new MolarMassError("science.molarMass.noElements", { formula: text });
 
     const components: MolarMassComponent[] = [];
     for (const [symbol, count] of totals) {

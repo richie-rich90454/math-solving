@@ -8,15 +8,17 @@
  * functions so a CDF never resums a long list of terms.
  */
 
+import { scienceError } from "../science/errors.js";
+
 const assertProbability = (p: number): void => {
     if (!Number.isFinite(p) || p < 0 || p > 1) {
-        throw new Error("Probability p must be between 0 and 1.");
+        throw scienceError("science.distributions.probability");
     }
 };
 
 const assertCount = (k: number, n: number): void => {
-    if (!Number.isInteger(n) || n < 0) throw new Error("n must be a non-negative integer.");
-    if (!Number.isInteger(k) || k < 0) throw new Error("k must be a non-negative integer.");
+    if (!Number.isInteger(n) || n < 0) throw scienceError("science.distributions.nonNegativeN");
+    if (!Number.isInteger(k) || k < 0) throw scienceError("science.distributions.nonNegativeK");
 };
 
 const LANCZOS = [
@@ -118,8 +120,9 @@ export function erf(x: number): number {
 }
 
 const assertScale = (mean: number, sd: number): void => {
-    if (!Number.isFinite(mean)) throw new Error("Mean must be a number.");
-    if (!Number.isFinite(sd) || sd <= 0) throw new Error("Standard deviation must be positive.");
+    if (!Number.isFinite(mean)) throw scienceError("science.distributions.meanNumber");
+    if (!Number.isFinite(sd) || sd <= 0)
+        throw scienceError("science.distributions.standardDeviation");
 };
 
 export function normalPdf(x: number, mean = 0, sd = 1): number {
@@ -158,11 +161,12 @@ export function binomialCdf(k: number, n: number, p: number): number {
 }
 
 const assertLambda = (lambda: number): void => {
-    if (!Number.isFinite(lambda) || lambda <= 0) throw new Error("Lambda must be positive.");
+    if (!Number.isFinite(lambda) || lambda <= 0)
+        throw scienceError("science.distributions.lambda");
 };
 
 const assertTrial = (k: number): void => {
-    if (!Number.isInteger(k) || k < 0) throw new Error("k must be a non-negative integer.");
+    if (!Number.isInteger(k) || k < 0) throw scienceError("science.distributions.nonNegativeK");
 };
 
 export function poissonPmf(k: number, lambda: number): number {

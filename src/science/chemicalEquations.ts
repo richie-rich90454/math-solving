@@ -1,5 +1,6 @@
 import { ELEMENTS } from "./elements.js";
 import type { ChemicalElement, ElementBlock, ElementCategory, ElementPhase } from "./elements.js";
+import { scienceError, scienceStep } from "./errors.js";
 import { computeMolarMass } from "./molarMass.js";
 import type { MolarMassResult } from "./molarMass.js";
 
@@ -61,7 +62,7 @@ function speciesCounts(species: string): Map<string, number> {
 export function balanceEquation(equation: string): BalancedEquation {
     const text = equation.trim();
     const match = /^(.*?)\s*(?:->|=>|=|→)\s*(.*)$/.exec(text);
-    if (!match) throw new Error('Write an equation with a "->" between the two sides.');
+    if (!match) throw scienceError("science.equation.missingArrow");
     const reactantText = match[1]!.trim();
     const productText = match[2]!.trim();
     const split = (side: string): string[] =>
@@ -72,7 +73,7 @@ export function balanceEquation(equation: string): BalancedEquation {
     const reactants = split(reactantText);
     const products = split(productText);
     if (reactants.length === 0 || products.length === 0) {
-        throw new Error("Both sides of the equation need at least one species.");
+        throw scienceError("science.equation.emptySide");
     }
 
     const species = [...reactants, ...products];
@@ -114,10 +115,10 @@ export function balanceEquation(equation: string): BalancedEquation {
         (i) => !pivotCols.includes(i),
     );
     if (freeCols.length !== 1) {
-        throw new Error(
+        throw scienceError(
             freeCols.length === 0
-                ? "This equation cannot be balanced: it has only the trivial all-zero solution."
-                : "This equation has more than one balance; check that every species is a real compound.",
+                ? "science.equation.trivial"
+                : "science.equation.multipleBalances",
         );
     }
     const free = freeCols[0]!;
@@ -141,7 +142,7 @@ export function balanceEquation(equation: string): BalancedEquation {
         .map((name, i) => format(reactCoeffs[i]!, name))
         .join(" + ")} -> ${products.map((name, i) => format(prodCoeffs[i]!, name)).join(" + ")}`;
 
-    const steps: string[] = ["Count each element on both sides and solve for whole numbers."];
+    const steps: string[] = [scienceStep("science.equation.countElements")];
     for (const element of elements) {
         const left = reactants.reduce(
             (sum, name, i) => sum + (counts[i]!.get(element) ?? 0) * reactCoeffs[i]!,
@@ -154,7 +155,7 @@ export function balanceEquation(equation: string): BalancedEquation {
         );
         steps.push(`${element}: ${left} = ${right}`);
     }
-    steps.push(`Balanced: ${balanced}`);
+    steps.push(scienceStep("science.equation.balancedStep", { equation: balanced }));
 
     return {
         equation: text,
@@ -208,36 +209,48 @@ export function stoichiometry(equation: string, input: StoichiometryInput): Stoi
     );
     const coefficient = coefficients.get(input.species);
     if (coefficient === undefined) {
-        throw new Error(`"${input.species}" is not part of the equation.`);
+        throw scienceError("science.equation.unknownSpecies", { species: input.species });
     }
     const molarMass = computeMolarMass(input.species).molarMass;
     let givenMoles: number;
     if (input.moles !== undefined && input.mass !== undefined) {
-        throw new Error("Give either moles or mass, not both.");
+        throw scienceError("science.stoichiometry.bothAmounts");
     } else if (input.moles !== undefined) {
         if (!Number.isFinite(input.moles) || input.moles <= 0) {
-            throw new Error("Moles must be a positive number.");
+            throw scienceError("science.stoichiometry.positiveMoles");
         }
         givenMoles = input.moles;
     } else if (input.mass !== undefined) {
         if (!Number.isFinite(input.mass) || input.mass <= 0) {
-            throw new Error("Mass must be a positive number.");
+            throw scienceError("science.stoichiometry.positiveMass");
         }
         givenMoles = input.mass / molarMass;
     } else {
-        throw new Error("Give either moles or mass.");
+        throw scienceError("science.stoichiometry.missingAmount");
     }
 
     const steps = [
-        `Balanced: ${balanced.balanced}`,
-        `${input.species}: ${givenMoles} mol (molar mass ${molarMass} g/mol)`,
+        scienceStep("science.equation.balancedStep", { equation: balanced.balanced }),
+        scienceStep("science.stoichiometry.given", {
+            species: input.species,
+            moles: String(givenMoles),
+            molarMass: String(molarMass),
+        }),
     ];
     const entries: StoichiometryEntry[] = [];
     for (const [name, coeff] of coefficients) {
         const moles = (givenMoles * coeff) / coefficient;
         const mass = moles * computeMolarMass(name).molarMass;
         entries.push({ species: name, coefficient: coeff, moles, mass });
-        steps.push(`${name}: ${moles} mol = ${mass} g (ratio ${coeff}/${coefficient})`);
+        steps.push(
+            scienceStep("science.stoichiometry.entry", {
+                species: name,
+                moles: String(moles),
+                mass: String(mass),
+                numerator: String(coeff),
+                denominator: String(coefficient),
+            }),
+        );
     }
     const given = entries.find((entry) => entry.species === input.species)!;
     return { balanced: balanced.balanced, given, entries, steps };

@@ -1,4 +1,5 @@
 import { elementBySymbol } from "./elements.js";
+import { scienceError } from "./errors.js";
 import { computeMolarMass } from "./molarMass.js";
 
 export interface DilutionInput {
@@ -58,7 +59,7 @@ export const GAS_CONSTANT = 8.31446261815324;
 
 function requirePositive(name: string, value: number): number {
     if (!Number.isFinite(value) || value <= 0) {
-        throw new Error(`${name} must be a positive number.`);
+        throw scienceError("science.positiveNumber", { name });
     }
     return value;
 }
@@ -71,7 +72,7 @@ export function solveDilution(input: DilutionInput): DilutionResult {
     const v2 = input.v2 === undefined ? undefined : requirePositive("V2", input.v2);
 
     const provided = [c1, v1, c2, v2].filter((value) => value !== undefined).length;
-    if (provided !== 3) throw new Error("Fill in exactly three of C1, V1, C2, and V2.");
+    if (provided !== 3) throw scienceError("science.chemistry.dilution.threeValues");
 
     if (c1 === undefined) return { c1: (c2! * v2!) / v1!, v1: v1!, c2: c2!, v2: v2! };
     if (v1 === undefined) return { c1, v1: (c2! * v2!) / c1, c2: c2!, v2: v2! };
@@ -88,7 +89,7 @@ export function idealGas(input: IdealGasInput): IdealGasState {
 
     const provided = [p, v, n, t].filter((value) => value !== undefined).length;
     if (provided !== 3) {
-        throw new Error("Fill in exactly three of pressure, volume, amount, and temperature.");
+        throw scienceError("science.chemistry.idealGas.threeValues");
     }
 
     if (p === undefined) return { p: (n! * GAS_CONSTANT * t!) / v!, v: v!, n: n!, t: t! };
@@ -107,12 +108,12 @@ export function pohFromHydroxide(concentration: number): number {
 
 /** pH + pOH = 14 at 25 °C. */
 export function phFromPoh(poh: number): number {
-    if (!Number.isFinite(poh)) throw new Error("pOH must be a number.");
+    if (!Number.isFinite(poh)) throw scienceError("science.chemistry.pohNumber");
     return 14 - poh;
 }
 
 export function hydrogenFromPh(ph: number): number {
-    if (!Number.isFinite(ph)) throw new Error("pH must be a number.");
+    if (!Number.isFinite(ph)) throw scienceError("science.chemistry.phNumber");
     return Math.pow(10, -ph);
 }
 
@@ -129,15 +130,19 @@ export function percentComposition(formula: string): ElementShare[] {
 
 /** Smallest whole-number formula from the masses of each element. */
 export function empiricalFormula(entries: readonly EmpiricalEntry[]): EmpiricalFormulaResult {
-    if (entries.length === 0) throw new Error("Enter at least one element mass.");
+    if (entries.length === 0) throw scienceError("science.chemistry.empirical.noMasses");
 
     const masses = new Map<string, number>();
     for (const entry of entries) {
         if (!elementBySymbol(entry.symbol)) {
-            throw new Error(`Unknown element "${entry.symbol}".`);
+            throw scienceError("science.chemistry.empirical.unknownElement", {
+                symbol: entry.symbol,
+            });
         }
         if (!Number.isFinite(entry.mass) || entry.mass <= 0) {
-            throw new Error(`Mass of ${entry.symbol} must be a positive number.`);
+            throw scienceError("science.chemistry.empirical.positiveMass", {
+                symbol: entry.symbol,
+            });
         }
         masses.set(entry.symbol, (masses.get(entry.symbol) ?? 0) + entry.mass);
     }
@@ -161,7 +166,7 @@ export function empiricalFormula(entries: readonly EmpiricalEntry[]): EmpiricalF
         }
     }
     if (multiplier === 0) {
-        throw new Error("These masses do not give a simple whole-number ratio.");
+        throw scienceError("science.chemistry.empirical.noRatio");
     }
 
     const ratios: EmpiricalRatio[] = moles.map((item, index) => ({

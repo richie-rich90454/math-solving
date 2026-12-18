@@ -1,5 +1,7 @@
 /** Finance helpers. Rates are decimal fractions: 0.05 means 5% per year. */
 
+import { scienceError } from "../science/errors.js";
+
 export interface CompoundResult {
     amount: number;
     interest: number;
@@ -13,11 +15,12 @@ export interface LoanSummary {
 }
 
 const assertMoney = (value: number, name: string): void => {
-    if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be positive.`);
+    if (!Number.isFinite(value) || value <= 0)
+        throw scienceError("science.finance.positive", { name });
 };
 
 const assertRate = (rate: number): void => {
-    if (!Number.isFinite(rate) || rate < 0) throw new Error("Rate must be zero or positive.");
+    if (!Number.isFinite(rate) || rate < 0) throw scienceError("science.finance.rate");
 };
 
 export function compoundInterest(
@@ -30,7 +33,7 @@ export function compoundInterest(
     assertRate(annualRate);
     assertMoney(years, "Years");
     if (!Number.isInteger(compoundsPerYear) || compoundsPerYear <= 0) {
-        throw new Error("Compounds per year must be a positive integer.");
+        throw scienceError("science.finance.compounds");
     }
     const amount = principal * (1 + annualRate / compoundsPerYear) ** (compoundsPerYear * years);
     return { amount, interest: amount - principal };

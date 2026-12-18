@@ -26,6 +26,7 @@ import {
 } from "@fluentui/react-components";
 import { useMediaQuery } from "../hooks/useMediaQuery.js";
 import { useI18n } from "../../i18n/I18nProvider.js";
+import { translateError, translateStep } from "../../i18n/scienceError.js";
 import type { TranslateParams } from "../../i18n/translate.js";
 import { PageHeader } from "../components/PageHeader.js";
 import { StepList } from "../components/StepList.js";
@@ -508,12 +509,13 @@ function rarityColor(rarity: string): "success" | "warning" | "danger" {
 }
 
 function Steps({ steps }: { steps: string[] }): React.ReactElement | null {
+    const { t } = useI18n();
     if (steps.length === 0) return null;
     return (
         <List as="ol" className="tool-steps">
             {steps.map((step, index) => (
                 <ListItem key={`${index}-${step}`}>
-                    <code>{step}</code>
+                    <code>{translateStep(step, t)}</code>
                 </ListItem>
             ))}
         </List>
@@ -583,7 +585,7 @@ function ParameterToolCard({
         try {
             setResult(compute(op, values, t));
         } catch (caught) {
-            setError((caught as Error).message);
+            setError(translateError(caught, t));
         }
     };
 
@@ -937,7 +939,7 @@ export function ToolsPage(): React.ReactElement {
                 setMatrixOutput({ kind: "matrix", value: matrixCalculator.multiply(a, b) });
             }
         } catch (error) {
-            setMatrixError((error as Error).message);
+            setMatrixError(translateError(error, t));
         }
     };
 
@@ -960,7 +962,7 @@ export function ToolsPage(): React.ReactElement {
             const arithmetic = evaluateUnitExpression(unitExpression);
             return `${formatNumber(arithmetic.value)} ${arithmetic.target.symbol}`;
         } catch (caught) {
-            return (caught as Error).message;
+            return translateError(caught, t);
         }
     })();
 
