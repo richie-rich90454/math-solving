@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card } from "@fluentui/react-components";
+import { Button, Card, Text } from "@fluentui/react-components";
 import {
     ArrowRedoRegular,
     ArrowUndoRegular,
@@ -89,7 +89,9 @@ export function InkPanel({
                     aria-label={t("solve.inkClose")}
                 />
             </div>
-            {busy ? <span className="ink-panel__status">{t("solve.inkReading")}</span> : null}
+            {busy ? (
+                <Text className="ink-panel__status">{t("solve.inkReading")}</Text>
+            ) : null}
         </Card>
     );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Button, Card, ProgressBar, Switch, Textarea } from "@fluentui/react-components";
+import { Button, Card, ProgressBar, Switch, Text, Textarea } from "@fluentui/react-components";
 import { CameraRegular, DismissRegular, StopRegular } from "@fluentui/react-icons";
 import { useI18n } from "../../i18n/I18nProvider.js";
 
@@ -157,7 +157,9 @@ export function ScanPanel({
                 }}
             />
             <div className="scan-panel__head">
-                <h3 className="scan-panel__title">{t("solve.scanTitle")}</h3>
+                <Text as="h3" weight="semibold" className="scan-panel__title">
+                    {t("solve.scanTitle")}
+                </Text>
                 <Button
                     appearance="subtle"
                     icon={<DismissRegular />}
@@ -177,8 +179,12 @@ export function ScanPanel({
                 }}
                 onDragLeave={() => setDragging(false)}
             >
-                <p className="scan-panel__guide">{t("solve.scanGuide")}</p>
-                <p className="scan-panel__drop-text">{t("solve.scanDrop")}</p>
+                <Text as="p" className="scan-panel__guide">
+                    {t("solve.scanGuide")}
+                </Text>
+                <Text as="p" className="scan-panel__drop-text">
+                    {t("solve.scanDrop")}
+                </Text>
                 <div className="scan-panel__row">
                     <Button
                         icon={<CameraRegular />}
@@ -207,7 +213,11 @@ export function ScanPanel({
                     checked={multiLine}
                     onChange={(_, data) => setMultiLine(data.checked)}
                 />
-                {cameraError ? <p className="scan-panel__error">{cameraError}</p> : null}
+                {cameraError ? (
+                    <Text as="p" className="scan-panel__error">
+                        {cameraError}
+                    </Text>
+                ) : null}
             </div>
 
             {cameraOn ? (
@@ -220,13 +230,15 @@ export function ScanPanel({
             {busy ? (
                 <div className="scan-panel__progress">
                     <ProgressBar value={progress / 100} />
-                    <span className="scan-panel__status">{t("solve.scanReading")}</span>
+                    <Text className="scan-panel__status">{t("solve.scanReading")}</Text>
                 </div>
             ) : null}
 
             {text ? (
                 <div className="scan-panel__result">
-                    <p className="scan-panel__result-title">{t("solve.scanRecognized")}</p>
+                    <Text as="p" className="scan-panel__result-title">
+                        {t("solve.scanRecognized")}
+                    </Text>
                     <Textarea
                         aria-label={t("solve.scanRecognized")}
                         rows={3}
@@ -234,7 +246,9 @@ export function ScanPanel({
                         value={text}
                         onChange={(_, data) => setText(data.value)}
                     />
-                    <p className="scan-panel__hint">{t("solve.scanEditHint")}</p>
+                    <Text as="p" className="scan-panel__hint">
+                        {t("solve.scanEditHint")}
+                    </Text>
                     <Button
                         appearance="primary"
                         onClick={() => onInsert(text)}

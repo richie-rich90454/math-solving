@@ -1,3 +1,5 @@
+import { Text } from "@fluentui/react-components";
+
 const TICKS = [30, 60, 120, 150, 210, 240, 300, 330];
 const MAJOR_TICKS = [0, 90, 180, 270];
 
@@ -118,7 +120,7 @@ export function BrandMark(): React.ReactElement {
                     strokeWidth="1.2"
                 />
             </svg>
-            <span className="brand__name">Kalveriel</span>
+            <Text className="brand__name">Kalveriel</Text>
         </div>
     );
 }

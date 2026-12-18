@@ -80,9 +80,9 @@ export function ContentPage({ page }: { page: ContentPageData }): React.ReactEle
                                 ))}
                             </List>
                             <Text as="p" className="content-card__answer">
-                                <span className="content-card__answer-label">
+                                <Text className="content-card__answer-label">
                                     {t("content.page.answer")}
-                                </span>
+                                </Text>
                                 <code>{example.answer}</code>
                             </Text>
                         </Card>

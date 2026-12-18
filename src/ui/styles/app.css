@@ -297,13 +297,6 @@ body {
     gap: var(--spacingVerticalM);
 }
 
-.result-card__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacingHorizontalS);
-}
-
 .result-card__label {
     color: var(--colorNeutralForeground2);
 }

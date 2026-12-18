@@ -21,6 +21,8 @@ import {
     Dropdown,
     Field,
     Input,
+    List,
+    ListItem,
     MessageBar,
     MessageBarActions,
     MessageBarBody,
@@ -153,14 +155,14 @@ function ExplanationList({
 }): React.ReactElement {
     const steps = limit ? explanation.steps.slice(0, limit) : explanation.steps;
     return (
-        <ol className="practice-explanation">
+        <List as="ol" className="practice-explanation">
             {steps.map((step, index) => (
-                <li key={index}>
+                <ListItem as="li" key={index}>
                     <Text as="span">{step.description}</Text>
                     {step.latex ? <MathBlock latex={step.latex} display={false} /> : null}
-                </li>
+                </ListItem>
             ))}
-        </ol>
+        </List>
     );
 }
 
@@ -785,20 +787,21 @@ export function PracticePage(): React.ReactElement {
                         </header>
                         {worksheetPages.map((page, pageIndex) => (
                             <div key={pageIndex} className="practice-worksheet__page">
-                                <ol
+                                <List
+                                    as="ol"
                                     className="practice-worksheet__list"
                                     start={pageIndex * WORKSHEET_PAGE_SIZE + 1}
                                 >
                                     {page.map((item) => (
-                                        <li key={item.id} className="practice-worksheet__item">
+                                        <ListItem key={item.id} as="li" className="practice-worksheet__item">
                                             <Text>{localizedProblem(item, t).question}</Text>
                                             <span
                                                 className="practice-worksheet__space"
                                                 aria-hidden
                                             />
-                                        </li>
+                                        </ListItem>
                                     ))}
-                                </ol>
+                                </List>
                             </div>
                         ))}
                         {worksheetAnswers ? (

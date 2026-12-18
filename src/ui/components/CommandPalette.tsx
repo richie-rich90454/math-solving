@@ -195,14 +195,14 @@ export function CommandPalette({
                                     onMouseEnter={() => setActive(index)}
                                 >
                                     {item.icon}
-                                    <span className="command-palette__text">
-                                        <span>{item.label}</span>
+                                    <Text className="command-palette__text">
+                                        <Text>{item.label}</Text>
                                         {item.detail ? (
                                             <Text size={200} className="command-palette__detail">
                                                 {item.detail}
                                             </Text>
                                         ) : null}
-                                    </span>
+                                    </Text>
                                 </Option>
                             ))}
                         </Listbox>
