@@ -108,45 +108,10 @@ body {
 /* Navigation -------------------------------------------------------------- */
 
 .sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacingVerticalL);
-    padding: var(--spacingVerticalL) var(--spacingHorizontalM);
+    width: 100%;
+    min-height: 0;
     border-right: 1px solid var(--colorNeutralStroke2);
     background: var(--colorNeutralBackground1);
-    min-height: 0;
-}
-
-.sidebar__nav {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.sidebar__tab {
-    justify-content: flex-start;
-    gap: var(--spacingHorizontalS);
-    padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
-    border-radius: var(--app-radius-sm);
-}
-
-.sidebar__tab:hover {
-    background: var(--colorNeutralBackground2);
-}
-
-.sidebar__tab[aria-current="page"] {
-    background: var(--colorNeutralBackground2);
-    color: var(--colorNeutralForeground1);
-    font-weight: var(--fontWeightSemibold);
-    box-shadow: inset 3px 0 0 var(--colorBrandBackground);
-}
-
-.sidebar__footer {
-    border-top: 1px solid var(--colorNeutralStroke2);
-    padding-top: var(--spacingVerticalM);
 }
 
 .theme-controls {

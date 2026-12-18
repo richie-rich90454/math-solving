@@ -2,7 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotebookPage } from "../src/ui/pages/NotebookPage.js";
+import { I18nProvider } from "../src/i18n/I18nProvider.js";
 import { getWorkspace, resetWorkspace, sendToNotebook } from "../src/session/workspace.js";
+
+function page() {
+    return (
+        <I18nProvider>
+            <NotebookPage />
+        </I18nProvider>
+    );
+}
+
+function renderPage(): ReturnType<typeof render> {
+    return render(page());
+}
 
 function storageSnapshot(): string {
     return JSON.stringify(Object.entries(localStorage).sort());
@@ -18,7 +31,7 @@ beforeEach(() => {
 describe("Notebook page", () => {
     it("adds a note", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "New note" }));
         expect(screen.getAllByRole("tab")).toHaveLength(2);
         expect(screen.getByRole("tab", { name: "Note 2" })).toBeInTheDocument();
@@ -27,7 +40,7 @@ describe("Notebook page", () => {
 
     it("renames the active note", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         const name = screen.getByLabelText("Note name");
         await user.clear(name);
         await user.type(name, "Scratch");
@@ -36,7 +49,7 @@ describe("Notebook page", () => {
 
     it("closes a note", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.click(screen.getByRole("button", { name: "Close Note 2" }));
         expect(screen.queryByRole("tab", { name: "Note 2" })).not.toBeInTheDocument();
@@ -45,7 +58,7 @@ describe("Notebook page", () => {
 
     it("reorders notes with the move buttons", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.click(screen.getByRole("button", { name: "Move left" }));
         // Fluent keeps a hidden copy of the label to reserve space, so read the
@@ -62,7 +75,7 @@ describe("Notebook page", () => {
 
     it("moves a note to the right", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.click(screen.getByRole("tab", { name: "Note 1" }));
         await user.click(screen.getByRole("button", { name: "Move right" }));
@@ -78,7 +91,7 @@ describe("Notebook page", () => {
 
     it("evaluates the note text with the solver", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Evaluate" }));
         expect(screen.getByText("= 5")).toBeInTheDocument();
@@ -86,7 +99,7 @@ describe("Notebook page", () => {
 
     it("shows the solver error for invalid input", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "(2+3");
         await user.click(screen.getByRole("button", { name: "Evaluate" }));
         expect(screen.getByText("Mismatched parentheses.")).toBeInTheDocument();
@@ -94,7 +107,7 @@ describe("Notebook page", () => {
 
     it("updates later cards when an earlier assignment changes", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "a = 3");
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.type(screen.getByLabelText("Note text"), "a * 2");
@@ -110,14 +123,14 @@ describe("Notebook page", () => {
 
     it("sends a card to the graph workspace", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "x^2");
         await user.click(screen.getByRole("button", { name: "Send to Graph" }));
         expect(getWorkspace().graph?.expressions).toEqual(["x^2"]);
     });
 
     it("appends workspace cards once per revision", async () => {
-        const { rerender } = render(<NotebookPage />);
+        const { rerender } = render(page());
         act(() =>
             sendToNotebook([
                 { kind: "expression", text: "2+3" },
@@ -127,14 +140,14 @@ describe("Notebook page", () => {
         expect(await screen.findByRole("tab", { name: "Note 2" })).toBeInTheDocument();
         expect(screen.getByRole("tab", { name: "Note 3" })).toBeInTheDocument();
         expect(screen.getByText("= 5")).toBeInTheDocument();
-        rerender(<NotebookPage />);
+        rerender(page());
         expect(screen.getAllByRole("tab")).toHaveLength(3);
     });
 
     it("sends a card to Solve with the expression in the URL", async () => {
         const user = userEvent.setup();
         const pushState = vi.spyOn(window.history, "pushState");
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Send to Solve" }));
         expect(pushState).toHaveBeenCalled();
@@ -147,7 +160,7 @@ describe("Notebook page", () => {
         const user = userEvent.setup();
         const pushState = vi.spyOn(window.history, "pushState");
         window.history.replaceState(null, "", "/fr/notebook");
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Send to Solve" }));
         const url = new URL(String(pushState.mock.calls.at(-1)?.[2]));
@@ -166,7 +179,7 @@ describe("Notebook page", () => {
         const click = vi
             .spyOn(HTMLAnchorElement.prototype, "click")
             .mockImplementation(() => undefined);
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Export Markdown" }));
         expect(createObjectURL).toHaveBeenCalled();
@@ -182,7 +195,7 @@ describe("Notebook page", () => {
             value: { writeText },
             configurable: true,
         });
-        const { unmount } = render(<NotebookPage />);
+        const { unmount } = render(page());
         await user.click(screen.getByRole("tab", { name: "Note 1" }));
         const name = screen.getByLabelText("Note name");
         await user.clear(name);
@@ -194,14 +207,14 @@ describe("Notebook page", () => {
         expect(nb).toBeTruthy();
         unmount();
         window.history.replaceState(null, "", `/?nb=${encodeURIComponent(nb!)}`);
-        render(<NotebookPage />);
+        renderPage();
         const tabs = await screen.findAllByRole("tab");
         expect(tabs.map((tab) => tab.textContent)).toContain("Shared");
     });
 
     it("keeps the notes when the clear confirmation is cancelled", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "Clear all" }));
         expect(await screen.findByText("Clear all notes?")).toBeInTheDocument();
         await user.click(
@@ -212,7 +225,7 @@ describe("Notebook page", () => {
 
     it("clears all notes after confirmation", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "Clear all" }));
         await user.click(await screen.findByRole("button", { name: "Clear all notes" }));
         expect(screen.queryAllByRole("tab")).toHaveLength(0);
@@ -222,7 +235,7 @@ describe("Notebook page", () => {
     it("never touches local storage", async () => {
         const before = storageSnapshot();
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Evaluate" }));
@@ -289,13 +302,13 @@ function installStreamCompression(): () => void {
 describe("Notebook page - persistence and seeds", () => {
     it("ignores stored cards that are not an array", () => {
         sessionStorage.setItem(STORAGE_KEY, "5");
-        render(<NotebookPage />);
+        renderPage();
         expect(screen.getAllByRole("tab")).toHaveLength(1);
     });
 
     it("ignores unreadable stored cards", () => {
         sessionStorage.setItem(STORAGE_KEY, "{not json");
-        render(<NotebookPage />);
+        renderPage();
         expect(screen.getAllByRole("tab")).toHaveLength(1);
     });
 
@@ -309,7 +322,7 @@ describe("Notebook page - persistence and seeds", () => {
             },
         });
         try {
-            render(<NotebookPage />);
+            renderPage();
             expect(screen.getAllByRole("tab")).toHaveLength(1);
             await user.click(screen.getByRole("button", { name: "New note" }));
         } finally {
@@ -319,7 +332,7 @@ describe("Notebook page - persistence and seeds", () => {
     });
 
     it("applies a seed with no cards without touching the notebook", async () => {
-        render(<NotebookPage />);
+        renderPage();
         act(() => sendToNotebook([]));
         await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(1));
         act(() => sendToNotebook([{ kind: "note", text: "later" }]));
@@ -328,7 +341,7 @@ describe("Notebook page - persistence and seeds", () => {
 
     it("closes a card that is not the active one", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.click(screen.getByRole("tab", { name: "Note 1" }));
         await user.click(screen.getByRole("button", { name: "Close Note 1" }));
@@ -340,7 +353,7 @@ describe("Notebook page - persistence and seeds", () => {
 describe("Notebook page - card kinds and plots", () => {
     it("switches a card to a note and a plot", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("combobox", { name: "Card kind" }));
         await user.click(screen.getByRole("option", { name: "Note" }));
         expect(screen.getByLabelText("Note text")).toHaveAttribute(
@@ -358,7 +371,7 @@ describe("Notebook page - card kinds and plots", () => {
 
     it("draws a plot preview and skips points that cannot be plotted", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("combobox", { name: "Card kind" }));
         await user.click(screen.getByRole("option", { name: "Plot" }));
         await user.type(screen.getByLabelText("Note text"), "1/x");
@@ -368,7 +381,7 @@ describe("Notebook page - card kinds and plots", () => {
 
     it("keeps a flat plot visible with a fallback span", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("combobox", { name: "Card kind" }));
         await user.click(screen.getByRole("option", { name: "Plot" }));
         await user.type(screen.getByLabelText("Note text"), "5");
@@ -377,7 +390,7 @@ describe("Notebook page - card kinds and plots", () => {
 
     it("does not render a plot for a note card", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("combobox", { name: "Card kind" }));
         await user.click(screen.getByRole("option", { name: "Note" }));
         expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -400,7 +413,7 @@ describe("Notebook page - share links", () => {
         try {
             const user = userEvent.setup();
             const writeText = stubClipboard();
-            render(<NotebookPage />);
+            renderPage();
             await user.type(screen.getByLabelText("Note text"), "2+3");
             await user.click(screen.getByRole("button", { name: "Share link" }));
             await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -418,14 +431,14 @@ describe("Notebook page - share links", () => {
         try {
             const user = userEvent.setup();
             const writeText = stubClipboard();
-            const { unmount } = render(<NotebookPage />);
+            const { unmount } = render(page());
             await user.type(screen.getByLabelText("Note text"), "2+3");
             await user.click(screen.getByRole("button", { name: "Share link" }));
             await waitFor(() => expect(writeText).toHaveBeenCalled());
             const nb = new URL(String(writeText.mock.calls[0]?.[0])).searchParams.get("nb")!;
             unmount();
             window.history.replaceState(null, "", `/?nb=${encodeURIComponent(nb)}`);
-            render(<NotebookPage />);
+            renderPage();
             expect(await screen.findByText("= 5")).toBeInTheDocument();
         } finally {
             restoreStreams();
@@ -441,7 +454,7 @@ describe("Notebook page - share links", () => {
         try {
             const user = userEvent.setup();
             const writeText = stubClipboard();
-            render(<NotebookPage />);
+            renderPage();
             await user.type(screen.getByLabelText("Note text"), "2+3");
             await user.click(screen.getByRole("button", { name: "Share link" }));
             await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -462,7 +475,7 @@ describe("Notebook page - share links", () => {
             const cards = [{ id: "1", kind: "note", title: "Hidden", text: "x" }];
             const payload = `z.${base64Url(JSON.stringify(cards))}`;
             window.history.replaceState(null, "", `/?nb=${encodeURIComponent(payload)}`);
-            render(<NotebookPage />);
+            renderPage();
             await waitFor(() => expect(screen.queryByRole("tab", { name: "Hidden" })).toBeNull());
             expect(screen.getByRole("tab", { name: "Note 1" })).toBeInTheDocument();
         } finally {
@@ -473,7 +486,7 @@ describe("Notebook page - share links", () => {
 
     it("ignores an empty share payload", async () => {
         window.history.replaceState(null, "", "/?nb=z.");
-        render(<NotebookPage />);
+        renderPage();
         await waitFor(() =>
             expect(screen.getByRole("tab", { name: "Note 1" })).toBeInTheDocument(),
         );
@@ -481,7 +494,7 @@ describe("Notebook page - share links", () => {
 
     it("ignores a malformed share payload", async () => {
         window.history.replaceState(null, "", "/?nb=b.!!!");
-        render(<NotebookPage />);
+        renderPage();
         await waitFor(() =>
             expect(screen.getByRole("tab", { name: "Note 1" })).toBeInTheDocument(),
         );
@@ -489,7 +502,7 @@ describe("Notebook page - share links", () => {
 
     it("ignores a share payload that is not a list", async () => {
         window.history.replaceState(null, "", `/?nb=b.${base64Url("5")}`);
-        render(<NotebookPage />);
+        renderPage();
         await waitFor(() =>
             expect(screen.getByRole("tab", { name: "Note 1" })).toBeInTheDocument(),
         );
@@ -498,7 +511,7 @@ describe("Notebook page - share links", () => {
     it("does not let a slow share decode replace typed notes", async () => {
         const payload = [{ kind: "note", title: "Restored", text: "from the link" }];
         window.history.replaceState(null, "", `/?nb=b.${base64Url(JSON.stringify(payload))}`);
-        render(<NotebookPage />);
+        renderPage();
         // Typed before the decode promise resolves.
         fireEvent.change(screen.getByLabelText("Note text"), { target: { value: "typed" } });
         await act(async () => {
@@ -515,7 +528,7 @@ describe("Notebook page - share links", () => {
             null,
         ];
         window.history.replaceState(null, "", `/?nb=b.${base64Url(JSON.stringify(payload))}`);
-        render(<NotebookPage />);
+        renderPage();
         expect(await screen.findByRole("tab", { name: "Good" })).toBeInTheDocument();
         expect(screen.queryByRole("tab", { name: "Bad kind" })).toBeNull();
     });
@@ -529,7 +542,7 @@ describe("Notebook page - copy and export", () => {
             value: { writeText },
             configurable: true,
         });
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Copy" }));
         expect(writeText).toHaveBeenCalledWith("2+3");
@@ -542,7 +555,7 @@ describe("Notebook page - copy and export", () => {
             value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
             configurable: true,
         });
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Copy" }));
         expect(
@@ -557,7 +570,7 @@ describe("Notebook page - copy and export", () => {
             value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
             configurable: true,
         });
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "Share link" }));
         expect(
             await screen.findByText("Could not copy: the clipboard was blocked."),
@@ -575,7 +588,7 @@ describe("Notebook page - copy and export", () => {
         };
         try {
             const user = userEvent.setup();
-            render(<NotebookPage />);
+            renderPage();
             await user.click(screen.getByRole("button", { name: "Share link" }));
             expect(await screen.findByText("Could not create the share link.")).toBeInTheDocument();
         } finally {
@@ -587,7 +600,7 @@ describe("Notebook page - copy and export", () => {
     it("still confirms the copy without a clipboard", async () => {
         const user = userEvent.setup();
         Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "Copy" }));
         expect(
@@ -606,7 +619,7 @@ describe("Notebook page - copy and export", () => {
     it("exports evaluated and failed cards as Markdown", async () => {
         const createObjectURL = stubDownload();
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.type(screen.getByLabelText("Note text"), "2+3");
         await user.click(screen.getByRole("button", { name: "New note" }));
         await user.type(screen.getByLabelText("Note text"), "(2+3");
@@ -625,7 +638,7 @@ describe("Notebook page - copy and export", () => {
     it("exports an escaped HTML document with results and errors", async () => {
         const createObjectURL = stubDownload();
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         const name = screen.getByLabelText("Note name");
         await user.clear(name);
         await user.type(name, '<b>&"');
@@ -643,7 +656,7 @@ describe("Notebook page - copy and export", () => {
     it("exports a card with no evaluated output", async () => {
         const createObjectURL = stubDownload();
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("combobox", { name: "Card kind" }));
         await user.click(screen.getByRole("option", { name: "Note" }));
         await user.click(screen.getByRole("button", { name: "Export HTML" }));
@@ -654,7 +667,7 @@ describe("Notebook page - copy and export", () => {
 
     it("closes the clear dialog without clearing", async () => {
         const user = userEvent.setup();
-        render(<NotebookPage />);
+        renderPage();
         await user.click(screen.getByRole("button", { name: "Clear all" }));
         expect(await screen.findByText("Clear all notes?")).toBeInTheDocument();
         await user.keyboard("{Escape}");

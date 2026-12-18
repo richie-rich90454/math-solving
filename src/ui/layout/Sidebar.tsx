@@ -1,4 +1,11 @@
-import { Divider, Link } from "@fluentui/react-components";
+import {
+    NavDivider,
+    NavDrawer,
+    NavDrawerBody,
+    NavDrawerFooter,
+    NavItem,
+    NavSectionHeader,
+} from "@fluentui/react-components";
 import { useI18n } from "../../i18n/I18nProvider.js";
 import { useLocalizedHref } from "../../i18n/useLocalizedHref.js";
 import { splitRoutes, type AppRoute } from "../routes.js";
@@ -27,45 +34,48 @@ export function Sidebar({
     const href = useLocalizedHref();
     const { primary, secondary } = splitRoutes(routes);
     const label = (route: AppRoute): string => (route.titleKey ? t(route.titleKey) : route.title);
-    const nav = (items: AppRoute[], ariaLabel: string): React.ReactElement => (
-        <nav className="sidebar__nav" aria-label={ariaLabel}>
-            {items.map((route) => (
-                <Link
-                    key={route.path}
-                    href={href(route.path)}
-                    appearance="subtle"
-                    className="sidebar__tab"
-                    style={{ display: "flex", width: "100%" }}
-                    aria-current={route.path === path ? "page" : undefined}
-                    onClick={(event) => {
-                        event.preventDefault();
-                        onNavigate(route.path);
-                    }}
-                >
-                    {route.icon}
-                    {label(route)}
-                </Link>
-            ))}
-        </nav>
+    const item = (route: AppRoute): React.ReactElement => (
+        <NavItem
+            key={route.path}
+            value={route.path}
+            href={href(route.path)}
+            icon={route.icon}
+            onClick={(event) => {
+                event.preventDefault();
+                onNavigate(route.path);
+            }}
+        >
+            {label(route)}
+        </NavItem>
     );
 
     return (
-        <aside className="sidebar">
-            {nav(primary, t("shell.nav.primary"))}
-            {secondary.length ? (
-                <>
-                    <Divider />
-                    {nav(secondary, t("shell.nav.secondary"))}
-                </>
-            ) : null}
-            <div className="sidebar__footer">
+        <NavDrawer
+            className="sidebar"
+            open
+            type="inline"
+            density="small"
+            selectedValue={path}
+            aria-label={t("shell.nav.primary")}
+        >
+            <NavDrawerBody>
+                {primary.map(item)}
+                {secondary.length ? (
+                    <>
+                        <NavDivider />
+                        <NavSectionHeader>{t("shell.nav.secondary")}</NavSectionHeader>
+                    </>
+                ) : null}
+                {secondary.map(item)}
+            </NavDrawerBody>
+            <NavDrawerFooter>
                 <ThemeControls
                     theme={theme}
                     onToggleTheme={onToggleTheme}
                     fontSize={fontSize}
                     onFontSize={onFontSize}
                 />
-            </div>
-        </aside>
+            </NavDrawerFooter>
+        </NavDrawer>
     );
 }
