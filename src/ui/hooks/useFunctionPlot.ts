@@ -317,6 +317,7 @@ export function useFunctionPlot(
     const tangentRef = useRef(tangent);
     const areaRef = useRef<AreaSpec | null>(null);
     const lastSizeRef = useRef({ width: 0, height: 0 });
+    const pendingSizeRef = useRef<{ width: number; height: number } | null>(null);
     const lastViewRef = useRef("");
     const builtRef = useRef<BuiltPlot | null>(null);
     const onTraceRef = useRef(onTrace);
@@ -340,8 +341,14 @@ export function useFunctionPlot(
             const container = containerRef.current;
             if (!container) return;
 
-            const width = container.clientWidth > 0 ? container.clientWidth : FALLBACK_WIDTH;
-            const height = container.clientHeight > 0 ? container.clientHeight : FALLBACK_HEIGHT;
+            // Prefer the size the observer reported: drawing at exactly that size
+            // makes the chart's own layout match the observed box, so the next
+            // notification is a no-op instead of feeding a resize loop.
+            const pending = pendingSizeRef.current;
+            pendingSizeRef.current = null;
+            const width = (pending?.width || container.clientWidth) || FALLBACK_WIDTH;
+            const height = (pending?.height || container.clientHeight) || FALLBACK_HEIGHT;
+            lastSizeRef.current = { width, height };
             const built = buildPlotData(config);
             const xLabel = config.showLabels ? "x" : "";
             const yLabel = config.showLabels ? "y" : "";
@@ -504,9 +511,12 @@ export function useFunctionPlot(
             const { width, height } = entry.contentRect;
             const last = lastSizeRef.current;
             if (Math.abs(width - last.width) < 1 && Math.abs(height - last.height) < 1) return;
-            lastSizeRef.current = { width, height };
             const config = configRef.current;
-            if (config) schedule(config);
+            if (!config) return;
+            // Only hand the size to the next frame: touching the observed node's
+            // layout here would make the observer re-notify itself.
+            pendingSizeRef.current = { width, height };
+            schedule(config);
         });
 
         observer.observe(container);
@@ -542,6 +552,7 @@ export function useFunctionPlot(
             optionsRef.current = null;
             lastViewRef.current = "";
             lastSizeRef.current = { width: 0, height: 0 };
+            pendingSizeRef.current = null;
             container.replaceChildren();
         };
     }, [containerRef, schedule]);
