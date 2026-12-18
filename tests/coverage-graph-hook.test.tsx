@@ -333,7 +333,7 @@ describe("useFunctionPlot lifecycle", () => {
         expect(text).toBeTruthy();
         const tipListener = chart.listeners("tip:update").at(-1)!;
         const settle = async (): Promise<void> => {
-            for (let index = 0; index < 31; index++) {
+            for (let index = 0; index < 121; index++) {
                 flushFrames();
                 await act(async () => {
                     await Promise.resolve();

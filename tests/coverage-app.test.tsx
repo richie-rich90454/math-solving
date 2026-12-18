@@ -339,4 +339,18 @@ describe("App global error reporting", () => {
         fireEvent(window, rejection);
         expect(await screen.findByText("Error: nope")).toBeInTheDocument();
     });
+
+    it("ignores resize observer loop notifications", async () => {
+        render(<App />);
+        await screen.findByRole("heading", { name: "Solve" });
+
+        fireEvent(
+            window,
+            new ErrorEvent("error", {
+                message: "ResizeObserver loop completed with undelivered notifications.",
+            }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(screen.queryByText("Unexpected error")).not.toBeInTheDocument();
+    });
 });

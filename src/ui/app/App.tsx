@@ -179,6 +179,9 @@ function AppView({
 
     useEffect(() => {
         const onError = (event: ErrorEvent) => {
+            // Chrome reports this when a ResizeObserver callback changes the
+            // observed box; it is a browser-internal timing note, not a failure.
+            if (event.message.startsWith("ResizeObserver loop")) return;
             notify(t("app.error.title"), event.message, "error");
         };
         const onRejection = (event: PromiseRejectionEvent) => {
