@@ -3,6 +3,9 @@ import {
     Button,
     Card,
     Checkbox,
+    ColorArea,
+    ColorPicker,
+    ColorSlider,
     Dialog,
     DialogBody,
     DialogContent,
@@ -16,6 +19,9 @@ import {
     List,
     ListItem,
     Option,
+    Popover,
+    PopoverSurface,
+    PopoverTrigger,
     Slider,
     Subtitle2,
     Table,
@@ -99,6 +105,53 @@ const DEFAULT_RANGES: RangeFields = {
 };
 
 const PALETTE = ["#00A6A6", "#FF8C00", "#0078D4", "#107C10", "#C42B1C", "#8a8a8a", "#E3008C"];
+
+interface Hsv {
+    h: number;
+    s: number;
+    v: number;
+}
+
+export function hexToHsv(hex: string): Hsv {
+    const value = hex.replace("#", "");
+    const r = parseInt(value.slice(0, 2), 16) / 255;
+    const g = parseInt(value.slice(2, 4), 16) / 255;
+    const b = parseInt(value.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    let h = 0;
+    if (delta !== 0) {
+        if (max === r) h = ((g - b) / delta) % 6;
+        else if (max === g) h = (b - r) / delta + 2;
+        else h = (r - g) / delta + 4;
+        h = (h * 60 + 360) % 360;
+    }
+    return { h, s: max === 0 ? 0 : delta / max, v: max };
+}
+
+export function hsvToHex({ h, s, v }: Hsv): string {
+    const chroma = v * s;
+    const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - chroma;
+    const [r, g, b] =
+        h < 60
+            ? [chroma, x, 0]
+            : h < 120
+              ? [x, chroma, 0]
+              : h < 180
+                ? [0, chroma, x]
+                : h < 240
+                  ? [0, x, chroma]
+                  : h < 300
+                    ? [x, 0, chroma]
+                    : [chroma, 0, x];
+    const channel = (part: number): string =>
+        Math.round((part + m) * 255)
+            .toString(16)
+            .padStart(2, "0");
+    return `#${channel(r)}${channel(g)}${channel(b)}`;
+}
 
 const PARAMETER_LETTERS = ["a", "b", "c"] as const;
 
@@ -967,17 +1020,38 @@ export function GraphPage(): React.ReactElement {
                                     if (event.key === "Enter") applyExpressions();
                                 }}
                             />
-                            <input
-                                type="color"
-                                className="graph-expression-color"
-                                value={expression.color}
-                                aria-label={t("graph.colorExpression", { index: index + 1 })}
-                                onChange={(event) =>
-                                    updateExpression(expression.id, {
-                                        color: event.target.value,
-                                    })
-                                }
-                            />
+                            <Popover>
+                                <PopoverTrigger disableButtonEnhancement>
+                                    <Button
+                                        className="graph-expression-color"
+                                        appearance="subtle"
+                                        aria-label={t("graph.colorExpression", {
+                                            index: index + 1,
+                                        })}
+                                        style={{
+                                            backgroundColor: expression.color,
+                                            width: 34,
+                                            minWidth: 34,
+                                            height: 32,
+                                            padding: 2,
+                                        }}
+                                    />
+                                </PopoverTrigger>
+                                <PopoverSurface>
+                                    <ColorPicker
+                                        color={hexToHsv(expression.color)}
+                                        style={{ display: "grid", gap: 8 }}
+                                        onColorChange={(_, data) =>
+                                            updateExpression(expression.id, {
+                                                color: hsvToHex(data.color),
+                                            })
+                                        }
+                                    >
+                                        <ColorArea />
+                                        <ColorSlider />
+                                    </ColorPicker>
+                                </PopoverSurface>
+                            </Popover>
                             <Button
                                 appearance="subtle"
                                 size="small"

@@ -68,6 +68,9 @@ const COUNTS = [5, 10, 15, 20];
 const DAY_MS = 86_400_000;
 const SEED_HANDLED_KEY = "kalveriel-practice-seed-handled";
 const WORKSHEET_PAGE_SIZE = 10;
+// Fluent List resets markers; ordered lists keep their numbering (and indent) inline.
+const ORDERED_LIST_STYLE = { listStyleType: "decimal", paddingInlineStart: 24 } as const;
+const ORDERED_ITEM_STYLE = { listStyleType: "decimal" } as const;
 
 const SummaryChart = lazy(() => import("../../practice/SummaryChart.js"));
 
@@ -645,11 +648,14 @@ export function PracticePage(): React.ReactElement {
                                     <Text className="practice-study__due">
                                         {t("practice.study.due", { count: due })}
                                     </Text>
-                                    <ul className="practice-study__list">
+                                    <List className="practice-study__list">
                                         {studyQueue.slice(0, 5).map((card: SrsCard) => {
                                             const text = localizedProblem(card.problem, t);
                                             return (
-                                                <li key={card.id} className="practice-study__item">
+                                                <ListItem
+                                                    key={card.id}
+                                                    className="practice-study__item"
+                                                >
                                                     <Text className="practice-study__question">
                                                         {text.question}
                                                     </Text>
@@ -666,10 +672,10 @@ export function PracticePage(): React.ReactElement {
                                                                   count: daysUntil(card.dueAt, now),
                                                               })}
                                                     </Text>
-                                                </li>
+                                                </ListItem>
                                             );
                                         })}
-                                    </ul>
+                                    </List>
                                     {due > 0 ? (
                                         <div>
                                             <Button
@@ -711,9 +717,12 @@ export function PracticePage(): React.ReactElement {
                                     </Button>
                                 </div>
                                 {sets.length > 0 ? (
-                                    <ul className="practice-sets__list">
+                                    <List className="practice-sets__list">
                                         {sets.map((set) => (
-                                            <li key={set.id} className="practice-sets__item">
+                                            <ListItem
+                                                key={set.id}
+                                                className="practice-sets__item"
+                                            >
                                                 <Text
                                                     className="practice-sets__name"
                                                     weight="semibold"
@@ -736,9 +745,9 @@ export function PracticePage(): React.ReactElement {
                                                 >
                                                     {t("practice.sets.delete")}
                                                 </Button>
-                                            </li>
+                                            </ListItem>
                                         ))}
-                                    </ul>
+                                    </List>
                                 ) : null}
                             </AccordionPanel>
                         </AccordionItem>
@@ -791,15 +800,17 @@ export function PracticePage(): React.ReactElement {
                                     as="ol"
                                     className="practice-worksheet__list"
                                     start={pageIndex * WORKSHEET_PAGE_SIZE + 1}
+                                    style={ORDERED_LIST_STYLE}
                                 >
                                     {page.map((item) => (
                                         <ListItem
                                             key={item.id}
                                             as="li"
                                             className="practice-worksheet__item"
+                                            style={ORDERED_ITEM_STYLE}
                                         >
                                             <Text>{localizedProblem(item, t).question}</Text>
-                                            <span
+                                            <Text
                                                 className="practice-worksheet__space"
                                                 aria-hidden
                                             />
@@ -813,13 +824,21 @@ export function PracticePage(): React.ReactElement {
                                 <Text as="h3" size={400} weight="semibold">
                                     {t("practice.worksheet.answerKey")}
                                 </Text>
-                                <ol className="practice-worksheet__list">
+                                <List
+                                    as="ol"
+                                    className="practice-worksheet__list"
+                                    style={ORDERED_LIST_STYLE}
+                                >
                                     {worksheet.map((item) => (
-                                        <li key={item.id} className="practice-worksheet__answer">
+                                        <ListItem
+                                            key={item.id}
+                                            className="practice-worksheet__answer"
+                                            style={ORDERED_ITEM_STYLE}
+                                        >
                                             <Text>{item.answer}</Text>
-                                        </li>
+                                        </ListItem>
                                     ))}
-                                </ol>
+                                </List>
                             </div>
                         ) : null}
                     </article>
@@ -923,13 +942,17 @@ export function PracticePage(): React.ReactElement {
                             </Button>
                         </div>
                         {hintCount > 0 ? (
-                            <ol className="practice-hints__list">
+                            <List
+                                as="ol"
+                                className="practice-hints__list"
+                                style={{ ...ORDERED_LIST_STYLE, paddingInlineStart: 20 }}
+                            >
                                 {problemText!.hints.slice(0, hintCount).map((hint, index) => (
-                                    <li key={index}>
+                                    <ListItem key={index} style={ORDERED_ITEM_STYLE}>
                                         <Text>{hint}</Text>
-                                    </li>
+                                    </ListItem>
                                 ))}
-                            </ol>
+                            </List>
                         ) : null}
                     </div>
                 </Card>
@@ -981,7 +1004,7 @@ export function PracticePage(): React.ReactElement {
                             >
                                 {t("practice.summary.mistakes")}
                             </Text>
-                            <ul className="practice-mistakes__list">
+                            <List className="practice-mistakes__list">
                                 {summary.mistakes.map(
                                     ({
                                         problem: missed,
@@ -991,7 +1014,7 @@ export function PracticePage(): React.ReactElement {
                                     }) => {
                                         const text = localizedProblem(missed, t);
                                         return (
-                                            <li key={missed.id}>
+                                            <ListItem key={missed.id}>
                                                 <Card
                                                     appearance="outline"
                                                     className="practice-mistakes__item"
@@ -1029,11 +1052,11 @@ export function PracticePage(): React.ReactElement {
                                                             : t("practice.study.add")}
                                                     </Button>
                                                 </Card>
-                                            </li>
+                                            </ListItem>
                                         );
                                     },
                                 )}
-                            </ul>
+                            </List>
                         </section>
                     ) : null}
                     <section className="practice-history">
@@ -1051,9 +1074,12 @@ export function PracticePage(): React.ReactElement {
                                 {t("practice.summary.emptyHistory")}
                             </Text>
                         ) : (
-                            <ul className="practice-history__list">
+                            <List className="practice-history__list">
                                 {history.map((session) => (
-                                    <li key={session.id} className="practice-history__item">
+                                    <ListItem
+                                        key={session.id}
+                                        className="practice-history__item"
+                                    >
                                         <Text>
                                             {new Date(session.date).toLocaleDateString(locale)}
                                         </Text>
@@ -1065,9 +1091,9 @@ export function PracticePage(): React.ReactElement {
                                                 count: session.problems.length,
                                             })}
                                         </Text>
-                                    </li>
+                                    </ListItem>
                                 ))}
-                            </ul>
+                            </List>
                         )}
                     </section>
                     <div className="practice-summary__actions">
