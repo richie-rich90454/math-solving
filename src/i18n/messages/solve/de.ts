@@ -47,7 +47,8 @@ export default {
     errorTitle: "Ein Fehler ist aufgetreten",
     cannotSolve: "Die Aufgabe konnte nicht gelöst werden.",
     cannotSolveSystem: "Das Gleichungssystem konnte nicht gelöst werden.",
-    systemError: "Das Gleichungssystem konnte nicht erkannt werden. Verwende lineare Gleichungen wie 2x + 3y = 7, x - y = 1.",
+    systemError:
+        "Das Gleichungssystem konnte nicht erkannt werden. Verwende lineare Gleichungen wie 2x + 3y = 7, x - y = 1.",
     systemSolution: "Lösung des Gleichungssystems",
     noSolution: "Keine Lösung vorhanden.",
     tutorCount: "{shown} von {total} Lösungsschritten",
@@ -113,7 +114,8 @@ export default {
     scanReading: "Bild wird ausgewertet",
     scanCameraUnavailable: "Die Kamera ist nicht verfügbar. Lade stattdessen ein Bild hoch.",
     scanNoText: "In diesem Bild wurde kein Text erkannt.",
-    scanReadError: "Das Bild konnte nicht ausgelesen werden. Versuche es mit einem schärferen Foto oder gib den Ausdruck von Hand ein.",
+    scanReadError:
+        "Das Bild konnte nicht ausgelesen werden. Versuche es mit einem schärferen Foto oder gib den Ausdruck von Hand ein.",
     inkUndo: "Rückgängig",
     inkRedo: "Wiederholen",
     inkClear: "Löschen",
@@ -153,7 +155,8 @@ export default {
     historySaveFailed: "Der Eintrag konnte nicht im Verlauf gespeichert werden.",
     historyRemoveFailed: "Der Eintrag konnte nicht entfernt werden.",
     historyClearFailed: "Der Verlauf konnte nicht geleert werden.",
-    editorHint: "Brüche, Wurzeln, Potenzen und Integrale werden in einfache Textnotation umgewandelt.",
+    editorHint:
+        "Brüche, Wurzeln, Potenzen und Integrale werden in einfache Textnotation umgewandelt.",
     editorClose: "Schließen",
     editorSolve: "Lösen",
     editorLabel: "Visueller Formeleditor",

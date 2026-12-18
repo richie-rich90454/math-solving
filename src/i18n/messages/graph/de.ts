@@ -41,7 +41,8 @@ export default {
     exportPng: "Als PNG exportieren",
     "empty.title": "Keine Funktion zum Zeichnen",
     "empty.detail": "Gib eine Funktion wie x^2 oder sin(x) ein.",
-    plotHint: "Bewege den Mauszeiger über den Graphen, um den Kurvenverlauf zu verfolgen. Ziehe zum Verschieben und scrolle zum Zoomen.",
+    plotHint:
+        "Bewege den Mauszeiger über den Graphen, um den Kurvenverlauf zu verfolgen. Ziehe zum Verschieben und scrolle zum Zoomen.",
     window: "Sichtbarer Bereich",
     "features.title": "Erkannte Eigenschaften",
     "features.aria": "Erkannte Eigenschaften",
@@ -49,10 +50,12 @@ export default {
     "features.extrema": "Extrempunkte",
     "features.intersections": "Schnittpunkte",
     "features.asymptotes": "Asymptoten",
-    "features.empty": "Im aktuellen Ansichtsbereich wurden keine numerisch bestimmbaren Eigenschaften erkannt.",
+    "features.empty":
+        "Im aktuellen Ansichtsbereich wurden keine numerisch bestimmbaren Eigenschaften erkannt.",
     "table.title": "Wertetabelle",
     "table.export": "Als CSV exportieren",
-    "table.traceHint": "Bewege den Mauszeiger über eine Tabellenzeile oder den Graphen, um die zugehörigen Werte anzuzeigen.",
+    "table.traceHint":
+        "Bewege den Mauszeiger über eine Tabellenzeile oder den Graphen, um die zugehörigen Werte anzuzeigen.",
     "table.empty": "Keine Werte zum Anzeigen vorhanden.",
     "table.x": "x",
     "table.row": "Zeile für x = {x}",

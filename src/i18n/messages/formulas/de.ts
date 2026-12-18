@@ -1,6 +1,7 @@
 export default {
     title: "Formelsammlung",
-    subtitle: "Eine Sammlung von Formeln aus Mathematik, Naturwissenschaften und Ingenieurwissenschaften.",
+    subtitle:
+        "Eine Sammlung von Formeln aus Mathematik, Naturwissenschaften und Ingenieurwissenschaften.",
     "search.label": "Suche",
     "search.placeholder": "Formeln suchen",
     "category.label": "Kategorie",

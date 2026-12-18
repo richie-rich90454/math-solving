@@ -65,7 +65,8 @@ export default {
     "error.number": "Gib eine Zahl für {field} ein.",
     "error.statsList": "Gib eine Liste von Zahlen ein.",
     "error.statsNumbers": "Trenne die Zahlen durch Kommas oder Leerzeichen.",
-    "error.systemCoefficient": "Gib eine Zahl für den Koeffizienten in Zeile {row}, Spalte {column} ein.",
+    "error.systemCoefficient":
+        "Gib eine Zahl für den Koeffizienten in Zeile {row}, Spalte {column} ein.",
     "error.systemConstant": "Gib eine Zahl für die Konstante {index} ein.",
     "field.a": "Seite a / a",
     "field.b": "Seite b / b",
@@ -117,7 +118,8 @@ export default {
     "geometry.triangle": "Dreieck (Satz von Heron)",
     "geometry.volume": "Volumen = {value}",
     "idealGas.n": "n (mol)",
-    "idealGas.note": "p·V = n·R·T mit kPa, L, mol und K. Lasse ein Feld leer, um den entsprechenden Wert zu berechnen.",
+    "idealGas.note":
+        "p·V = n·R·T mit kPa, L, mol und K. Lasse ein Feld leer, um den entsprechenden Wert zu berechnen.",
     "idealGas.p": "p (kPa)",
     "idealGas.result": "p = {p} kPa, V = {v} L, n = {n} mol, T = {t} K",
     "idealGas.t": "T (K)",
@@ -158,7 +160,8 @@ export default {
     "nav.category": "Kategorie",
     "nt.title": "Zahlentheorie",
     operation: "Rechenoperation",
-    "page.science.subtitle": "Elemente, molare Masse, physikalische Konstanten und chemische Rechner.",
+    "page.science.subtitle":
+        "Elemente, molare Masse, physikalische Konstanten und chemische Rechner.",
     "page.science.title": "Naturwissenschaften",
     "page.subtitle": "Umrechner und Rechner.",
     "page.title": "Werkzeuge",
@@ -542,7 +545,7 @@ export default {
     "unit.wk": "Woche",
     "unit.yd": "Yard",
     "unit.yr": "Julianisches Jahr",
-    "unitArithmetic.hint": 'Addiere Größen mit Einheiten, zum Beispiel „5 km + 300 m in Meilen“.',
+    "unitArithmetic.hint": "Addiere Größen mit Einheiten, zum Beispiel „5 km + 300 m in Meilen“.",
     "unitArithmetic.label": "Rechnen mit Einheiten",
     "unitArithmetic.placeholder": "5 km + 300 m in Meilen",
     "unitArithmetic.total": "Gesamt = {value} {unit}",

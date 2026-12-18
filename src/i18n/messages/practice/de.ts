@@ -108,10 +108,12 @@ export default {
     "q.algebra.quadratic": "Löse die Gleichung nach x auf: {equation}",
     "q.algebra.expand": "Multipliziere aus: {expression}",
     "q.trig.value": "Wie viel ist {fn}({angle}°)?",
-    "q.trig.triangle": "In einem rechtwinkligen Dreieck gilt {given} θ = {value}. Bestimme {target} θ.",
+    "q.trig.triangle":
+        "In einem rechtwinkligen Dreieck gilt {given} θ = {value}. Bestimme {target} θ.",
     "q.calculus.derivative": "Bestimme die Ableitung von {expression}",
     "q.calculus.integral": "Bestimme eine Stammfunktion von {expression}",
-    "q.calculus.definite": "Berechne das bestimmte Integral von {expression} mit den Grenzen 0 und {upper}",
+    "q.calculus.definite":
+        "Berechne das bestimmte Integral von {expression} mit den Grenzen 0 und {upper}",
     "h.arithmetic.add.1": "Addiere die beiden Zahlen.",
     "h.arithmetic.add.2": "Ordne Einer, Zehner und Hunderter untereinander an.",
     "h.arithmetic.subtract.1": "Ziehe die zweite Zahl von der ersten ab.",
@@ -128,20 +130,28 @@ export default {
     "h.arithmetic.grouped.2": "{a} {sign} {b} = {inner}.",
     "h.arithmetic.grouped.3": "Multipliziere anschließend {inner} mit {c}.",
     "h.algebra.linear.isolated": "Der Term mit x steht bereits allein auf einer Seite.",
-    "h.algebra.linear.movePositive": "Bringe {b} auf die andere Seite, indem du es auf beiden Seiten subtrahierst.",
-    "h.algebra.linear.moveNegative": "Bringe {b} auf die andere Seite, indem du es auf beiden Seiten addierst.",
+    "h.algebra.linear.movePositive":
+        "Bringe {b} auf die andere Seite, indem du es auf beiden Seiten subtrahierst.",
+    "h.algebra.linear.moveNegative":
+        "Bringe {b} auf die andere Seite, indem du es auf beiden Seiten addierst.",
     "h.algebra.linear.divide": "Teile beide Seiten durch {a}.",
-    "h.algebra.quadratic.1": "Versuche, die Gleichung zu faktorisieren, oder verwende die Mitternachtsformel.",
+    "h.algebra.quadratic.1":
+        "Versuche, die Gleichung zu faktorisieren, oder verwende die Mitternachtsformel.",
     "h.algebra.quadratic.2": "Die Lösungen haben die Summe {sum} und das Produkt {product}.",
-    "h.algebra.quadratic.3": "Setze nach dem Faktorisieren jeden Faktor gleich null und löse die entstehenden Gleichungen.",
-    "h.algebra.expand.1": "Multipliziere jeden Term der ersten Klammer mit jedem Term der zweiten Klammer.",
-    "h.algebra.expand.2": "Verwende das Distributivgesetz und multipliziere alle Terme miteinander.",
+    "h.algebra.quadratic.3":
+        "Setze nach dem Faktorisieren jeden Faktor gleich null und löse die entstehenden Gleichungen.",
+    "h.algebra.expand.1":
+        "Multipliziere jeden Term der ersten Klammer mit jedem Term der zweiten Klammer.",
+    "h.algebra.expand.2":
+        "Verwende das Distributivgesetz und multipliziere alle Terme miteinander.",
     "h.algebra.expand.3": "Fasse zum Schluss die beiden x-Terme zusammen.",
-    "h.trig.value.1": "Rufe dir den exakten Wert von {fn}({angle}°) am Einheitskreis ins Gedächtnis.",
+    "h.trig.value.1":
+        "Rufe dir den exakten Wert von {fn}({angle}°) am Einheitskreis ins Gedächtnis.",
     "h.trig.value.axis": "Dieser Winkel liegt auf einer Koordinatenachse.",
     "h.trig.value.reference":
         "Verwende den Bezugswinkel im ersten Quadranten und berücksichtige anschließend das Vorzeichen im jeweiligen Quadranten.",
-    "h.trig.triangle.1": "Zeichne ein rechtwinkliges Dreieck und trage das bekannte Seitenverhältnis ein.",
+    "h.trig.triangle.1":
+        "Zeichne ein rechtwinkliges Dreieck und trage das bekannte Seitenverhältnis ein.",
     "h.trig.triangle.2": "Verwende den Satz des Pythagoras, um die fehlende Seite zu berechnen.",
     "h.trig.triangle.cos": "cos θ = Ankathete / Hypotenuse.",
     "h.trig.triangle.sin": "sin θ = Gegenkathete / Hypotenuse.",
@@ -154,6 +164,7 @@ export default {
     "h.calculus.integral.3": "Vergiss die Integrationskonstante C nicht.",
     "h.calculus.definite.1": "Bestimme zunächst eine Stammfunktion.",
     "h.calculus.definite.2": "Die Stammfunktion lautet {antiderivative}.",
-    "h.calculus.definite.3": "Setze {upper} ein und ziehe anschließend den Funktionswert an der Stelle 0 ab.",
+    "h.calculus.definite.3":
+        "Setze {upper} ein und ziehe anschließend den Funktionswert an der Stelle 0 ab.",
     "explain.correctAnswer": "Die richtige Antwort lautet {answer}.",
 } as const;

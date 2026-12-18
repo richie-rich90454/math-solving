@@ -14,7 +14,8 @@ export default {
     "sections.solve.category.text":
         "ist standardmäßig auf automatische Erkennung eingestellt. Du kannst stattdessen auch Algebra, Arithmetik, Analysis, Trigonometrie oder Statistik auswählen.",
     "sections.solve.tutor.label": "Lernmodus",
-    "sections.solve.tutor.text": "zeigt die einzelnen Lösungsschritte nacheinander statt alle auf einmal an.",
+    "sections.solve.tutor.text":
+        "zeigt die einzelnen Lösungsschritte nacheinander statt alle auf einmal an.",
     "sections.solve.check.label": "Eigene Lösung überprüfen",
     "sections.solve.check.text":
         "vergleicht jede Zeile deiner Lösung mit der jeweils vorherigen und markiert den ersten Fehler.",
@@ -42,7 +43,8 @@ export default {
     "sections.tools.item2": "Dreiecksrechner und Löser für lineare Gleichungssysteme.",
     "sections.tools.item3": "Statistikrechner und Matrizenrechner.",
     "sections.tools.item4": "Formelumsteller und Geometrierechner.",
-    "sections.tools.item5": "Werkzeuge für Zahlentheorie, Wahrscheinlichkeitsverteilungen und Finanzmathematik.",
+    "sections.tools.item5":
+        "Werkzeuge für Zahlentheorie, Wahrscheinlichkeitsverteilungen und Finanzmathematik.",
     "sections.science.title": "Naturwissenschaften",
     "sections.science.p1":
         "Die naturwissenschaftlichen Inhalte befinden sich in den Bereichen Formelsammlung und Werkzeuge und nicht auf einer separaten Seite. Die Formelsammlung umfasst Physik, Chemie und Astronomie. Jeder Eintrag enthält die zugehörigen Einheiten und die Voraussetzungen, unter denen die Formel gilt. Im Bereich Werkzeuge findest du außerdem Wahrscheinlichkeitsverteilungen, finanzmathematische Berechnungen und die Umrechnung physikalischer Größen. So kannst du direkt von einer Formel über ihre Einheiten zum numerischen Ergebnis gelangen.",
@@ -56,12 +58,17 @@ export default {
         "Öffne die Einstellungen über die Werkzeugleiste. Dort kannst du zwischen hellem und dunklem Design wechseln, eine kleine, mittlere oder große Schriftgröße wählen und eine von sechs Oberflächensprachen einstellen. Außerdem kannst du eine vollständige Sicherung deiner lokal gespeicherten Daten im JSON-Format exportieren oder importieren sowie sämtliche lokal gespeicherten Daten auf deinem Gerät löschen.",
     "sections.ocr-handwriting.title": "Tipps zur Texterkennung und Handschrifteingabe",
     "sections.ocr-handwriting.photoTitle": "Ein Foto aufnehmen",
-    "sections.ocr-handwriting.photo1": "Achte auf gleichmäßige Beleuchtung und vermeide Schatten auf der Gleichung.",
-    "sections.ocr-handwriting.photo2": "Schneide das Bild möglichst eng zu, sodass die Gleichung einen Großteil des Bildes einnimmt.",
-    "sections.ocr-handwriting.photo3": "Lege das Blatt flach hin und halte die Kamera möglichst senkrecht darüber.",
-    "sections.ocr-handwriting.photo4": "Dunkle Schrift auf hellem Hintergrund liefert die besten Ergebnisse.",
+    "sections.ocr-handwriting.photo1":
+        "Achte auf gleichmäßige Beleuchtung und vermeide Schatten auf der Gleichung.",
+    "sections.ocr-handwriting.photo2":
+        "Schneide das Bild möglichst eng zu, sodass die Gleichung einen Großteil des Bildes einnimmt.",
+    "sections.ocr-handwriting.photo3":
+        "Lege das Blatt flach hin und halte die Kamera möglichst senkrecht darüber.",
+    "sections.ocr-handwriting.photo4":
+        "Dunkle Schrift auf hellem Hintergrund liefert die besten Ergebnisse.",
     "sections.ocr-handwriting.handTitle": "Von Hand schreiben",
-    "sections.ocr-handwriting.hand1": "Schreibe möglichst groß und lasse ausreichend Abstand zwischen den Zeichen.",
+    "sections.ocr-handwriting.hand1":
+        "Schreibe möglichst groß und lasse ausreichend Abstand zwischen den Zeichen.",
     "sections.ocr-handwriting.hand2":
         "Verwende pro Eingabefeld nur einen Ausdruck und vermeide überlappende Striche.",
     "sections.ocr-handwriting.hand3":
@@ -69,10 +76,12 @@ export default {
     "sections.ocr-handwriting.hand4":
         "Überprüfe den erkannten Text im Eingabefeld und korrigiere ihn vor dem Lösen.",
     "sections.graph-syntax.title": "Syntax für Graphen",
-    "sections.graph-syntax.p1": "Für Graphen kannst du gewöhnliche mathematische Schreibweisen verwenden:",
+    "sections.graph-syntax.p1":
+        "Für Graphen kannst du gewöhnliche mathematische Schreibweisen verwenden:",
     "sections.graph-syntax.row1": "Eine explizite Funktion von x.",
     "sections.graph-syntax.row2": "Eine implizite Gleichung, die als Kurve dargestellt wird.",
-    "sections.graph-syntax.row3": "Ungleichungen, bei denen der entsprechende Bereich eingefärbt wird.",
+    "sections.graph-syntax.row3":
+        "Ungleichungen, bei denen der entsprechende Bereich eingefärbt wird.",
     "sections.graph-syntax.row4": "Eine Polarkurve.",
     "sections.graph-syntax.row5": "Eine Parameterkurve in Abhängigkeit von t.",
     "sections.graph-syntax.row6": "a, b und c werden zu Schiebereglern.",
@@ -84,7 +93,8 @@ export default {
     "sections.keyboard-shortcuts.row3":
         "Die hervorgehobene Seite öffnen oder das fokussierte Bedienelement aktivieren.",
     "sections.keyboard-shortcuts.row4": "Die Befehlspalette oder einen Dialog schließen.",
-    "sections.keyboard-shortcuts.row5": "Zwischen Notizen wechseln, wenn ein Tab des Notizbuchs den Fokus hat.",
+    "sections.keyboard-shortcuts.row5":
+        "Zwischen Notizen wechseln, wenn ein Tab des Notizbuchs den Fokus hat.",
     "sections.keyboard-shortcuts.row6": "Den Fokus vorwärts oder rückwärts verschieben.",
     "sections.privacy.title": "Datenschutz",
     "sections.privacy.p1":

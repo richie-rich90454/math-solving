@@ -1,6 +1,7 @@
 export default {
     title: "Notizbuch",
-    subtitle: "Ein interaktiver Arbeitsbereich: Weise einer Karte einen Wert zu und alle nachfolgenden Karten werden automatisch aktualisiert.",
+    subtitle:
+        "Ein interaktiver Arbeitsbereich: Weise einer Karte einen Wert zu und alle nachfolgenden Karten werden automatisch aktualisiert.",
     newNote: "Neue Notiz",
     clearAll: "Alles schließen",
     notes: "Notizen",
@@ -12,7 +13,8 @@ export default {
     kindPlot: "Graph",
     placeholderNote: "Schreibe hier alles auf: Gedanken, Erinnerungen oder Fragen.",
     placeholderPlot: "Gib eine Funktion von x ein, zum Beispiel sin(x) oder x^2 - 3.",
-    placeholderExpression: "Gib einen mathematischen Ausdruck ein. Mit einer Zuweisung wie a = 3 steht der Wert von a auch in nachfolgenden Karten zur Verfügung.",
+    placeholderExpression:
+        "Gib einen mathematischen Ausdruck ein. Mit einer Zuweisung wie a = 3 steht der Wert von a auch in nachfolgenden Karten zur Verfügung.",
     close: "{title} schließen",
     evaluate: "Berechnen",
     moveLeft: "Nach links verschieben",
@@ -28,12 +30,14 @@ export default {
     exportError: "Fehler",
     footer: "Die Notizen bleiben ausschließlich in diesem Tab erhalten. Es werden keine Daten dauerhaft auf deinem Gerät gespeichert.",
     clearTitle: "Alle Notizen schließen?",
-    clearBody: "Dadurch werden alle Notizen dieser Sitzung geschlossen. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    clearBody:
+        "Dadurch werden alle Notizen dieser Sitzung geschlossen. Dieser Vorgang kann nicht rückgängig gemacht werden.",
     cancel: "Abbrechen",
     clearConfirm: "Alle Notizen schließen",
     noticeCopied: "In die Zwischenablage kopiert.",
     noticeCopyUnavailable: "Kopieren nicht möglich: Die Zwischenablage ist nicht verfügbar.",
-    noticeCopyBlocked: "Kopieren nicht möglich: Der Zugriff auf die Zwischenablage wurde blockiert.",
+    noticeCopyBlocked:
+        "Kopieren nicht möglich: Der Zugriff auf die Zwischenablage wurde blockiert.",
     noticeShareReady: "Der Freigabelink wurde erstellt.",
     noticeShareFailed: "Der Freigabelink konnte nicht erstellt werden.",
     plotEmpty: "Noch nichts zum Zeichnen vorhanden. Gib eine Funktion von x ein.",
