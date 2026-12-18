@@ -18,8 +18,22 @@ test("keeps the coordinate tip inside the plot", async ({ page }) => {
     expect(svgBox).not.toBeNull();
     if (!tipBox || !svgBox) return;
 
-    expect(tipBox.x).toBeGreaterThanOrEqual(svgBox.x - 1);
-    expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(svgBox.x + svgBox.width + 1);
-    expect(tipBox.y).toBeGreaterThanOrEqual(svgBox.y - 1);
-    expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(svgBox.y + svgBox.height + 1);
+    // The tip clamp is applied on the animation frame after function-plot
+    // mounts the readout, so poll until it settles instead of one instant read.
+    await expect
+        .poll(
+            async () => {
+                const box = await tip.boundingBox();
+                const svg = await page.locator(".graph-plot__canvas svg").boundingBox();
+                if (!box || !svg) return false;
+                return (
+                    box.x >= svg.x - 1 &&
+                    box.x + box.width <= svg.x + svg.width + 1 &&
+                    box.y >= svg.y - 1 &&
+                    box.y + box.height <= svg.y + svg.height + 1
+                );
+            },
+            { timeout: 15000 },
+        )
+        .toBe(true);
 });

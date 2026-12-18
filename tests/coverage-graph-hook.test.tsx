@@ -318,36 +318,67 @@ describe("useFunctionPlot lifecycle", () => {
         expect(onViewChange).not.toHaveBeenCalled();
     });
 
+    it("skips axis labels when asked", async () => {
+        const { result } = renderHook(() => useFunctionPlot({ current: container }));
+        await draw(result.current.plot, makeConfig({ showLabels: false }));
+    });
+
     it("positions the tip inside the plot", async () => {
         // jsdom does not implement SVGTextElement; SVGElement is what it creates.
         vi.stubGlobal("SVGTextElement", SVGElement);
-        const { result } = renderHook(() => useFunctionPlot({ current: container }));
+        const { result, unmount } = renderHook(() => useFunctionPlot({ current: container }));
         await draw(result.current.plot);
         const chart = cachedChart();
         const text = container.querySelector(".tip .inner-tip text")!;
         expect(text).toBeTruthy();
         const tipListener = chart.listeners("tip:update").at(-1)!;
+        const settle = async (): Promise<void> => {
+            for (let index = 0; index < 31; index++) {
+                flushFrames();
+                await act(async () => {
+                    await Promise.resolve();
+                });
+            }
+        };
 
+        // A second move in the same frame cancels the pending one.
         act(() => tipListener({ x: -3, y: 0 }));
+        act(() => tipListener({ x: -3, y: 0 }));
+        await settle();
         expect(text.getAttribute("text-anchor")).toBe("start");
         expect(text.getAttribute("transform")).toBe("translate(5,-5)");
 
         act(() => tipListener({ x: 10, y: 10 }));
+        await settle();
         expect(text.getAttribute("text-anchor")).toBe("end");
         expect(text.getAttribute("transform")).toBe("translate(-5,26)");
+
+        // The readout can live outside the chart root; it is still found.
+        document.body.appendChild(text);
+        act(() => tipListener({ x: 10, y: 10 }));
+        await settle();
+        expect(text.getAttribute("text-anchor")).toBe("end");
+        container.appendChild(text);
 
         // Non-numeric payloads are ignored.
         act(() => tipListener({}));
         act(() => tipListener(undefined));
         expect(text.getAttribute("text-anchor")).toBe("end");
 
-        const xScale = chart.meta.xScale;
+        const { xScale } = chart.meta;
         chart.meta.xScale = {};
         act(() => tipListener({ x: 1, y: 1 }));
+        await settle();
         chart.meta.xScale = xScale;
 
+        // Without the tip text the clamp retries for a while, then gives up.
         text.remove();
         act(() => tipListener({ x: 1, y: 1 }));
+        await settle();
+
+        // A pending retry is cancelled on unmount.
+        act(() => tipListener({ x: 1, y: 1 }));
+        unmount();
     });
 
     it("renders shaded areas, skipping non-finite samples", async () => {

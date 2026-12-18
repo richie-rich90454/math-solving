@@ -47,17 +47,21 @@ function cancelFrame(handle: number): void {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+// About two seconds of retries at 60 fps: function-plot mounts the tip text late.
+const TIP_RETRY_LIMIT = 120;
 
 /** Keeps function-plot's coordinate readout inside the plot instead of clipping it. */
-function positionTip(chart: ChartInstance, x: number, y: number): void {
+function positionTip(chart: ChartInstance, x: number, y: number): boolean {
     const meta = chart.meta as unknown as {
         width: number;
-        height: number;
         xScale: FunctionPlotScale;
         yScale: FunctionPlotScale;
     };
-    const text = chart.root?.node?.()?.querySelector?.(".tip .inner-tip text");
-    if (!(text instanceof SVGTextElement) || typeof meta.xScale !== "function") return;
+    const root = chart.root?.node?.();
+    const text =
+        root?.querySelector?.(".tip .inner-tip text") ??
+        root?.ownerDocument?.querySelector?.(".tip .inner-tip text");
+    if (!(text instanceof SVGTextElement) || typeof meta.xScale !== "function") return false;
     const px = meta.xScale(x);
     const py = meta.yScale(y);
     const nearRight = px > meta.width - 120;
@@ -66,6 +70,7 @@ function positionTip(chart: ChartInstance, x: number, y: number): void {
     const nearTop = py < 24;
     text.setAttribute("text-anchor", nearRight ? "end" : "start");
     text.setAttribute("transform", `translate(${nearRight ? -5 : 5},${nearTop ? 26 : -5})`);
+    return true;
 }
 
 const shadingCache = new LruCache<string, string>(40);
@@ -313,6 +318,7 @@ export function useFunctionPlot(
     const chartRef = useRef<ChartInstance | null>(null);
     const frameRef = useRef<number | null>(null);
     const traceFrameRef = useRef<number | null>(null);
+    const tipFrameRef = useRef<number | null>(null);
     const pendingTraceRef = useRef<number | null>(null);
     const tangentRef = useRef(tangent);
     const areaRef = useRef<AreaSpec | null>(null);
@@ -346,8 +352,8 @@ export function useFunctionPlot(
             // notification is a no-op instead of feeding a resize loop.
             const pending = pendingSizeRef.current;
             pendingSizeRef.current = null;
-            const width = (pending?.width || container.clientWidth) || FALLBACK_WIDTH;
-            const height = (pending?.height || container.clientHeight) || FALLBACK_HEIGHT;
+            const width = pending?.width || container.clientWidth || FALLBACK_WIDTH;
+            const height = pending?.height || container.clientHeight || FALLBACK_HEIGHT;
             lastSizeRef.current = { width, height };
             const built = buildPlotData(config);
             const xLabel = config.showLabels ? "x" : "";
@@ -420,9 +426,17 @@ export function useFunctionPlot(
                     };
                     const tipUpdate = (payload?: unknown): void => {
                         const update = payload as { x?: number; y?: number } | undefined;
-                        if (typeof update?.x === "number" && typeof update.y === "number") {
-                            positionTip(chart, update.x, update.y);
-                        }
+                        if (typeof update?.x !== "number" || typeof update.y !== "number") return;
+                        const { x, y } = update;
+                        if (tipFrameRef.current !== null) cancelFrame(tipFrameRef.current);
+                        let tries = 0;
+                        const apply = (): void => {
+                            tipFrameRef.current = null;
+                            if (positionTip(chart, x, y)) return;
+                            if (++tries >= TIP_RETRY_LIMIT) return;
+                            tipFrameRef.current = requestFrame(apply);
+                        };
+                        tipFrameRef.current = requestFrame(apply);
                     };
                     const mouseMove = (payload?: unknown): void => {
                         const point = payload as { x?: number } | undefined;
@@ -526,6 +540,8 @@ export function useFunctionPlot(
             frameRef.current = null;
             if (traceFrameRef.current !== null) cancelFrame(traceFrameRef.current);
             traceFrameRef.current = null;
+            if (tipFrameRef.current !== null) cancelFrame(tipFrameRef.current);
+            tipFrameRef.current = null;
 
             const listeners = listenersRef.current;
             if (listeners) {
