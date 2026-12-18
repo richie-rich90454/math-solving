@@ -9,12 +9,18 @@ import {
     DialogSurface,
     DialogTitle,
     Dropdown,
+    Field,
     Input,
+    MessageBar,
+    MessageBarBody,
     Option,
     Tab,
     TabList,
     Text,
     Textarea,
+    Toolbar,
+    ToolbarButton,
+    ToolbarDivider,
 } from "@fluentui/react-components";
 import {
     AddRegular,
@@ -31,6 +37,9 @@ import { SolverEngine } from "../../engine/SolverEngine.js";
 import { createEvaluator } from "../../graph/evaluate.js";
 import { sendToGraph, useWorkspace } from "../../session/workspace.js";
 import { localePath, splitLocalePath } from "../../i18n/path.js";
+import { useI18n } from "../../i18n/I18nProvider.js";
+import { htmlLang } from "../../i18n/types.js";
+import type { Locale } from "../../i18n/types.js";
 import "../styles/notebook.css";
 
 type CardKind = "expression" | "note" | "plot";
@@ -47,16 +56,19 @@ interface Evaluated {
     error: string;
 }
 
-const KIND_LABELS: Record<CardKind, string> = {
-    expression: "Expression",
-    note: "Note",
-    plot: "Plot",
+const CARD_KINDS: CardKind[] = ["expression", "note", "plot"];
+
+const KIND_KEYS: Record<CardKind, string> = {
+    expression: "notebook.kindExpression",
+    note: "notebook.kindNote",
+    plot: "notebook.kindPlot",
 };
 
 const STORAGE_KEY = "kalveriel-notebook";
 const SEED_HANDLED_KEY = "kalveriel-notebook-seed";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const ASSIGNMENT = /^\s*([A-Za-z_]\w*)\s*=\s*(.+)$/;
+const NOTE_NUMBER = /(\d+)\s*$/u;
 
 function readHandledSeed(): number | null {
     try {
@@ -94,7 +106,7 @@ function loadCards(): Card[] {
                 typeof (item as Card).id === "string" &&
                 typeof (item as Card).title === "string" &&
                 typeof (item as Card).text === "string" &&
-                ["expression", "note", "plot"].includes((item as Card).kind),
+                CARD_KINDS.includes((item as Card).kind),
         );
     } catch {
         return [];
@@ -172,7 +184,7 @@ async function decodeShare(value: string): Promise<Card[] | null> {
                     typeof item === "object" &&
                     typeof (item as Card).title === "string" &&
                     typeof (item as Card).text === "string" &&
-                    ["expression", "note", "plot"].includes((item as Card).kind),
+                    CARD_KINDS.includes((item as Card).kind),
             )
             .map((item) => ({ ...item, id: nextId() }));
     } catch {
@@ -199,18 +211,30 @@ function escapeHtml(value: string): string {
         .replaceAll('"', "&quot;");
 }
 
-function toMarkdown(cards: Card[], evaluated: Record<string, Evaluated>): string {
-    const lines = ["# Notebook", ""];
+function toMarkdown(
+    cards: Card[],
+    evaluated: Record<string, Evaluated>,
+    kindLabel: (kind: CardKind) => string,
+    title: string,
+    errorLabel: string,
+): string {
+    const lines = [`# ${title}`, ""];
     for (const card of cards) {
-        lines.push(`## ${card.title} (${KIND_LABELS[card.kind]})`, "", "```", card.text, "```", "");
+        lines.push(`## ${card.title} (${kindLabel(card.kind)})`, "", "```", card.text, "```", "");
         const value = evaluated[card.id];
-        if (value?.error) lines.push(`> Error: ${value.error}`, "");
+        if (value?.error) lines.push(`> ${errorLabel}: ${value.error}`, "");
         else if (value?.result) lines.push(`= ${value.result}`, "");
     }
     return lines.join("\n");
 }
 
-function toHtml(cards: Card[], evaluated: Record<string, Evaluated>): string {
+function toHtml(
+    cards: Card[],
+    evaluated: Record<string, Evaluated>,
+    kindLabel: (kind: CardKind) => string,
+    title: string,
+    locale: Locale,
+): string {
     const sections = cards
         .map((card) => {
             const value = evaluated[card.id];
@@ -219,15 +243,15 @@ function toHtml(cards: Card[], evaluated: Record<string, Evaluated>): string {
                 : value?.result
                   ? `<p class="result">= ${escapeHtml(value.result)}</p>`
                   : "";
-            return `<section><h2>${escapeHtml(card.title)} <small>${KIND_LABELS[card.kind]}</small></h2><pre>${escapeHtml(card.text)}</pre>${output}</section>`;
+            return `<section><h2>${escapeHtml(card.title)} <small>${escapeHtml(kindLabel(card.kind))}</small></h2><pre>${escapeHtml(card.text)}</pre>${output}</section>`;
         })
         .join("\n");
     return `<!doctype html>
-<html lang="en">
+<html lang="${htmlLang(locale)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Notebook</title>
+<title>${escapeHtml(title)}</title>
 <style>
 body{font-family:system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
 section{border-bottom:1px solid #ddd;padding:1rem 0}
@@ -237,13 +261,14 @@ pre{background:#f4f4f4;padding:.75rem;overflow:auto;border-radius:4px}
 </style>
 </head>
 <body>
-<h1>Notebook</h1>
+<h1>${escapeHtml(title)}</h1>
 ${sections}
 </body>
 </html>`;
 }
 
 function PlotPreview({ expression }: { expression: string }): React.ReactElement {
+    const { t } = useI18n();
     const points = useMemo(() => {
         if (!expression.trim()) return [];
         const evaluate = createEvaluator(expression, "x");
@@ -259,7 +284,7 @@ function PlotPreview({ expression }: { expression: string }): React.ReactElement
     if (points.length === 0) {
         return (
             <Text as="p" className="notebook__plot-empty">
-                Nothing to plot yet. Enter a function of x.
+                {t("notebook.plotEmpty")}
             </Text>
         );
     }
@@ -279,7 +304,7 @@ function PlotPreview({ expression }: { expression: string }): React.ReactElement
             className="notebook__plot"
             viewBox="0 0 300 160"
             role="img"
-            aria-label={`Plot of ${expression}`}
+            aria-label={t("notebook.plotLabel", { expression })}
         >
             <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
@@ -287,12 +312,21 @@ function PlotPreview({ expression }: { expression: string }): React.ReactElement
 }
 
 export function NotebookPage(): React.ReactElement {
+    const { t, locale } = useI18n();
+    const kindLabel = (kind: CardKind): string => t(KIND_KEYS[kind]);
     const engine = useMemo(() => new SolverEngine(), []);
     const [cards, setCards] = useState<Card[]>(() => {
         const restored = loadCards();
         return restored.length > 0
             ? restored
-            : [{ id: nextId(), kind: "expression", title: "Note 1", text: "" }];
+            : [
+                  {
+                      id: nextId(),
+                      kind: "expression",
+                      title: t("notebook.noteTitle", { number: 1 }),
+                      text: "",
+                  },
+              ];
     });
     const [activeId, setActiveId] = useState<string | null>(() => null);
     const [confirmClear, setConfirmClear] = useState(false);
@@ -301,7 +335,7 @@ export function NotebookPage(): React.ReactElement {
     const handledSeed = useRef<number | null>(readHandledSeed());
     const nextNumber = useRef(
         cards.reduce(
-            (max, card) => Math.max(max, Number(/^Note (\d+)$/.exec(card.title)?.[1] ?? 0)),
+            (max, card) => Math.max(max, Number(NOTE_NUMBER.exec(card.title)?.[1] ?? 0)),
             0,
         ) + 1,
     );
@@ -339,12 +373,12 @@ export function NotebookPage(): React.ReactElement {
         const incoming: Card[] = seed.cards.map((card) => ({
             id: nextId(),
             kind: card.kind,
-            title: `Note ${nextNumber.current++}`,
+            title: t("notebook.noteTitle", { number: nextNumber.current++ }),
             text: card.text,
         }));
         setCards((current) => [...current, ...incoming]);
         setActiveId(incoming[0]!.id);
-    }, [workspace.notebook]);
+    }, [workspace.notebook, t]);
 
     const evaluated = useMemo(() => {
         const env: Record<string, number> = {};
@@ -380,7 +414,12 @@ export function NotebookPage(): React.ReactElement {
     const addCard = (kind: CardKind = "expression"): void => {
         touched.current = true;
         const number = nextNumber.current++;
-        const card: Card = { id: nextId(), kind, title: `Note ${number}`, text: "" };
+        const card: Card = {
+            id: nextId(),
+            kind,
+            title: t("notebook.noteTitle", { number }),
+            text: "",
+        };
         setCards((current) => [...current, card]);
         setActiveId(card.id);
     };
@@ -406,14 +445,14 @@ export function NotebookPage(): React.ReactElement {
 
     const copy = async (text: string): Promise<void> => {
         if (!navigator.clipboard?.writeText) {
-            setNotice("Could not copy: the clipboard is not available.");
+            setNotice(t("notebook.noticeCopyUnavailable"));
             return;
         }
         try {
             await navigator.clipboard.writeText(text);
-            setNotice("Copied to the clipboard.");
+            setNotice(t("notebook.noticeCopied"));
         } catch {
-            setNotice("Could not copy: the clipboard was blocked.");
+            setNotice(t("notebook.noticeCopyBlocked"));
         }
     };
 
@@ -422,10 +461,10 @@ export function NotebookPage(): React.ReactElement {
             .then((payload) => {
                 const url = new URL(window.location.href);
                 url.search = new URLSearchParams({ nb: payload }).toString();
-                setNotice("Share link ready.");
+                setNotice(t("notebook.noticeShareReady"));
                 return copy(url.toString());
             })
-            .catch(() => setNotice("Could not create the share link."));
+            .catch(() => setNotice(t("notebook.noticeShareFailed")));
     };
 
     const go = (path: string, query?: Record<string, string>): void => {
@@ -452,19 +491,19 @@ export function NotebookPage(): React.ReactElement {
     return (
         <div className="page notebook-page">
             <PageHeader
-                title="Notebook"
-                subtitle="A reactive scratchpad: assign a value in one card and later cards update live."
+                title={t("notebook.title")}
+                subtitle={t("notebook.subtitle")}
                 actions={
                     <>
                         <Button appearance="subtle" icon={<AddRegular />} onClick={() => addCard()}>
-                            New note
+                            {t("notebook.newNote")}
                         </Button>
                         <Button
                             appearance="subtle"
                             onClick={() => setConfirmClear(true)}
                             disabled={cards.length === 0}
                         >
-                            Clear all
+                            {t("notebook.clearAll")}
                         </Button>
                     </>
                 }
@@ -473,7 +512,7 @@ export function NotebookPage(): React.ReactElement {
             <div className="notebook">
                 <TabList
                     className="notebook__tabs"
-                    aria-label="Notes"
+                    aria-label={t("notebook.notes")}
                     selectedValue={active?.id}
                     onTabSelect={(_, data) => setActiveId(String(data.value))}
                 >
@@ -499,84 +538,87 @@ export function NotebookPage(): React.ReactElement {
                         aria-labelledby={`tab-${active.id}`}
                     >
                         <div className="notebook__meta">
-                            <Input
-                                aria-label="Note name"
-                                value={active.title}
-                                onChange={(_, data) => update(active.id, { title: data.value })}
-                            />
-                            <Dropdown
-                                aria-label="Card kind"
-                                value={KIND_LABELS[active.kind]}
-                                selectedOptions={[active.kind]}
-                                onOptionSelect={(_, data) => {
-                                    update(active.id, { kind: data.optionValue as CardKind });
-                                }}
-                            >
-                                {(Object.keys(KIND_LABELS) as CardKind[]).map((kind) => (
-                                    <Option key={kind} value={kind}>
-                                        {KIND_LABELS[kind]}
-                                    </Option>
-                                ))}
-                            </Dropdown>
+                            <Field label={t("notebook.noteName")} className="notebook__name">
+                                <Input
+                                    value={active.title}
+                                    onChange={(_, data) => update(active.id, { title: data.value })}
+                                />
+                            </Field>
+                            <Field label={t("notebook.cardKind")} className="notebook__kind">
+                                <Dropdown
+                                    value={kindLabel(active.kind)}
+                                    selectedOptions={[active.kind]}
+                                    onOptionSelect={(_, data) => {
+                                        update(active.id, { kind: data.optionValue as CardKind });
+                                    }}
+                                >
+                                    {CARD_KINDS.map((kind) => (
+                                        <Option key={kind} value={kind}>
+                                            {kindLabel(kind)}
+                                        </Option>
+                                    ))}
+                                </Dropdown>
+                            </Field>
                             <Button
                                 appearance="subtle"
                                 icon={<DismissRegular />}
-                                aria-label={`Close ${active.title}`}
+                                aria-label={t("notebook.close", { title: active.title })}
                                 onClick={() => closeCard(active.id)}
                             />
                         </div>
                         <Textarea
-                            aria-label="Note text"
+                            aria-label={t("notebook.noteText")}
                             rows={active.kind === "plot" ? 4 : 10}
                             resize="vertical"
                             placeholder={
                                 active.kind === "note"
-                                    ? "Write anything: working, a reminder, a question."
+                                    ? t("notebook.placeholderNote")
                                     : active.kind === "plot"
-                                      ? "Enter a function of x, such as sin(x) or x^2 - 3."
-                                      : "Enter an expression. A line like a = 3 binds a for later cards."
+                                      ? t("notebook.placeholderPlot")
+                                      : t("notebook.placeholderExpression")
                             }
                             value={active.text}
                             onChange={(_, data) => update(active.id, { text: data.value })}
                         />
-                        <div className="notebook__actions">
-                            <Button
+                        <Toolbar className="notebook__actions" aria-label={t("notebook.actions")}>
+                            <ToolbarButton
                                 appearance="primary"
                                 icon={<PlayRegular />}
                                 onClick={() => setCards((c) => [...c])}
                             >
-                                Evaluate
-                            </Button>
-                            <Button
+                                {t("notebook.evaluate")}
+                            </ToolbarButton>
+                            <ToolbarButton
                                 icon={<ArrowLeftRegular />}
-                                aria-label="Move left"
+                                aria-label={t("notebook.moveLeft")}
                                 disabled={activeIndex <= 0}
                                 onClick={() => move(active.id, -1)}
                             />
-                            <Button
+                            <ToolbarButton
                                 icon={<ArrowRightRegular />}
-                                aria-label="Move right"
+                                aria-label={t("notebook.moveRight")}
                                 disabled={activeIndex === cards.length - 1}
                                 onClick={() => move(active.id, 1)}
                             />
-                            <Button
+                            <ToolbarDivider />
+                            <ToolbarButton
                                 icon={<SendRegular />}
                                 onClick={() => sendToSolve(active.text)}
                                 disabled={!active.text.trim()}
                             >
-                                Send to Solve
-                            </Button>
-                            <Button
+                                {t("notebook.sendToSolve")}
+                            </ToolbarButton>
+                            <ToolbarButton
                                 icon={<SendRegular />}
                                 onClick={() => sendGraph(active.text)}
                                 disabled={!active.text.trim()}
                             >
-                                Send to Graph
-                            </Button>
-                            <Button icon={<CopyRegular />} onClick={() => copy(active.text)}>
-                                Copy
-                            </Button>
-                        </div>
+                                {t("notebook.sendToGraph")}
+                            </ToolbarButton>
+                            <ToolbarButton icon={<CopyRegular />} onClick={() => copy(active.text)}>
+                                {t("notebook.copy")}
+                            </ToolbarButton>
+                        </Toolbar>
                         <div className="notebook__result" aria-live="polite">
                             {activeValue?.error ? (
                                 <Text className="notebook__error">{activeValue.error}</Text>
@@ -588,46 +630,64 @@ export function NotebookPage(): React.ReactElement {
                     </Card>
                 ) : (
                     <Text as="p" className="notebook__empty">
-                        No notes are open. Use New note to start writing.
+                        {t("notebook.empty")}
                     </Text>
                 )}
             </div>
 
             <div className="notebook__toolbar">
                 <Button icon={<ShareRegular />} onClick={share} disabled={cards.length === 0}>
-                    Share link
+                    {t("notebook.shareLink")}
                 </Button>
                 <Button
                     onClick={() =>
-                        download("notebook.md", toMarkdown(cards, evaluated), "text/markdown")
+                        download(
+                            "notebook.md",
+                            toMarkdown(
+                                cards,
+                                evaluated,
+                                kindLabel,
+                                t("notebook.title"),
+                                t("notebook.exportError"),
+                            ),
+                            "text/markdown",
+                        )
                     }
                     disabled={cards.length === 0}
                 >
-                    Export Markdown
+                    {t("notebook.exportMarkdown")}
                 </Button>
                 <Button
-                    onClick={() => download("notebook.html", toHtml(cards, evaluated), "text/html")}
+                    onClick={() =>
+                        download(
+                            "notebook.html",
+                            toHtml(cards, evaluated, kindLabel, t("notebook.title"), locale),
+                            "text/html",
+                        )
+                    }
                     disabled={cards.length === 0}
                 >
-                    Export HTML
+                    {t("notebook.exportHtml")}
                 </Button>
-                {notice ? <Text className="notebook__notice">{notice}</Text> : null}
             </div>
+            {notice ? (
+                <MessageBar className="notebook__notice" aria-live="polite">
+                    <MessageBarBody>{notice}</MessageBarBody>
+                </MessageBar>
+            ) : null}
 
             <Text as="p" className="notebook__footer">
-                Notes are kept in this tab only. Nothing is saved to your device.
+                {t("notebook.footer")}
             </Text>
 
             <Dialog open={confirmClear} onOpenChange={(_, data) => setConfirmClear(data.open)}>
                 <DialogSurface>
                     <DialogBody>
-                        <DialogTitle>Clear all notes?</DialogTitle>
-                        <DialogContent>
-                            This closes every note in this session. It cannot be undone.
-                        </DialogContent>
+                        <DialogTitle>{t("notebook.clearTitle")}</DialogTitle>
+                        <DialogContent>{t("notebook.clearBody")}</DialogContent>
                         <DialogActions>
                             <Button appearance="secondary" onClick={() => setConfirmClear(false)}>
-                                Cancel
+                                {t("notebook.cancel")}
                             </Button>
                             <Button
                                 appearance="primary"
@@ -638,7 +698,7 @@ export function NotebookPage(): React.ReactElement {
                                     setConfirmClear(false);
                                 }}
                             >
-                                Clear all notes
+                                {t("notebook.clearConfirm")}
                             </Button>
                         </DialogActions>
                     </DialogBody>

@@ -447,35 +447,56 @@ describe("Graph page coverage", () => {
         await waitFor(() => expect(downloads.png).toHaveBeenCalledTimes(3));
     });
 
+    // Fluent's dialog surface can be marked aria-hidden by the focus trap while
+    // it settles, so role queries include hidden nodes and wait for a match.
+    async function findButton(name: string): Promise<HTMLElement> {
+        let found: HTMLElement | undefined;
+        await waitFor(
+            () => {
+                const all = screen.queryAllByRole("button", { name, hidden: true });
+                found = all[all.length - 1];
+                expect(found).toBeDefined();
+            },
+            { timeout: 15000 },
+        );
+        return found!;
+    }
+
     it("opens present mode, uses its controls and exits both ways", async () => {
         const user = userEvent.setup();
         renderGraph();
 
         await user.click(screen.getByRole("button", { name: "Present" }));
-        expect(await screen.findByRole("button", { name: "Exit present" })).toBeInTheDocument();
+        await findButton("Exit present");
 
         downloads.svg.mockReturnValue(true);
         downloads.png.mockResolvedValue(true);
-        await user.click(screen.getByRole("button", { name: "Zoom in" }));
-        await user.click(screen.getByRole("button", { name: "Zoom out" }));
-        await user.click(screen.getByRole("button", { name: "Reset view" }));
-        await user.click(screen.getByRole("button", { name: "Export SVG" }));
-        await user.click(screen.getByRole("button", { name: "Export PNG" }));
+        await user.click(await findButton("Zoom in"));
+        await user.click(await findButton("Zoom out"));
+        await user.click(await findButton("Reset view"));
+        await user.click(await findButton("Export SVG"));
+        await user.click(await findButton("Export PNG"));
         await waitFor(() => expect(downloads.png).toHaveBeenCalled());
 
         downloads.png.mockRejectedValueOnce(new Error("canvas"));
-        await user.click(screen.getByRole("button", { name: "Export PNG" }));
+        await user.click(await findButton("Export PNG"));
         await waitFor(() => expect(downloads.png).toHaveBeenCalledTimes(2));
 
-        await user.click(screen.getByRole("button", { name: "Exit present" }));
-        expect(screen.queryByRole("button", { name: "Exit present" })).not.toBeInTheDocument();
+        await user.click(await findButton("Exit present"));
+        await waitFor(() =>
+            expect(
+                screen.queryAllByRole("button", { name: "Exit present", hidden: true }),
+            ).toHaveLength(0),
+        );
 
-        await user.click(await screen.findByRole("button", { name: "Present" }));
+        await user.click(await findButton("Present"));
         // Non-Escape keys are ignored while presenting.
         fireEvent.keyDown(window, { key: "a" });
         fireEvent.keyDown(window, { key: "Escape" });
         await waitFor(() =>
-            expect(screen.queryByRole("button", { name: "Exit present" })).not.toBeInTheDocument(),
+            expect(
+                screen.queryAllByRole("button", { name: "Exit present", hidden: true }),
+            ).toHaveLength(0),
         );
     });
 
@@ -483,12 +504,14 @@ describe("Graph page coverage", () => {
         const user = userEvent.setup();
         renderGraph();
         await user.click(screen.getByRole("button", { name: "Present" }));
-        await screen.findByRole("button", { name: "Exit present" });
+        await findButton("Exit present");
         const surface = document.querySelector(".graph-present-surface");
         expect(surface).not.toBeNull();
         fireEvent.keyDown(surface!, { key: "Escape" });
         await waitFor(() =>
-            expect(screen.queryByRole("button", { name: "Exit present" })).not.toBeInTheDocument(),
+            expect(
+                screen.queryAllByRole("button", { name: "Exit present", hidden: true }),
+            ).toHaveLength(0),
         );
     });
 

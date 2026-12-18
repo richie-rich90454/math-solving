@@ -339,11 +339,7 @@ describe("Sidebar", () => {
         );
         await user.click(screen.getByRole("link", { name: "Solve" }));
         expect(onNavigate).toHaveBeenCalledWith("/solve");
-        await user.click(
-            within(screen.getByRole("navigation", { name: "More sections" })).getByRole("link", {
-                name: "Settings",
-            }),
-        );
+        await user.click(screen.getByRole("link", { name: "Settings" }));
         expect(onNavigate).toHaveBeenCalledWith("/settings");
     });
 

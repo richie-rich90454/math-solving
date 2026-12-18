@@ -8,13 +8,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--colorNeutralStroke2);
 }
 
 .notebook__tab-select {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 0 1 auto;
     max-width: 100%;
     text-align: left;
     overflow-wrap: anywhere;
@@ -23,22 +20,26 @@
 .notebook__editor {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px;
+    gap: 16px;
 }
 
 .notebook__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: flex-end;
+    gap: 12px;
 }
 
 .notebook__meta > * {
     min-width: 0;
 }
 
-.notebook__meta > :first-child {
+.notebook__name {
     flex: 1 1 220px;
+}
+
+.notebook__kind {
+    flex: 0 1 180px;
 }
 
 .notebook__editor textarea {
@@ -47,9 +48,6 @@
 }
 
 .notebook__actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
 }
 
@@ -94,8 +92,7 @@
 }
 
 .notebook__notice {
-    color: var(--colorNeutralForeground2);
-    font-size: 13px;
+    margin: 0;
 }
 
 .notebook__plot {
