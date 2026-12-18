@@ -1,7 +1,7 @@
 export default {
-    "positiveNumber": "{name} doit être un nombre positif.",
-    "integer": "{name} doit être un entier.",
-    "safeInteger": "{name} doit être un entier sûr (|n| <= 2^53 - 1).",
+    positiveNumber: "{name} doit être un nombre positif.",
+    integer: "{name} doit être un entier.",
+    safeInteger: "{name} doit être un entier sûr (|n| <= 2^53 - 1).",
 
     "chemistry.dilution.threeValues": "Remplissez exactement trois valeurs parmi C1, V1, C2 et V2.",
     "chemistry.idealGas.threeValues":
@@ -37,8 +37,7 @@ export default {
     "stoichiometry.positiveMass": "La masse doit être un nombre positif.",
     "stoichiometry.missingAmount": "Donnez soit des moles, soit une masse.",
     "stoichiometry.given": "{species} : {moles} mol (masse molaire {molarMass} g/mol)",
-    "stoichiometry.entry":
-        "{species} : {moles} mol = {mass} g (rapport {numerator}/{denominator})",
+    "stoichiometry.entry": "{species} : {moles} mol = {mass} g (rapport {numerator}/{denominator})",
 
     "unit.zeroDenominator": "Un dénominateur rationnel ne peut pas être nul.",
     "unit.badExpression": "Écrivez une expression comme « 5 km + 300 m in miles ».",

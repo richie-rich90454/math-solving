@@ -1,7 +1,7 @@
 export default {
-    "positiveNumber": "{name} debe ser un número positivo.",
-    "integer": "{name} debe ser un entero.",
-    "safeInteger": "{name} debe ser un entero seguro (|n| <= 2^53 - 1).",
+    positiveNumber: "{name} debe ser un número positivo.",
+    integer: "{name} debe ser un entero.",
+    safeInteger: "{name} debe ser un entero seguro (|n| <= 2^53 - 1).",
 
     "chemistry.dilution.threeValues": "Complete exactamente tres de C1, V1, C2 y V2.",
     "chemistry.idealGas.threeValues":
@@ -23,8 +23,7 @@ export default {
 
     "equation.missingArrow": "Escribe una ecuación con «->» entre los dos lados.",
     "equation.emptySide": "Ambos lados de la ecuación necesitan al menos una especie.",
-    "equation.trivial":
-        "Esta ecuación no se puede ajustar: solo tiene la solución trivial nula.",
+    "equation.trivial": "Esta ecuación no se puede ajustar: solo tiene la solución trivial nula.",
     "equation.multipleBalances":
         "Esta ecuación tiene más de un ajuste; comprueba que cada especie sea un compuesto real.",
     "equation.unknownSpecies": "«{species}» no forma parte de la ecuación.",
@@ -66,8 +65,7 @@ export default {
     "matrix.singular": "No se puede invertir una matriz singular (determinante cero).",
     "matrix.eigenSymmetric":
         "Los valores propios de una matriz {size}x{size} solo se admiten para matrices simétricas por encima de 3x3.",
-    "matrix.complexEigenvalues":
-        "La matriz tiene valores propios complejos, que no se admiten.",
+    "matrix.complexEigenvalues": "La matriz tiene valores propios complejos, que no se admiten.",
     "matrix.notEmpty": "La matriz {name} debe ser un arreglo de filas no vacío.",
     "matrix.noColumns": "La matriz {name} debe tener al menos una columna.",
     "matrix.ragged":

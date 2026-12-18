@@ -1,7 +1,7 @@
 export default {
-    "positiveNumber": "{name} 必须是正数。",
-    "integer": "{name} 必须是整数。",
-    "safeInteger": "{name} 必须是安全整数（|n| <= 2^53 - 1）。",
+    positiveNumber: "{name} 必须是正数。",
+    integer: "{name} 必须是整数。",
+    safeInteger: "{name} 必须是安全整数（|n| <= 2^53 - 1）。",
 
     "chemistry.dilution.threeValues": "请在 C1、V1、C2、V2 中正好填写三项。",
     "chemistry.idealGas.threeValues": "请在压强、体积、物质的量和温度中正好填写三项。",

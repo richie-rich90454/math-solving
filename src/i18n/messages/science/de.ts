@@ -1,7 +1,7 @@
 export default {
-    "positiveNumber": "{name} muss eine positive Zahl sein.",
-    "integer": "{name} muss eine ganze Zahl sein.",
-    "safeInteger": "{name} muss eine sichere ganze Zahl sein (|n| <= 2^53 - 1).",
+    positiveNumber: "{name} muss eine positive Zahl sein.",
+    integer: "{name} muss eine ganze Zahl sein.",
+    safeInteger: "{name} muss eine sichere ganze Zahl sein (|n| <= 2^53 - 1).",
 
     "chemistry.dilution.threeValues": "Füllen Sie genau drei von C1, V1, C2 und V2 aus.",
     "chemistry.idealGas.threeValues":
@@ -53,8 +53,7 @@ export default {
     "numberTheory.exponentNegative": "Der Exponent muss nicht negativ sein.",
     "numberTheory.modulusAboveOne": "Der Modul muss größer als 1 sein.",
     "numberTheory.noInverse": "{a} hat kein Inverses modulo {modulus} (ggT ist {gcd}).",
-    "numberTheory.crtLists":
-        "Reste und Moduln müssen nicht leere Listen gleicher Länge sein.",
+    "numberTheory.crtLists": "Reste und Moduln müssen nicht leere Listen gleicher Länge sein.",
     "numberTheory.crtModulus": "Jeder Modul muss größer als 1 sein.",
     "numberTheory.crtCoprime": "Die Moduln müssen paarweise teilerfremd sein.",
     "numberTheory.crtOverflow":
@@ -64,7 +63,8 @@ export default {
         "Matrizen unterschiedlicher Dimension können nicht addiert werden: {first} und {second}.",
     "matrix.multiplyDimensions":
         "{first} kann nicht mit {second} multipliziert werden: Die Spalten von a ({columns}) müssen den Zeilen von b ({rows}) entsprechen.",
-    "matrix.singular": "Eine singuläre Matrix kann nicht invertiert werden (Determinante ist null).",
+    "matrix.singular":
+        "Eine singuläre Matrix kann nicht invertiert werden (Determinante ist null).",
     "matrix.eigenSymmetric":
         "Eigenwerte einer {size}x{size}-Matrix werden über 3x3 hinaus nur für symmetrische Matrizen unterstützt.",
     "matrix.complexEigenvalues":
