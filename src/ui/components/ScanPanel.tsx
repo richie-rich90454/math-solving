@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Button, ProgressBar, Switch, Textarea } from "@fluentui/react-components";
+import { Button, Card, ProgressBar, Switch, Textarea } from "@fluentui/react-components";
 import { CameraRegular, DismissRegular, StopRegular } from "@fluentui/react-icons";
 import { useI18n } from "../../i18n/I18nProvider.js";
 
@@ -143,7 +143,7 @@ export function ScanPanel({
     };
 
     return (
-        <div className="scan-panel">
+        <Card className="scan-panel">
             <input
                 ref={inputRef}
                 type="file"
@@ -244,6 +244,6 @@ export function ScanPanel({
                     </Button>
                 </div>
             ) : null}
-        </div>
+        </Card>
     );
 }

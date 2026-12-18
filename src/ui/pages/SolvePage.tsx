@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClipboardEvent, DragEvent } from "react";
 import {
+    Accordion,
+    AccordionHeader,
+    AccordionItem,
+    AccordionPanel,
     Button,
+    Card,
     Dropdown,
     Input,
     List,
@@ -823,7 +828,7 @@ export function SolvePage(): React.ReactElement {
                             />
                         </div>
                         {checkMode ? (
-                            <div className="check-work">
+                            <Card className="check-work">
                                 <Textarea
                                     aria-label={t("solve.workLabel")}
                                     rows={4}
@@ -881,7 +886,7 @@ export function SolvePage(): React.ReactElement {
                                         ))}
                                     </List>
                                 ) : null}
-                            </div>
+                            </Card>
                         ) : null}
                         <TabList
                             className="solve-modes"
@@ -1373,65 +1378,75 @@ export function SolvePage(): React.ReactElement {
                 </section>
             </div>
 
-            <details className="history-panel">
-                <summary className="history__head">
-                    <h2 className="history__title">
-                        <HistoryRegular /> {t("solve.history")}
-                    </h2>
-                    <Text className="history__count">
-                        {t("solve.historySaved", { count: history.entries.length })}
-                    </Text>
-                </summary>
-                <section className="history">
-                    {history.entries.length ? (
-                        <div className="history__head">
-                            <Button appearance="subtle" size="small" onClick={history.clear}>
-                                {t("solve.historyClear")}
-                            </Button>
-                        </div>
-                    ) : null}
-                    {history.error ? <StateMessage kind="error" title={history.error} /> : null}
-                    {history.entries.length === 0 ? (
-                        <Text as="p" className="history__empty">
-                            {t("solve.historyEmpty")}
+            <Accordion className="history-panel" collapsible defaultOpenItems="history">
+                <AccordionItem value="history">
+                    <AccordionHeader>
+                        <span className="history__title">
+                            <HistoryRegular /> {t("solve.history")}
+                        </span>
+                        <Text className="history__count">
+                            {t("solve.historySaved", { count: history.entries.length })}
                         </Text>
-                    ) : (
-                        <List className="history__list">
-                            {history.entries.slice(0, 8).map((entry) => (
-                                <ListItem key={entry.id} className="history__item">
-                                    <Button
-                                        appearance="transparent"
-                                        className="history__entry"
-                                        onClick={() => {
-                                            // A solve still running for the old text must not land here.
-                                            solveRequest.current++;
-                                            turnRequest.current++;
-                                            setExpression(entry.expression);
-                                            setResult(null);
-                                            setSystemResult(null);
-                                            setSystemError("");
-                                            setError("");
-                                            setCheckResult(null);
-                                            textareaRef.current?.focus();
-                                        }}
-                                    >
-                                        {entry.expression}
-                                    </Button>
+                    </AccordionHeader>
+                    <AccordionPanel>
+                        <section className="history">
+                            {history.entries.length ? (
+                                <div className="history__head">
                                     <Button
                                         appearance="subtle"
                                         size="small"
-                                        icon={<DeleteRegular />}
-                                        aria-label={t("solve.historyRemove", {
-                                            expression: entry.expression,
-                                        })}
-                                        onClick={() => history.remove(entry.id)}
-                                    />
-                                </ListItem>
-                            ))}
-                        </List>
-                    )}
-                </section>
-            </details>
+                                        onClick={history.clear}
+                                    >
+                                        {t("solve.historyClear")}
+                                    </Button>
+                                </div>
+                            ) : null}
+                            {history.error ? (
+                                <StateMessage kind="error" title={history.error} />
+                            ) : null}
+                            {history.entries.length === 0 ? (
+                                <Text as="p" className="history__empty">
+                                    {t("solve.historyEmpty")}
+                                </Text>
+                            ) : (
+                                <List className="history__list">
+                                    {history.entries.slice(0, 8).map((entry) => (
+                                        <ListItem key={entry.id} className="history__item">
+                                            <Button
+                                                appearance="transparent"
+                                                className="history__entry"
+                                                onClick={() => {
+                                                    // A solve still running for the old text must not land here.
+                                                    solveRequest.current++;
+                                                    turnRequest.current++;
+                                                    setExpression(entry.expression);
+                                                    setResult(null);
+                                                    setSystemResult(null);
+                                                    setSystemError("");
+                                                    setError("");
+                                                    setCheckResult(null);
+                                                    textareaRef.current?.focus();
+                                                }}
+                                            >
+                                                {entry.expression}
+                                            </Button>
+                                            <Button
+                                                appearance="subtle"
+                                                size="small"
+                                                icon={<DeleteRegular />}
+                                                aria-label={t("solve.historyRemove", {
+                                                    expression: entry.expression,
+                                                })}
+                                                onClick={() => history.remove(entry.id)}
+                                            />
+                                        </ListItem>
+                                    ))}
+                                </List>
+                            )}
+                        </section>
+                    </AccordionPanel>
+                </AccordionItem>
+            </Accordion>
         </div>
     );
 }

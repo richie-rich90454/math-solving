@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Button, Textarea } from "@fluentui/react-components";
+import { Button, Card, Textarea } from "@fluentui/react-components";
 import type { ClipboardEvent, ReactNode, RefObject } from "react";
 import { MathBlock } from "./MathBlock.js";
 import { toLatex } from "../lib/toLatex.js";
@@ -30,7 +30,7 @@ export function ExpressionInput({
     const latex = useMemo(() => toLatex(value), [value]);
 
     return (
-        <div className="expression-input">
+        <Card className="expression-input">
             <Textarea
                 ref={(node) => {
                     textareaRef.current = node;
@@ -68,6 +68,6 @@ export function ExpressionInput({
                 </div>
             </div>
             {children}
-        </div>
+        </Card>
     );
 }

@@ -47,7 +47,6 @@ test.describe("storage migration", () => {
         await page.reload();
 
         // Observable through the UI: migrated history entry and theme preference.
-        await page.locator("summary.history__head").click();
         await expect(page.locator(".history__entry", { hasText: LEGACY_EXPRESSION })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
